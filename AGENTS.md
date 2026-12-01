@@ -1,0 +1,2 @@
+- Firestore is the only target database and must use the Android app's nested `restaurants/{restaurantId}` hierarchy; RTDB bridges are transitional only — why: web and app must share one authoritative dataset.
+- Authentication follows RestroOne portal types and stores profiles in `users/{uid}`, while privileges come from protected role/membership records — why: editable profiles must never self-grant access.

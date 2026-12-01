@@ -1,0 +1,26 @@
+/* ==========================================================================
+   RestroOne Design Tokens (Colors, Typography, Spacing, Radii, Shadows)
+   ========================================================================== */
+
+:root {
+  color-scheme: dark;
+  font-family: "Inter", "Segoe UI", Arial, Helvetica, sans-serif;
+
+  --bg: #0b0d13;
+  --card: #1c1e28;
+  --sidebar: #11131a;
+  --line: #2a2d3b;
+  --text: #f5f6fa;
+  --muted: #8e92a2;
+
+  --blue: #5b67ff;
+  --purple: #6750a4;
+  --purple-bright: #8b5cf6;
+  --green: #10b981;
+  --gold: #ed9e54;
+  --red: #f87171;
+
+  --radius: 16px;
+  --shadow-card: 0 8px 24px #00000014;
+  --shadow-modal: 0 35px 100px #0009;
+}

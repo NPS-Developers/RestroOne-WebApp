@@ -1,0 +1,106 @@
+/**
+ * Waiter Table POS Order Taking View (`pos.html`)
+ * Pure UI rendering & modal dialogs — NO Firestore/Cloud Function calls.
+ */
+import { OrderModel } from "../models/OrderModel.js";
+import {
+  badge,
+  btn,
+  check,
+  chips,
+  empty,
+  esc,
+  field,
+  fmt,
+  formActions,
+  heading,
+  icon,
+  matches,
+  renderSummary,
+  searchBar,
+  select,
+  showModal,
+} from "./UIHelper.js";
+
+export class POSView {
+  static render({ workspace, cart, category, query }) {
+    const foods = workspace.menu.filter(
+      (i) => (category === "All" || i.category === category) && matches(query, i.name, i.category),
+    );
+    return (
+      heading(
+        cart.appendOrderId ? `Add Items · ${cart.appendOrderId}` : "Table POS · New Order",
+        "Select table, customize menu items, and send KOT to the kitchen.",
+      ) +
+      `<div class="pos-layout">
+        <section aria-label="Menu Catalog">
+          <div class="toolbar">${searchBar("Search menu items…", query)}</div>
+          <div class="toolbar">${chips(["All", ...workspace.categories], "category", category)}</div>
+          <div class="grid grid-3">${foods
+            .map(
+              (i) =>
+                `<article class="card menu-card">
+                  <div class="row">${String(i.imageUrl || "").toLowerCase().startsWith("https://") ? `<img class="food-photo" src="${esc(i.imageUrl)}" alt="${esc(i.name)}" loading="lazy" referrerpolicy="no-referrer">` : `<span class="food-icon">${esc(i.emoji || "\u{1F37D}")}</span>`}${badge(i.available ? "Available" : "Unavailable", i.available ? "green" : "inactive")}</div>
+                  <h3><span class="veg-dot ${i.veg ? "" : "nonveg"}"></span>${esc(i.name)}</h3>
+                  <p>${esc(i.category)}</p>
+                  <div class="row"><strong>${fmt(i.price)}</strong><button class="button small" data-action="customize" data-id="${esc(i.id)}" ${i.available ? "" : "disabled"}>${icon("add")}Add</button></div>
+                </article>`,
+            )
+            .join("")}</div>
+          ${foods.length ? "" : empty("No menu items found")}
+        </section>
+        <aside class="card bill-panel" aria-label="Current Order">
+          <div class="card-header"><h2>Current Order</h2><button class="inline-link" data-action="clear-cart">Clear</button></div>
+          <div class="form-grid">
+            ${select("Order Type", "orderType", ["Dine In", "Take Away", "Delivery"], cart.orderType, "data-cart-field")}
+            ${cart.orderType === "Dine In" ? select("Table", "tableId", [{ value: "", label: "Select table" }, ...workspace.tables.map((t) => ({ value: t.id, label: `${t.name} · ${t.floor}` }))], cart.tableId, "data-cart-field") : ""}
+          </div>
+          ${
+            cart.items
+              .map(
+                (i) =>
+                  `<div class="cart-row"><div><strong>${esc(i.name)}</strong><small>${esc([i.variant, ...i.addons.map((a) => a.name)].filter(Boolean).join(", "))}</small><div class="stepper"><button type="button" data-action="cart-minus" data-id="${esc(i.id)}" aria-label="Reduce quantity">-</button><span>${i.quantity}</span><button type="button" data-action="cart-plus" data-id="${esc(i.id)}" aria-label="Increase quantity">+</button></div></div><strong>${fmt(OrderModel.calculateRowTotal(i.price, i.quantity))}</strong></div>`,
+              )
+              .join("") || empty("Add menu items to start an order")
+          }
+          ${renderSummary(OrderModel.calculateTotals(cart, workspace.settings))}
+          <div class="form-grid">
+            ${field("Customer Name (Optional)", "customerName", cart.customerName, "text", 'data-cart-field maxlength="100"')}
+            ${field("Phone (Optional)", "customerPhone", cart.customerPhone, "tel", 'data-cart-field maxlength="15"')}
+            <label>Kitchen Notes<textarea name="note" data-cart-field maxlength="500">${esc(cart.note)}</textarea></label>
+          </div>
+          <button type="button" class="button full" style="margin-top:18px" data-action="send-kot" ${cart.items.length ? "" : "disabled"}>${icon("chef")}Send KOT (Pay Later)</button>
+        </aside>
+      </div>`
+    );
+  }
+
+  static openCustomizeModal(food) {
+    showModal(
+      food.name,
+      `<form data-form="customize" data-id="${esc(food.id)}">
+        <div class="form-grid">
+          ${food.variants.length ? select("Choose Variant", "variant", food.variants.map((v, n) => ({ value: String(n), label: `${v.name} · ${fmt(v.price)}` })), "0") : ""}
+          ${food.addons.length ? `<div><h3>Add-ons</h3><div class="stack">${food.addons.map((a, n) => check(`${a.name} (+${fmt(a.price)})`, "addon", false).replace('name="addon"', 'name="addon" value="' + n + '"')).join("")}</div></div>` : ""}
+          ${field("Quantity", "quantity", 1, "number", 'required min="1" max="100" step="1"')}
+          <label>Item Notes<textarea name="note" maxlength="300" placeholder="e.g. No onions"></textarea></label>
+        </div>
+        ${formActions("Add to Order")}
+      </form>`,
+    );
+  }
+
+  static openOrderSentModal(orderId) {
+    showModal(
+      "Order Sent!",
+      `<div style="text-align:center"><div class="success-icon">${icon("check_circle")}</div><h2>Order has been sent to kitchen</h2><p class="muted">${esc(orderId)} · Restaurant order</p><div class="form-actions" style="justify-content:center">${btn("View Active Orders", "success-orders")}${btn("Back to Tables", "success-tables", "", "secondary")}</div></div>`,
+    );
+  }
+
+  static openSwitchTableModal(tableId) {
+    showModal(
+      "Current Order in Progress",
+      `<p class="muted">Continue the unsent order, or discard it before starting another table.</p><div class="form-actions">${btn("Continue Current", "continue-cart", "", "secondary")}${btn("Discard & Start", "confirm-table-order", tableId, "danger")}</div>`,
+    );
+  }
+}

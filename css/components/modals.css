@@ -1,0 +1,72 @@
+/* ==========================================================================
+   Modal Dialogs & Stepper Progress
+   ========================================================================== */
+
+dialog {
+  color: var(--text);
+  background: var(--card);
+  border: 1px solid #393e51;
+  border-radius: 20px;
+  padding: 0;
+  max-width: min(660px, calc(100vw - 32px));
+  width: 660px;
+  max-height: 90vh;
+  box-shadow: var(--shadow-modal);
+}
+
+dialog::backdrop {
+  background: #03050bd1;
+  backdrop-filter: blur(4px);
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 22px 24px;
+  border-bottom: 1px solid var(--line);
+}
+
+.modal-header h2 {
+  margin: 0;
+  font-size: 19px;
+}
+
+.modal-body {
+  padding: 24px;
+}
+
+.modal-body .form-grid {
+  margin-top: 8px;
+}
+
+.wizard-progress {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 25px;
+}
+
+.wizard-progress span {
+  flex: 1;
+  height: 4px;
+  background: #35394a;
+  border-radius: 4px;
+}
+
+.wizard-progress .active {
+  background: var(--blue);
+}
+
+.progress-label {
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 14px;
+}
+
+@media (max-width: 550px) {
+  .modal-header,
+  .modal-body {
+    padding: 18px;
+  }
+}

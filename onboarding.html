@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b0d13">
+  <meta name="description" content="RestroOne 5-Step Restaurant Setup Onboarding.">
+  <title>Restaurant Setup — RestroOne</title>
+  <link rel="icon" href="./assets/images/logo.png">
+  <link rel="stylesheet" href="./css/base/variables.css">
+  <link rel="stylesheet" href="./css/base/global.css">
+  <link rel="stylesheet" href="./css/components/buttons.css">
+  <link rel="stylesheet" href="./css/components/cards.css">
+  <link rel="stylesheet" href="./css/components/modals.css">
+  <link rel="stylesheet" href="./css/components/tables.css">
+  <link rel="stylesheet" href="./css/components/toasts.css">
+  <link rel="stylesheet" href="./css/pages/auth.css">
+</head>
+<body data-page="onboarding">
+  <main style="min-height:100vh;display:grid;place-items:center;padding:32px">
+    <div class="onboarding-wrap">
+      <div class="brand" style="justify-content:center;margin-bottom:24px">
+        <img src="./assets/images/logo.png" alt="RestroOne">
+        <div><strong>RestroOne</strong><small>5-STEP RESTAURANT SETUP</small></div>
+      </div>
+
+      <section class="onboarding-card">
+        <span class="badge-pill">RESTAURANT ONBOARDING</span>
+        <h1 style="font-size:24px;margin-bottom:6px">Set Up Your Restaurant</h1>
+        <p class="muted" style="font-size:13px;margin-bottom:22px">Complete your restaurant details, tax rules, and receipt preferences to open your workspace.</p>
+        <div id="onboarding-root">
+          <div class="empty"><p>Loading setup wizard…</p></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="modal" aria-labelledby="modal-title"></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <noscript>Please enable JavaScript to use RestroOne.</noscript>
+  <script type="module" src="./js/controllers/LoginController.js"></script>
+</body>
+</html>

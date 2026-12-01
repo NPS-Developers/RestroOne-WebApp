@@ -1,0 +1,201 @@
+/**
+ * Cashier Settlement & Receipt Controller (`billing.html`)
+ * Orchestrates bill adjustments, order settlement, and receipt printing via BillingView & WorkspaceCoordinator.
+ */
+import { OrderModel } from "../models/OrderModel.js";
+import { ROLE_VIEWS } from "../models/UserModel.js";
+import { AuthRepository } from "../repo/AuthRepository.js";
+import { ErrorHandler } from "../utils/ErrorHandler.js";
+import { BillingView } from "../views/BillingView.js";
+import {
+  bindSharedShellEvents,
+  closeModal,
+  fmt,
+  notify,
+  showOrderDetailModal,
+  showReceiptModal,
+} from "../views/UIHelper.js";
+import { WorkspaceCoordinator } from "./DashboardController.js";
+
+let session = null;
+let filter = "Active Bills";
+let query = "";
+
+function openSettlementForOrder(id) {
+  WorkspaceCoordinator.roleGuard(["Owner", "Manager", "Cashier"]);
+  const w = WorkspaceCoordinator.getWorkspace();
+  const o = WorkspaceCoordinator.findOrder(id);
+  if (o.paid) {
+    showReceiptModal(o, w);
+    return;
+  }
+  BillingView.openSettlementModal(o, w);
+}
+
+function renderBillingPage() {
+  if (!session) return;
+  BillingView.render({
+    session,
+    snapshot: WorkspaceCoordinator.getSnapshot(),
+    workspace: WorkspaceCoordinator.getWorkspace(),
+    allowedViews: ROLE_VIEWS[session.role],
+    filter,
+    query,
+  });
+}
+
+function initBillingPage() {
+  if (document.body?.dataset.page !== "billing") return;
+
+  bindSharedShellEvents({
+    page: "billing",
+    getSession: () => session,
+    getWorkspace: () => WorkspaceCoordinator.getWorkspace(),
+    onSignOut: async () => {
+      await AuthRepository.signOut();
+      localStorage.removeItem("restroone_staff_permissions");
+    },
+    onSwitchRestaurant: async (id) => {
+      await WorkspaceCoordinator.switchRestaurant(id);
+      renderBillingPage();
+    },
+    onShowReceipt: (id) => showReceiptModal(WorkspaceCoordinator.findOrder(id), WorkspaceCoordinator.getWorkspace()),
+  });
+
+  let busy = false;
+  document.addEventListener("click", async (event) => {
+    const el = event.target.closest("[data-action]");
+    if (!el || !session) return;
+    const a = el.dataset.action;
+    const id = el.dataset.id || "";
+    if (["close", "logout", "toggle-nav", "print", "notifications", "receipt"].includes(a)) return;
+
+    const guarded = ["request-bill", "handover"].includes(a);
+    if (guarded && busy) return;
+    if (guarded) {
+      busy = true;
+      el.disabled = true;
+    }
+
+    try {
+      if (a === "filter") {
+        filter = id;
+        renderBillingPage();
+        return;
+      }
+      if (a === "settle") {
+        openSettlementForOrder(id);
+        return;
+      }
+      if (a === "order-detail") {
+        showOrderDetailModal(WorkspaceCoordinator.findOrder(id), WorkspaceCoordinator.getWorkspace(), session);
+        return;
+      }
+      if (a === "append-order") {
+        window.location.href = `pos.html#append=${encodeURIComponent(id)}`;
+        return;
+      }
+      if (a === "request-bill") {
+        await WorkspaceCoordinator.transitionOrder(id, "BILLING");
+        closeModal();
+        notify("Bill requested");
+        return;
+      }
+      if (a === "handover") {
+        await WorkspaceCoordinator.markPickup(id);
+        notify("Counter order handed over");
+      }
+    } catch (err) {
+      notify(ErrorHandler.format(err));
+    } finally {
+      if (guarded) {
+        busy = false;
+        el.disabled = false;
+      }
+    }
+  });
+
+  document.addEventListener("submit", async (event) => {
+    const form = event.target;
+    const action = form.dataset?.form;
+    if (!["adjust-bill", "settle"].includes(action)) return;
+    event.preventDefault();
+    ErrorHandler.clearFormError(form);
+    const submit = form.querySelector('[type="submit"]');
+    if (submit) submit.disabled = true;
+    const fd = new FormData(form);
+    const val = (k) => String(fd.get(k) || "").trim();
+    const numVal = (k) => Number(val(k));
+    const orderId = form.dataset.id;
+
+    try {
+      if (action === "adjust-bill") {
+        await WorkspaceCoordinator.adjustBill(orderId, numVal("discount"), fd.has("waiveService"));
+        openSettlementForOrder(orderId);
+      } else if (action === "settle") {
+        const method = val("method");
+        if (method !== "Cash" && !fd.has("paymentConfirmed")) {
+          throw new Error("Confirm that the external payment was received before recording this settlement");
+        }
+        await WorkspaceCoordinator.settleBill(orderId, method, numVal("received"));
+        showReceiptModal(WorkspaceCoordinator.findOrder(orderId), WorkspaceCoordinator.getWorkspace());
+        notify("Bill settled");
+      }
+    } catch (err) {
+      ErrorHandler.setFormError(form, err);
+    } finally {
+      if (submit) submit.disabled = false;
+    }
+  });
+
+  let timer;
+  document.addEventListener("input", (event) => {
+    const el = event.target;
+    if (el.id === "view-search") {
+      query = el.value;
+      clearTimeout(timer);
+      timer = setTimeout(() => renderBillingPage(), 120);
+    }
+    if (el.name === "received") {
+      const form = el.closest("form");
+      if (form?.dataset.form === "settle") {
+        const w = WorkspaceCoordinator.getWorkspace();
+        const o = w.orders.find((x) => x.id === form.dataset.id);
+        const changeEl = document.querySelector("#cash-change");
+        if (o && changeEl) {
+          changeEl.textContent = fmt(Math.max(0, Number(el.value) - OrderModel.calculateTotals(o, w.settings).grandTotal));
+        }
+      }
+    }
+  });
+
+  document.addEventListener("change", (event) => {
+    const el = event.target;
+    if (el.name === "method") {
+      const received = el.closest("form")?.querySelector('[name="received"]');
+      if (received) received.disabled = el.value !== "Cash";
+      const changeEl = document.querySelector("#cash-change");
+      if (changeEl) changeEl.textContent = fmt(0);
+    }
+  });
+
+  WorkspaceCoordinator.bootstrap(
+    (activeSession) => {
+      session = activeSession;
+      renderBillingPage();
+      const targetId = decodeURIComponent(location.hash.slice(1) || "");
+      if (targetId && WorkspaceCoordinator.getWorkspace().orders.some((o) => o.id === targetId)) {
+        try {
+          openSettlementForOrder(targetId);
+        } catch {
+          /* ignore */
+        }
+      }
+    },
+    () => {
+      if (session) renderBillingPage();
+    },
+  );
+}
+
+initBillingPage();

@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b0d13">
+  <meta name="description" content="RestroOne Staff Login for Waiter, Kitchen, and Cashier teams.">
+  <title>Staff Login — RestroOne</title>
+  <link rel="icon" href="./assets/images/logo.png">
+  <link rel="stylesheet" href="./css/base/variables.css">
+  <link rel="stylesheet" href="./css/base/global.css">
+  <link rel="stylesheet" href="./css/components/buttons.css">
+  <link rel="stylesheet" href="./css/components/cards.css">
+  <link rel="stylesheet" href="./css/components/modals.css">
+  <link rel="stylesheet" href="./css/components/tables.css">
+  <link rel="stylesheet" href="./css/components/toasts.css">
+  <link rel="stylesheet" href="./css/pages/auth.css">
+</head>
+<body data-page="staff-login">
+  <main class="portal-page">
+    <div class="portal-shell">
+      <div class="portal-brand">
+        <img src="./assets/images/logo-with-name.png" alt="RestroOne">
+        <h1>Waiter, Kitchen<br>&amp; Cashier Portal.</h1>
+        <p>Take table orders, manage KOT kitchen progress, and settle customer bills in real time.</p>
+      </div>
+
+      <section>
+        <nav class="portal-nav" aria-label="Authentication portals">
+          <a class="portal-tab" href="./index.html">Owner &amp; Manager</a>
+          <a class="portal-tab active" href="./staff-login.html">Staff Login</a>
+          <a class="portal-tab" href="./signup.html">Create Owner Account</a>
+        </nav>
+
+        <div class="login-card">
+          <span class="badge-pill staff">STAFF PORTAL · WAITER · KITCHEN · CASHIER</span>
+          <h2>Staff Sign In</h2>
+          <p class="muted">Sign in with your Staff ID or mobile number and password.</p>
+
+          <form id="staff-login-form" data-form="staff-login" class="form-grid">
+            <label>
+              Restaurant ID (Optional)
+              <input
+                name="restaurantId"
+                type="text"
+                maxlength="120"
+                placeholder="Auto-detected if left blank"
+              >
+            </label>
+
+            <label>
+              Staff ID or Mobile Number
+              <input
+                name="identifier"
+                type="text"
+                autocomplete="username"
+                required
+                maxlength="100"
+                placeholder="STF-1001 or 98765 43210"
+              >
+            </label>
+
+            <label>
+              Password
+              <div class="password-field">
+                <input name="password" type="password" autocomplete="current-password" required minlength="4">
+                <button type="button" data-action="toggle-password" aria-label="Show password">
+                  <span class="icon" style="--icon:url('./assets/svg/visibility.svg')" aria-hidden="true"></span>
+                </button>
+              </div>
+            </label>
+
+            <p class="error-message" data-form-error role="alert"></p>
+
+            <button class="button full" type="submit">Sign In as Staff</button>
+            <button class="button secondary full" type="button" data-action="phone-otp">Sign In with Mobile OTP</button>
+
+            <div class="notice">
+              Authenticated via Firebase Cloud Functions against your restaurant's protected staff roster.
+            </div>
+          </form>
+        </div>
+
+        <p class="portal-footer">Are you an owner or manager? <a href="./index.html">Sign in here</a></p>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="modal" aria-labelledby="modal-title"></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <noscript>Please enable JavaScript to use RestroOne.</noscript>
+  <script type="module" src="./js/controllers/StaffController.js"></script>
+</body>
+</html>

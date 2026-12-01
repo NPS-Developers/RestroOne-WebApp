@@ -1,0 +1,13 @@
+# Logs
+logs
+*.log
+
+# Local environment & OS files
+.env
+*.local
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+Thumbs.db
+*.sw?

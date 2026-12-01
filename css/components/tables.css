@@ -1,0 +1,165 @@
+/* ==========================================================================
+   Data Tables, Table Cards Grid & Status Badges
+   ========================================================================== */
+
+.data-wrap {
+  overflow: auto;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap;
+}
+
+.data-table th {
+  text-align: left;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--muted);
+  padding: 15px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.data-table td {
+  padding: 16px 12px;
+  font-size: 12px;
+  border-bottom: 1px solid #292c37;
+}
+
+.data-table td small {
+  display: block;
+  color: var(--muted);
+  margin-top: 5px;
+}
+
+.data-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.data-table .actions {
+  display: flex;
+  gap: 7px;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 6px 9px;
+  border-radius: 7px;
+  white-space: nowrap;
+  color: #a7acc0;
+  background: var(--line);
+}
+
+.badge.green,
+.badge.ready,
+.badge.free,
+.badge.active,
+.badge.open,
+.badge.paid,
+.badge.completed {
+  background: #10b98117;
+  color: #4dd6a9;
+}
+
+.badge.new,
+.badge.blue,
+.badge.occupied {
+  background: #3b82f619;
+  color: #80abff;
+}
+
+.badge.preparing,
+.badge.reserved,
+.badge.orange {
+  background: #f59e0b19;
+  color: #efbc5e;
+}
+
+.badge.served,
+.badge.purple {
+  background: #8b5cf61c;
+  color: #b397f6;
+}
+
+.badge.billing {
+  background: #ec489919;
+  color: #f4a9d3;
+}
+
+.badge.rejected,
+.badge.cancelled,
+.badge.closed,
+.badge.inactive {
+  background: #ef44441c;
+  color: #fca5a5;
+}
+
+.badge-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  background: #6750a420;
+  color: #6750a4;
+  margin-bottom: 12px;
+}
+
+.badge-pill.staff {
+  background: #c056211a;
+  color: #c05621;
+}
+
+.table-card {
+  position: relative;
+  min-height: 185px;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.table-card h3 {
+  margin: 0;
+}
+
+.table-card p {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 0;
+}
+
+.table-card .table-actions {
+  margin-top: auto;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.table-card.free {
+  border-top: 2px solid var(--green);
+}
+
+.table-card.occupied {
+  border-top: 2px solid #3b82f6;
+}
+
+.table-card.reserved {
+  border-top: 2px solid #f59e0b;
+}
+
+.table-card.billing {
+  border-top: 2px solid #ec4899;
+}
+
+.low-stock-row {
+  background: #ef44440d;
+}

@@ -1,0 +1,274 @@
+/* ==========================================================================
+   Cashier Billing Summary & Thermal Printable Receipt (80mm / 58mm)
+   ========================================================================== */
+
+/* ── Bill Summary (on-screen settlement panel) ─────────────────────────── */
+.bill-summary {
+  display: grid;
+  gap: 12px;
+  padding: 18px 0;
+}
+
+.bill-summary .row {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.bill-summary .total {
+  border-top: 1px dashed var(--line);
+  padding-top: 17px;
+  font-size: 18px;
+  color: #fff;
+  font-weight: 700;
+}
+
+/* ── Thermal Receipt — Screen Preview ──────────────────────────────────── */
+.thermal-receipt {
+  background: #fff;
+  color: #111;
+  font-family: "Courier New", Courier, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  padding: 16px 20px;
+  max-width: 320px;
+  margin: 0 auto;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.12);
+  border-radius: 4px;
+}
+
+/* Header */
+.receipt-header {
+  text-align: center;
+  margin-bottom: 8px;
+}
+
+.receipt-logo {
+  width: 60px;
+  height: auto;
+  display: block;
+  margin: 0 auto 8px;
+}
+
+.receipt-restaurant-name {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  margin: 0 0 4px;
+  text-transform: uppercase;
+}
+
+.receipt-address,
+.receipt-phone,
+.receipt-gstin,
+.receipt-fssai {
+  font-size: 11px;
+  margin: 2px 0;
+  color: #333;
+}
+
+/* Divider */
+.receipt-divider {
+  text-align: center;
+  letter-spacing: 0;
+  color: #999;
+  font-size: 11px;
+  margin: 6px 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+/* Bill Meta */
+.receipt-meta {
+  margin: 6px 0;
+}
+
+.receipt-meta-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  margin: 2px 0;
+}
+
+.receipt-meta-row span:first-child {
+  color: #555;
+  flex-shrink: 0;
+  margin-right: 8px;
+}
+
+/* Items Table */
+.receipt-items {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 4px 0;
+}
+
+.receipt-items thead tr {
+  border-bottom: 1px solid #ccc;
+}
+
+.receipt-items th {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 4px 2px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.receipt-items td {
+  padding: 5px 2px;
+  font-size: 11px;
+  border-bottom: 1px dashed #ddd;
+  vertical-align: top;
+}
+
+.item-col-name { text-align: left; width: 50%; }
+.item-col-qty  { text-align: center; width: 10%; }
+.item-col-rate { text-align: right; width: 20%; }
+.item-col-amt  { text-align: right; width: 20%; }
+
+.receipt-variant {
+  font-size: 10px;
+  color: #666;
+}
+
+/* Totals */
+.receipt-totals {
+  margin: 4px 0;
+}
+
+.receipt-total-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  padding: 2px 0;
+}
+
+.receipt-total-row span:last-child {
+  font-weight: 500;
+}
+
+/* Grand Total */
+.receipt-grand-total {
+  display: flex;
+  justify-content: space-between;
+  font-size: 15px;
+  font-weight: 700;
+  padding: 4px 0;
+  letter-spacing: 0.5px;
+}
+
+/* Payment */
+.receipt-payment {
+  margin: 4px 0;
+}
+
+.receipt-payment-method span:last-child {
+  font-weight: 700;
+  color: #0a7c0a;
+}
+
+/* Footer */
+.receipt-footer-msg {
+  text-align: center;
+  font-size: 11px;
+  color: #333;
+  margin: 6px 0 2px;
+}
+
+.receipt-footer-brand {
+  text-align: center;
+  font-size: 10px;
+  color: #888;
+  margin: 2px 0;
+}
+
+/* Print actions */
+.print-actions {
+  margin-top: 20px;
+}
+
+/* ── Print Media — Thermal 80mm Optimized ──────────────────────────────── */
+@media print {
+  body {
+    background: white !important;
+    color: black !important;
+  }
+
+  .shell,
+  .portal-page,
+  #toast {
+    display: none !important;
+  }
+
+  dialog:not(.printing) {
+    display: none !important;
+  }
+
+  dialog.printing {
+    position: static;
+    display: block;
+    width: 100%;
+    max-width: none;
+    max-height: none;
+    border: 0;
+    background: white;
+    color: black;
+    box-shadow: none;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+
+  dialog.printing::backdrop {
+    background: none;
+  }
+
+  .printing .modal-header,
+  .printing .form-actions,
+  .print-actions {
+    display: none !important;
+  }
+
+  .printing .modal-body {
+    padding: 0;
+  }
+
+  /* Thermal 80mm receipt */
+  .thermal-receipt {
+    max-width: 80mm;
+    width: 80mm;
+    margin: 0 auto;
+    padding: 2mm 3mm;
+    box-shadow: none;
+    border-radius: 0;
+    font-size: 10px;
+    line-height: 1.4;
+  }
+
+  .receipt-restaurant-name {
+    font-size: 13px;
+  }
+
+  .receipt-grand-total {
+    font-size: 13px;
+  }
+
+  .receipt-items td,
+  .receipt-items th {
+    font-size: 9px;
+    padding: 3px 1px;
+  }
+
+  .receipt-meta-row,
+  .receipt-total-row,
+  .receipt-footer-msg,
+  .receipt-footer-brand {
+    font-size: 9px;
+  }
+
+  /* Page settings for thermal roll */
+  @page {
+    size: 80mm auto;
+    margin: 3mm 2mm;
+  }
+}

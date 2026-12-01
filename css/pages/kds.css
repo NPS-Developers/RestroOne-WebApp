@@ -1,0 +1,91 @@
+/* ==========================================================================
+   Kitchen Display System (KDS) Ticket Grid & Item Progress
+   ========================================================================== */
+
+.ticket {
+  border-top: 3px solid var(--blue);
+}
+
+.ticket.preparing {
+  border-top-color: #f59e0b;
+}
+
+.ticket.ready {
+  border-top-color: var(--green);
+}
+
+.ticket-meta {
+  font-size: 11px;
+  color: var(--muted);
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 12px 0 18px;
+}
+
+.ticket-lines {
+  border-top: 1px dashed var(--line);
+  border-bottom: 1px dashed var(--line);
+  padding: 12px 0;
+  margin: 14px 0;
+  display: grid;
+  gap: 12px;
+}
+
+.ticket-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.ticket-line small {
+  display: block;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+.ticket-footer {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+
+.ticket-note {
+  background: #f59e0b0b;
+  border-radius: 8px;
+  padding: 10px;
+  font-size: 11px;
+  color: #d0b07c;
+}
+
+.item-progress-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid var(--line);
+  padding: 14px;
+  border-radius: 12px;
+  font-size: 12px;
+}
+
+.item-progress-row small {
+  display: block;
+  color: var(--muted);
+  margin-top: 6px;
+}
+
+.item-progress-row > div:first-child {
+  flex: 1;
+}
+
+@media (max-width: 550px) {
+  .item-progress-row {
+    flex-wrap: wrap;
+  }
+  .item-progress-row .row-start {
+    width: 100%;
+  }
+}

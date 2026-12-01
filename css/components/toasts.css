@@ -1,0 +1,47 @@
+/* ==========================================================================
+   Toast Notifications, Notices & Form Validation Errors
+   ========================================================================== */
+
+#toast {
+  position: fixed;
+  bottom: 25px;
+  left: 50%;
+  transform: translateX(-50%) translateY(100px);
+  background: #e9edf7;
+  color: #1b2338;
+  border-radius: 12px;
+  padding: 14px 20px;
+  z-index: 100;
+  box-shadow: 0 10px 35px #0007;
+  font-size: 13px;
+  max-width: calc(100vw - 32px);
+  transition: transform 0.2s;
+  pointer-events: none;
+}
+
+#toast.visible {
+  transform: translateX(-50%) translateY(0);
+}
+
+.notice {
+  font-size: 12px;
+  padding: 12px 15px;
+  border: 1px solid #5b67ff35;
+  border-radius: 10px;
+  background: #5b67ff0c;
+  color: #b0b9f9;
+  margin-bottom: 20px;
+  line-height: 1.6;
+}
+
+.notice.warn {
+  color: #e4b773;
+  background: #f59e0b0d;
+  border-color: #f59e0b30;
+}
+
+.error-message {
+  color: #fb7185;
+  font-size: 12px;
+  line-height: 1.6;
+}

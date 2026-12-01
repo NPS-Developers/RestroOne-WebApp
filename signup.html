@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b0d13">
+  <meta name="description" content="Create a RestroOne Owner Account and verify your mobile number via OTP.">
+  <title>Create Owner Account — RestroOne</title>
+  <link rel="icon" href="./assets/images/logo.png">
+  <link rel="stylesheet" href="./css/base/variables.css">
+  <link rel="stylesheet" href="./css/base/global.css">
+  <link rel="stylesheet" href="./css/components/buttons.css">
+  <link rel="stylesheet" href="./css/components/cards.css">
+  <link rel="stylesheet" href="./css/components/modals.css">
+  <link rel="stylesheet" href="./css/components/tables.css">
+  <link rel="stylesheet" href="./css/components/toasts.css">
+  <link rel="stylesheet" href="./css/pages/auth.css">
+</head>
+<body data-page="signup">
+  <main class="portal-page">
+    <div class="portal-shell">
+      <div class="portal-brand">
+        <img src="./assets/images/logo-with-name.png" alt="RestroOne">
+        <h1>Create your<br>owner account.</h1>
+        <p>Register your mobile number with SMS OTP so your account matches the RestroOne Android app.</p>
+      </div>
+
+      <section>
+        <nav class="portal-nav" aria-label="Authentication portals">
+          <a class="portal-tab" href="./index.html">Owner &amp; Manager</a>
+          <a class="portal-tab" href="./staff-login.html">Staff Login</a>
+          <a class="portal-tab active" href="./signup.html">Create Owner Account</a>
+        </nav>
+
+        <div class="login-card">
+          <span class="badge-pill">OWNER SIGN UP · PHONE OTP</span>
+          <h2>Register Account</h2>
+          <p class="muted">We'll send a 6-digit SMS OTP to verify your mobile number.</p>
+
+          <form id="signup-form" data-form="signup" class="form-grid">
+            <label>
+              Full Name *
+              <input name="fullName" type="text" required minlength="2" maxlength="80" placeholder="Owner full name">
+            </label>
+
+            <label>
+              Mobile Number (+91) *
+              <input name="phone" type="tel" required autocomplete="tel" placeholder="98765 43210">
+            </label>
+
+            <label>
+              Email Address *
+              <input name="email" type="email" required autocomplete="email" maxlength="120" placeholder="owner@restaurant.com">
+            </label>
+
+            <label>
+              Password (min 8 chars) *
+              <div class="password-field">
+                <input name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="128">
+                <button type="button" data-action="toggle-password" aria-label="Show password">
+                  <span class="icon" style="--icon:url('./assets/svg/visibility.svg')" aria-hidden="true"></span>
+                </button>
+              </div>
+            </label>
+
+            <label>
+              Confirm Password *
+              <div class="password-field">
+                <input name="confirm" type="password" autocomplete="new-password" required minlength="8" maxlength="128">
+                <button type="button" data-action="toggle-password" aria-label="Show password">
+                  <span class="icon" style="--icon:url('./assets/svg/visibility.svg')" aria-hidden="true"></span>
+                </button>
+              </div>
+            </label>
+
+            <label class="check-label">
+              <input type="checkbox" name="terms" required>
+              I accept the RestroOne terms of service
+            </label>
+
+            <div id="signup-recaptcha"></div>
+            <p class="error-message" data-form-error role="alert"></p>
+
+            <button class="button full" type="submit">Create Account &amp; Send OTP</button>
+          </form>
+
+          <form id="signup-otp-form" data-form="verify-signup-otp" class="form-grid hidden">
+            <div class="notice">
+              Enter the 6-digit verification code sent to <strong id="signup-otp-phone">your mobile</strong>.
+            </div>
+            <label>
+              6-Digit OTP *
+              <input
+                name="code"
+                type="text"
+                inputmode="numeric"
+                pattern="[0-9]{6}"
+                required
+                maxlength="6"
+                autocomplete="one-time-code"
+                placeholder="123456"
+              >
+            </label>
+            <p class="error-message" data-form-error role="alert"></p>
+            <button class="button full" type="submit">Verify Mobile &amp; Continue</button>
+          </form>
+
+          <div id="signup-verified-box" class="form-grid hidden" style="margin-top:20px">
+            <div class="notice">
+              Your mobile number is verified and your profile is saved in <code>users/{uid}</code>. Complete restaurant provisioning in the backend or Android app, then sign in below.
+            </div>
+            <a class="button full" href="./index.html">Go to Owner Login →</a>
+          </div>
+        </div>
+
+        <p class="portal-footer">Already registered? <a href="./index.html">Sign in here</a></p>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="modal" aria-labelledby="modal-title"></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <noscript>Please enable JavaScript to use RestroOne.</noscript>
+  <script type="module" src="./js/controllers/LoginController.js"></script>
+</body>
+</html>

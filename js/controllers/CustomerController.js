@@ -1,0 +1,93 @@
+/**
+ * Customer Directory Controller (`customers.html`)
+ * Orchestrates live Firestore customer data via OrderRepository (customers collection)
+ * and CustomerView. Read-only view — no CRUD operations on customers.
+ */
+import { ROLE_VIEWS } from "../models/UserModel.js";
+import { AuthRepository } from "../repo/AuthRepository.js";
+import { ErrorHandler } from "../utils/ErrorHandler.js";
+import { CustomerView } from "../views/CustomerView.js";
+import {
+  bindSharedShellEvents,
+  notify,
+} from "../views/UIHelper.js";
+import { WorkspaceCoordinator } from "./DashboardController.js";
+
+let session = null;
+let query = "";
+
+function renderPage() {
+  if (!session) return;
+  CustomerView.render({
+    session,
+    snapshot: WorkspaceCoordinator.getSnapshot(),
+    workspace: WorkspaceCoordinator.getWorkspace(),
+    allowedViews: ROLE_VIEWS[session.role],
+    query,
+  });
+}
+
+function initCustomerPage() {
+  if (document.body?.dataset.page !== "customers") return;
+
+  bindSharedShellEvents({
+    page: "customers",
+    getSession: () => session,
+    getWorkspace: () => WorkspaceCoordinator.getWorkspace(),
+    onSignOut: async () => {
+      await AuthRepository.signOut();
+      localStorage.removeItem("restroone_staff_permissions");
+    },
+    onSwitchRestaurant: async (id) => {
+      await WorkspaceCoordinator.switchRestaurant(id);
+      query = "";
+      renderPage();
+    },
+    onNavigateLocal: (view) => {
+      if (view !== "customers") window.location.href = `dashboard.html#${view}`;
+    },
+  });
+
+  document.addEventListener("click", async (event) => {
+    const el = event.target.closest("[data-action]");
+    if (!el || !session) return;
+    const a = el.dataset.action;
+    const id = el.dataset.id || "";
+    if (["close", "logout", "toggle-nav", "print", "notifications"].includes(a)) return;
+
+    try {
+      const w = WorkspaceCoordinator.getWorkspace();
+
+      if (a === "customer-detail") {
+        // Find by id or phone (customers may use phone as key)
+        const c = w.customers.find((x) => x.id === id || x.phone === id);
+        if (!c) throw new Error("Customer not found");
+        CustomerView.openDetailModal(c);
+        return;
+      }
+    } catch (err) {
+      notify(ErrorHandler.format(err));
+    }
+  });
+
+  let searchTimer;
+  document.addEventListener("input", (event) => {
+    if (event.target.id === "view-search") {
+      query = event.target.value;
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => renderPage(), 120);
+    }
+  });
+
+  WorkspaceCoordinator.bootstrap(
+    (activeSession) => {
+      session = activeSession;
+      renderPage();
+    },
+    () => {
+      if (session) renderPage();
+    },
+  );
+}
+
+initCustomerPage();

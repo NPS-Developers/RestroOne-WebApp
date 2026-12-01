@@ -1,0 +1,191 @@
+/* ==========================================================================
+   Auth Portals & Onboarding Wizard Pages
+   ========================================================================== */
+
+.portal-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: #f8efdf url("../../assets/images/app-background.png") center/cover fixed;
+  color: #2d2825;
+  padding: 32px;
+}
+
+.portal-shell {
+  width: min(1080px, 100%);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 64px;
+  align-items: center;
+}
+
+.portal-brand {
+  text-align: center;
+}
+
+.portal-brand img {
+  width: min(300px, 78%);
+}
+
+.portal-brand h1 {
+  font-size: 36px;
+  line-height: 1.15;
+  margin: 20px 0 14px;
+  color: #594638;
+}
+
+.portal-brand p {
+  color: #877260;
+  max-width: 340px;
+  margin: 0 auto;
+}
+
+.portal-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.portal-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  color: #6b5848;
+  background: #ffffffbf;
+  border: 1px solid #e3d7ca;
+}
+
+.portal-tab.active {
+  background: #2d2825;
+  color: #fff;
+  border-color: #2d2825;
+}
+
+.portal-tab:hover:not(.active) {
+  background: #fff;
+}
+
+.portal-page .muted {
+  color: #7c7168;
+}
+
+.portal-footer {
+  text-align: center;
+  font-size: 12px;
+  color: #8a7866;
+  margin-top: 20px;
+  line-height: 1.8;
+}
+
+.login-card {
+  background: #fffdfbef;
+  padding: 30px;
+  border-radius: 24px;
+  box-shadow: 0 14px 42px #9476531a;
+  border: 1px solid #e8dfd4;
+  color: #2d2825;
+}
+
+.login-card h2 {
+  font-size: 24px;
+  margin-bottom: 6px;
+}
+
+.login-card label {
+  color: #5b5553;
+}
+
+.login-card input,
+.login-card select {
+  background: #fff;
+  color: #211f27;
+  border-color: #e3e5ef;
+}
+
+.login-card .muted {
+  font-size: 13px;
+}
+
+.login-card .button.secondary {
+  border-color: #e3dfd9;
+  color: #5b5553;
+  background: #fff;
+}
+
+.login-card .form-grid {
+  margin-top: 20px;
+}
+
+.login-card .inline-link {
+  color: #6c50df;
+}
+
+.login-card .notice {
+  color: #806b4e;
+  background: #faf2e6;
+  border-color: #eddfcb;
+  margin-bottom: 0;
+}
+
+.login-card .error-message {
+  color: #b91c1c;
+  margin: 0;
+}
+
+.portal-page .icon-button {
+  color: #66574b;
+  border-color: #dfd4c8;
+  background: #fff;
+}
+
+.onboarding-wrap {
+  width: min(720px, 100%);
+  margin: 0 auto;
+}
+
+.onboarding-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  padding: 32px;
+  box-shadow: 0 24px 64px #00000040;
+}
+
+@media (max-width: 1180px) {
+  .portal-shell {
+    gap: 35px;
+  }
+}
+
+@media (max-width: 850px) {
+  .portal-shell {
+    grid-template-columns: 1fr;
+    max-width: 480px;
+    gap: 24px;
+  }
+  .portal-brand img {
+    width: 150px;
+  }
+  .portal-brand h1 {
+    font-size: 24px;
+    margin: 6px 0 8px;
+  }
+  .portal-brand p {
+    font-size: 12px;
+  }
+  .portal-page {
+    padding: 25px 18px;
+  }
+}
+
+@media (max-width: 550px) {
+  .login-card {
+    padding: 22px;
+  }
+}
