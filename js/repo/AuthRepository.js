@@ -133,6 +133,7 @@ export class AuthRepository {
         }
       }
     }
+    
 
     let ownedRestaurantIds = [];
     if (!memberships.length && !candidateRestaurantIds.length) {
