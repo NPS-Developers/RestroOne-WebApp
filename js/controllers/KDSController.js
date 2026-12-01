@@ -11,6 +11,7 @@ import { WorkspaceCoordinator } from "./DashboardController.js";
 
 let session = null;
 let filter = "All";
+let typeFilter = "All";
 let query = "";
 
 function renderKDSPage() {
@@ -21,6 +22,7 @@ function renderKDSPage() {
     workspace: WorkspaceCoordinator.getWorkspace(),
     allowedViews: ROLE_VIEWS[session.role],
     filter,
+    typeFilter,
     query,
   });
 }
@@ -61,6 +63,11 @@ function initKDSPage() {
     try {
       if (a === "filter") {
         filter = id;
+        renderKDSPage();
+        return;
+      }
+      if (a === "type-filter") {
+        typeFilter = id;
         renderKDSPage();
         return;
       }

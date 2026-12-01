@@ -85,8 +85,28 @@ export const matches = (q, ...parts) => parts.join(" ").toLowerCase().includes(S
 
 export const chips = (items, key, activeValue) =>
   `<div class="chips">${items
-    .map((x) => `<button type="button" class="chip ${activeValue === x ? "active" : ""}" data-action="${key}" data-id="${esc(x)}">${esc(x)}</button>`)
+    .map((x) => {
+      const value = typeof x === "object" ? x.value : x;
+      const label = typeof x === "object" ? x.label : x;
+      return `<button type="button" class="chip ${activeValue === value ? "active" : ""}" data-action="${key}" data-id="${esc(value)}">${esc(label)}</button>`;
+    })
     .join("")}</div>`;
+
+export function orderTypeChips(orders, activeType = "All") {
+  const dineInCount = orders.filter((o) => OrderModel.isDineIn(o)).length;
+  const deliveryCount = orders.filter((o) => OrderModel.isDelivery(o)).length;
+  const takeAwayCount = orders.filter((o) => !OrderModel.isDineIn(o) && !OrderModel.isDelivery(o)).length;
+  return chips(
+    [
+      { value: "All", label: `All (${orders.length})` },
+      { value: "Dine In", label: `Dine In (${dineInCount})` },
+      { value: "Take Away", label: `Take Away (${takeAwayCount})` },
+      { value: "Delivery", label: `Delivery (${deliveryCount})` },
+    ],
+    "type-filter",
+    activeType,
+  );
+}
 
 export const dataTable = (headers, rows) =>
   `<article class="card data-wrap"><table class="data-table"><thead><tr>${headers.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table>${rows.length ? "" : empty("No records found")}</article>`;
@@ -158,8 +178,9 @@ export function renderSummary(t) {
 }
 
 export function renderTicketCard(o, w, activeSession, kitchen = false) {
+  const badgeMeta = OrderModel.badgeInfo(o);
   return `<article class="card ticket ${o.status.toLowerCase()}">
-    <div class="row"><h3 style="margin:0">${esc(o.id)}</h3>${badge(o.status)}</div>
+    <div class="row"><h3 style="margin:0">${esc(o.id)}</h3>${badge(badgeMeta.label, badgeMeta.style)}</div>
     <div class="ticket-meta"><span>${esc(tableName(o, w))} · ${esc(o.orderType)}</span><span>${ago(o.createdAt)}</span></div>
     <div class="ticket-lines">${o.items
       .map(
@@ -177,7 +198,7 @@ export function renderTicketCard(o, w, activeSession, kitchen = false) {
       ${o.status === "READY" && ["Waiter", "Owner", "Manager"].includes(activeSession.role) ? btn("Mark as Served", "transition", o.id + ":SERVED", "small") : ""}
       ${!kitchen && !o.paid && !["REJECTED", "CANCELLED"].includes(o.status) && ["Cashier", "Owner", "Manager"].includes(activeSession.role) ? btn("Settle Bill", "settle", o.id, "small") : ""}
       ${o.paid ? btn("Receipt", "receipt", o.id, "small secondary") : ""}
-      ${o.paid && o.orderType !== "Dine In" && o.sourceStatus !== "COMPLETED" && ["Owner", "Manager", "Cashier"].includes(activeSession.role) ? btn("Confirm Hand Over", "handover", o.id, "small") : ""}
+      ${o.paid && !OrderModel.isDineIn(o) && o.sourceStatus !== "COMPLETED" && ["Owner", "Manager", "Cashier"].includes(activeSession.role) ? btn("Confirm Hand Over", "handover", o.id, "small") : ""}
     </div>
   </article>`;
 }

@@ -66,6 +66,41 @@ export class OrderModel {
     return { "Dine In": "DINE_IN", "Take Away": "TAKE_AWAY", Delivery: "DELIVERY" }[type] || type;
   }
 
+  static normalizeOrderType(orderOrType) {
+    const raw = typeof orderOrType === "string" ? orderOrType : orderOrType?.orderType;
+    return String(raw || "").toLowerCase().replace(/[-_ ]/g, "");
+  }
+
+  static isDineIn(orderOrType) {
+    const norm = OrderModel.normalizeOrderType(orderOrType);
+    return norm === "dinein" || norm === "normal" || norm === "" || norm.includes("dine");
+  }
+
+  static isDelivery(orderOrType) {
+    return OrderModel.normalizeOrderType(orderOrType).includes("delivery");
+  }
+
+  static matchesTypeFilter(order, typeFilter = "All") {
+    if (!typeFilter || typeFilter === "All") return true;
+    if (typeFilter === "Dine In") return OrderModel.isDineIn(order);
+    if (typeFilter === "Delivery") return OrderModel.isDelivery(order);
+    if (typeFilter === "Take Away") return !OrderModel.isDineIn(order) && !OrderModel.isDelivery(order);
+    return true;
+  }
+
+  static badgeInfo(order) {
+    const status = String(order?.sourceStatus || order?.status || "PENDING").toUpperCase();
+    if (!OrderModel.isDineIn(order)) {
+      if (["SERVED", "COMPLETED"].includes(status)) return { label: "HANDED OVER", style: "completed" };
+      if (status === "PAID" || order?.paid) return { label: "PAID - PENDING PICKUP", style: "paid" };
+      if (status === "READY") return { label: "READY FOR PICKUP", style: "ready" };
+      if (["PENDING", "NEW", ""].includes(status)) return { label: "TAKE AWAY - UNPAID", style: "orange" };
+      return { label: status, style: status.toLowerCase() };
+    }
+    const displayStatus = order?.status || (status === "PENDING" ? "NEW" : status);
+    return { label: displayStatus, style: String(displayStatus).toLowerCase() };
+  }
+
   static toItemsPayload(items) {
     return (items || []).map((i) => ({
       itemId: i.foodId,
@@ -85,8 +120,13 @@ export class OrderModel {
 
   static fromFirestore(docSnap) {
     const d = docSnap.data();
-    const status = String(d.orderStatus || d.order_status || d.status || "PENDING").toUpperCase();
+    const rawStatus = String(d.orderStatus || d.order_status || d.status || "").trim().toUpperCase();
+    const status = rawStatus || "PENDING";
     const paid = ["PAID", "COMPLETED"].includes(status) || !!d.paidAt || !!d.completedAt;
+    const rawType = String(d.orderType || d.order_type || "").trim();
+    const normalizedType =
+      ORDER_TYPE_MAP[rawType.toUpperCase()] ||
+      (OrderModel.isDineIn(rawType) ? "Dine In" : OrderModel.isDelivery(rawType) ? "Delivery" : "Take Away");
     const items = (d.items || []).map((i, n) => ({
       id: i.lineId || `${i.itemId || n}_${n}`,
       foodId: i.itemId || "",
@@ -115,12 +155,12 @@ export class OrderModel {
       tableId: d.tableId || "",
       tableLabel: d.tableName || d.tableLabel || "Counter",
       floorId: d.floorId || "",
-      orderType: ORDER_TYPE_MAP[d.orderType] || d.orderType || "Dine In",
+      orderType: normalizedType,
       customerName: d.customerName || "",
       customerPhone: d.customerMobile || d.customerPhone || "",
       note: d.specialNotes || d.note || "",
       items,
-      status: status === "PENDING" || status === "NEW" ? "NEW" : paid ? "SERVED" : status,
+      status: status === "PENDING" || status === "NEW" ? "NEW" : ["PAID", "COMPLETED"].includes(status) ? status : paid ? "PAID" : status,
       sourceStatus: status,
       paid,
       createdAt: created,

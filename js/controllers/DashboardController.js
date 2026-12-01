@@ -41,6 +41,7 @@ let subscriberCallbacks = new Set();
 let view = "dashboard";
 let query = "";
 let filter = "All";
+let typeFilter = "All";
 let floor = "All";
 let category = "All";
 
@@ -465,7 +466,7 @@ function computeOverviewData(w) {
   const metrics = {
     paid,
     sales: paid.reduce((s, o) => s + OrderModel.calculateTotals(o, w.settings).grandTotal, 0),
-    active: w.orders.filter((o) => !["CANCELLED", "REJECTED", "COMPLETED"].includes(o.status) && !(o.paid && o.status === "SERVED")),
+    active: w.orders.filter((o) => !o.paid && !["CANCELLED", "REJECTED", "COMPLETED", "PAID"].includes(o.status)),
     occupied: w.tables.filter((t) => t.isOccupied()).length,
     lowStockCount: w.inventory.filter((i) => i.isLowStock()).length,
   };
@@ -512,7 +513,7 @@ function renderDashboardPage() {
     } else if (view === "tables") {
       content = DashboardView.renderTables({ workspace: w, session, floor, filter, query });
     } else if (view === "orders") {
-      content = DashboardView.renderOrders({ workspace: w, session, filter, query });
+      content = DashboardView.renderOrders({ workspace: w, session, filter, typeFilter, query });
     } else if (view === "menu") {
       content = MenuView.render({ workspace: w, category, query });
     } else if (view === "staff") {
@@ -594,8 +595,9 @@ function initDashboardPage() {
       const s = WorkspaceCoordinator.getSnapshot();
       const rid = s.activeRestaurantId;
       if (["close", "logout", "toggle-nav", "print", "notifications", "receipt"].includes(a)) return;
-      if (a === "filter" || a === "floor" || a === "category") {
+      if (a === "filter" || a === "type-filter" || a === "floor" || a === "category") {
         if (a === "filter") filter = id;
+        if (a === "type-filter") typeFilter = id;
         if (a === "floor") floor = id;
         if (a === "category") category = id;
         renderDashboardPage();

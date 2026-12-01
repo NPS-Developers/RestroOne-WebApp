@@ -21,6 +21,7 @@ import {
   icon,
   matches,
   metricCard,
+  orderTypeChips,
   renderTicketCard,
   searchBar,
   select,
@@ -142,7 +143,7 @@ export class DashboardView {
        <div class="grid grid-4">${list
          .map((t) => {
            const status = t.status;
-           const o = workspace.orders.find((ord) => ord.tableId === t.id && !["CANCELLED", "REJECTED"].includes(ord.status) && !(ord.status === "SERVED" && ord.paid));
+           const o = workspace.orders.find((ord) => ord.tableId === t.id && !ord.paid && !["PAID", "COMPLETED", "CANCELLED", "REJECTED"].includes(ord.sourceStatus));
            return `<article class="card table-card ${status.toLowerCase()}">
              <div class="row"><span class="icon-tile ${status === "FREE" ? "green" : status === "RESERVED" ? "orange" : ""}">${icon("table")}</span>${badge(status)}</div>
              <h3>${esc(t.name)}</h3>
@@ -168,13 +169,15 @@ export class DashboardView {
     );
   }
 
-  static renderOrders({ workspace, session, filter, query }) {
-    const list = workspace.orders.filter(
+  static renderOrders({ workspace, session, filter, typeFilter = "All", query }) {
+    const statusMatched = workspace.orders.filter(
       (o) => (filter === "All" || o.status === filter) && matches(query, o.id, tableName(o, workspace), o.customerName),
     );
+    const list = statusMatched.filter((o) => OrderModel.matchesTypeFilter(o, typeFilter));
     return (
       heading("Active Orders", "Track every order from acceptance to table service.", btn("New Order", "new-order", "", "", "add")) +
       `<div class="toolbar">${searchBar("Search orders, tables or customers…", query)}${chips(["All", "NEW", "PREPARING", "READY", "SERVED", "BILLING", "REJECTED", "CANCELLED"], "filter", filter)}</div>
+       <div class="toolbar">${orderTypeChips(statusMatched, typeFilter)}</div>
        <div class="grid grid-3">${list.map((o) => renderTicketCard(o, workspace, session)).join("")}</div>
        ${list.length ? "" : empty("No orders match this view", "waiter")}`
     );

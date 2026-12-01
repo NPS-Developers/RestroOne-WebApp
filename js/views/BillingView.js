@@ -31,25 +31,31 @@ export class BillingView {
 
     renderWithSearchFocus(() => {
       const list = workspace.orders.filter(
-        (o) =>
-          (filter === "Active Bills" ? !o.paid && !["CANCELLED", "REJECTED"].includes(o.status) : o.paid) &&
-          matches(query, o.id, tableName(o, workspace), o.customerName),
+        (o) => {
+          const isPaid = o.paid || ["PAID", "COMPLETED"].includes(o.sourceStatus);
+          const matchesTab =
+            filter === "Active Bills"
+              ? !isPaid && !["CANCELLED", "REJECTED"].includes(o.sourceStatus)
+              : isPaid;
+          return matchesTab && matches(query, o.id, tableName(o, workspace), o.customerName);
+        },
       );
 
       const body =
         heading("Billing & Cashier Settlement", "Apply bill adjustments, confirm payments, and generate receipts.") +
-        `<div class="toolbar">${chips(["Active Bills", "Paid History"], "filter", filter)}${searchBar("Search invoice, table or customer…", query)}</div>
+        `<div class="toolbar">${chips(["Active Bills", "Paid Bills"], "filter", filter)}${searchBar("Search invoice, table or customer…", query)}</div>
          <div class="grid grid-3">${list
            .map((o) => {
              const total = OrderModel.calculateTotals(o, workspace.settings);
+             const badgeMeta = OrderModel.badgeInfo(o);
              return `<article class="card">
-               <div class="row"><strong>${esc(o.id)}</strong>${badge(o.paid ? "PAID" : o.status, o.paid ? "paid" : o.status.toLowerCase())}</div>
+               <div class="row"><strong>${esc(o.id)}</strong>${badge(badgeMeta.label, badgeMeta.style)}</div>
                <p class="muted" style="font-size:12px;margin:8px 0">${esc(tableName(o, workspace))} · ${o.items.length} line items</p>
                <h2 style="margin:12px 0">${fmt(total.grandTotal)}</h2>
                <div class="row-start">
                  ${btn("View Bill", "order-detail", o.id, "small secondary")}
                  ${o.paid ? btn("Print Receipt", "receipt", o.id, "small") : btn("Settle Bill", "settle", o.id, "small")}
-                 ${o.paid && o.orderType !== "Dine In" && o.sourceStatus !== "COMPLETED" ? btn("Confirm Hand Over", "handover", o.id, "small") : ""}
+                 ${o.paid && !OrderModel.isDineIn(o) && o.sourceStatus !== "COMPLETED" ? btn("Confirm Hand Over", "handover", o.id, "small") : ""}
                </div>
              </article>`;
            })
