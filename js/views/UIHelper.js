@@ -5,6 +5,28 @@
 import { OrderModel } from "../models/OrderModel.js";
 import { ErrorHandler } from "../utils/ErrorHandler.js";
 
+/**
+ * Formats an order object or raw order ID into `#ORD-XXXX` display format.
+ * @param {object|string} order
+ * @returns {string}
+ */
+export function formatOrderId(order) {
+  const raw =
+    typeof order === "string"
+      ? order
+      : String(order?.orderId || order?.id || "");
+  const cleaned = raw.trim();
+  if (!cleaned) return "#ORD-0000";
+  if (/^#ORD-/i.test(cleaned)) return cleaned.toUpperCase();
+  if (/^ORD[-_]/i.test(cleaned)) {
+    return `#ORD-${cleaned.replace(/^ORD[-_]/i, "").toUpperCase()}`;
+  }
+  if (cleaned.length <= 6) {
+    return `#ORD-${cleaned.toUpperCase()}`;
+  }
+  return `#ORD-${cleaned.slice(-4).toUpperCase()}`;
+}
+
 export const VIEW_META = {
   dashboard: ["Dashboard", "dashboard"],
   restaurants: ["Restaurants", "restaurant"],
@@ -180,7 +202,7 @@ export function renderSummary(t) {
 export function renderTicketCard(o, w, activeSession, kitchen = false) {
   const badgeMeta = OrderModel.badgeInfo(o);
   return `<article class="card ticket ${o.status.toLowerCase()}">
-    <div class="row"><h3 style="margin:0">${esc(o.id)}</h3>${badge(badgeMeta.label, badgeMeta.style)}</div>
+    <div class="row"><h3 style="margin:0">${esc(formatOrderId(o))}</h3>${badge(badgeMeta.label, badgeMeta.style)}</div>
     <div class="ticket-meta"><span>${esc(tableName(o, w))} · ${esc(o.orderType)}</span><span>${ago(o.createdAt)}</span></div>
     <div class="ticket-lines">${o.items
       .map(
@@ -220,7 +242,7 @@ export function renderItemProgressPanel(o, activeSession) {
 
 export function showOrderDetailModal(o, w, activeSession) {
   showModal(
-    `Order ${o.id}`,
+    `Order ${formatOrderId(o)}`,
     `${renderTicketCard(o, w, activeSession, activeSession.role === "Kitchen")}
      <div class="review-row"><span>Customer</span><span>${esc(o.customerName || "Walk-in")}</span></div>
      <div class="review-row"><span>Ordered At</span><span>${dateStr(o.createdAt)}</span></div>
@@ -261,7 +283,7 @@ export function showReceiptModal(o, w) {
 
       <!-- ── BILL META ── -->
       <div class="receipt-meta">
-        <div class="receipt-meta-row"><span>Bill No:</span><span>${esc(s.receiptPrefix || "")}-${esc(o.id)}</span></div>
+        <div class="receipt-meta-row"><span>Bill No:</span><span>${esc(s.receiptPrefix ? `${s.receiptPrefix}-${formatOrderId(o)}` : formatOrderId(o))}</span></div>
         <div class="receipt-meta-row"><span>Date/Time:</span><span>${dateStr(o.paidAt)}</span></div>
         <div class="receipt-meta-row"><span>Table:</span><span>${esc(tableLabel)}</span></div>
         ${waiterName ? `<div class="receipt-meta-row"><span>Waiter:</span><span>${esc(waiterName)}</span></div>` : ""}
@@ -462,7 +484,7 @@ export function bindSharedShellEvents({
         const w = getWorkspace();
         showModal(
           "Workspace Notifications",
-          `<div class="stack">${w.orders.filter((o) => ["NEW", "READY"].includes(o.status)).map((o) => `<div class="review-row"><span>${esc(o.id)} · ${esc(tableName(o, w))}</span>${badge(o.status)}</div>`).join("") || empty("No new order updates", "logs")}</div>`,
+          `<div class="stack">${w.orders.filter((o) => ["NEW", "READY"].includes(o.status)).map((o) => `<div class="review-row"><span>${esc(formatOrderId(o))} · ${esc(tableName(o, w))}</span>${badge(o.status)}</div>`).join("") || empty("No new order updates", "logs")}</div>`,
         );
         return;
       }

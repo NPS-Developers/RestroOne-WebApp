@@ -311,12 +311,15 @@ export const WorkspaceCoordinator = {
     const orderTypeCode = OrderModel.typeCode(draft.orderType) || "DINE_IN";
     const tableName = table?.name || (OrderModel.isDelivery(draft.orderType) ? "Delivery" : "Takeaway");
 
+    const generatedOrderNumber =
+      draft.appendOrderId || "ORD-" + Math.floor(1000 + Math.random() * 9000);
     const itemsPayload = OrderModel.toItemsPayload(enrichedItems);
     const cfPayload = {
       restaurantId: rid,
       floorId: table?.floorId || "default_floor",
       tableId: table?.id || "counter",
       order: {
+        orderId: generatedOrderNumber,
         orderType: orderTypeCode,
         tableName,
         items: itemsPayload,

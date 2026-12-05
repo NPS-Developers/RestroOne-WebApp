@@ -17,6 +17,7 @@ import {
   field,
   fmt,
   formActions,
+  formatOrderId,
   heading,
   icon,
   matches,
@@ -102,7 +103,7 @@ export class DashboardView {
                  .slice(0, 3)
                  .map(
                    (o) =>
-                     `<div class="activity-row"><span class="icon-tile purple">${icon("chef")}</span><div style="flex:1"><div class="row"><p>${esc(o.id)}</p>${badge(o.status)}</div><small>${esc(tableName(o, workspace))} · ${o.items.reduce((n, i) => n + i.quantity, 0)} items · ${ago(o.createdAt)}</small></div></div>`,
+                     `<div class="activity-row"><span class="icon-tile purple">${icon("chef")}</span><div style="flex:1"><div class="row"><p>${esc(formatOrderId(o))}</p>${badge(o.status)}</div><small>${esc(tableName(o, workspace))} · ${o.items.reduce((n, i) => n + i.quantity, 0)} items · ${ago(o.createdAt)}</small></div></div>`,
                  )
                  .join("") || empty("No active kitchen tickets", "chef")
              }
@@ -152,7 +153,7 @@ export class DashboardView {
                t.reservation
                  ? `<small class="muted">Reserved for ${esc(t.reservation.customerName)}</small>`
                  : o
-                   ? `<small class="muted">${esc(o.id)} · ${fmt(OrderModel.calculateTotals(o, workspace.settings).grandTotal)}</small>`
+                   ? `<small class="muted">${esc(formatOrderId(o))} · ${fmt(OrderModel.calculateTotals(o, workspace.settings).grandTotal)}</small>`
                    : ""
              }
              <div class="table-actions">

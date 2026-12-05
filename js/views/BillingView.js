@@ -13,6 +13,7 @@ import {
   field,
   fmt,
   formActions,
+  formatOrderId,
   heading,
   matches,
   renderShell,
@@ -49,7 +50,7 @@ export class BillingView {
              const total = OrderModel.calculateTotals(o, workspace.settings);
              const badgeMeta = OrderModel.badgeInfo(o);
              return `<article class="card">
-               <div class="row"><strong>${esc(o.id)}</strong>${badge(badgeMeta.label, badgeMeta.style)}</div>
+               <div class="row"><strong>${esc(formatOrderId(o))}</strong>${badge(badgeMeta.label, badgeMeta.style)}</div>
                <p class="muted" style="font-size:12px;margin:8px 0">${esc(tableName(o, workspace))} · ${o.items.length} line items</p>
                <h2 style="margin:12px 0">${fmt(total.grandTotal)}</h2>
                <div class="row-start">
@@ -68,7 +69,7 @@ export class BillingView {
   static openSettlementModal(o, workspace) {
     const total = OrderModel.calculateTotals(o, workspace.settings);
     showModal(
-      `Settle Bill · ${o.id}`,
+      `Settle Bill · ${formatOrderId(o)}`,
       `<div class="row"><span>${esc(tableName(o, workspace))}</span>${badge(o.status)}</div>
        ${renderSummary(total)}
        <form data-form="adjust-bill" data-id="${esc(o.id)}">

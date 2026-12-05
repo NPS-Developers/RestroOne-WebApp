@@ -130,12 +130,12 @@ export class OrderRepository {
             .map((d) => OrderModel.fromFirestore(d));
           onActiveGroup(items);
         },
-        () => {},
+        () => { },
       ),
       f.onSnapshot(
         f.collection(db, `${base}/active_orders`),
         (snap) => onActiveRoot(snap.docs.map((d) => OrderModel.fromFirestore(d))),
-        () => {},
+        () => { },
       ),
       f.onSnapshot(
         f.collection(db, `${base}/completed_orders`),
@@ -177,7 +177,7 @@ export class OrderRepository {
               .sort((a, b) => b.createdAt - a.createdAt)
               .slice(0, 200),
           ),
-        () => {},
+        () => { },
       ),
     ];
 
@@ -189,7 +189,7 @@ export class OrderRepository {
     return f.onSnapshot(
       f.collection(db, `${tableCloudPath}/active_orders`),
       (snap) => onUpdate(snap.docs.map((d) => OrderModel.fromFirestore(d))),
-      () => {},
+      () => { },
     );
   }
 
@@ -249,7 +249,7 @@ export class OrderRepository {
     const f = firestoreSDK;
     const collectionPath = table ? `${table.cloudPath}/active_orders` : OrderRepositoryPaths.counter(rid);
     const ref = existing ? f.doc(db, existing.cloudPath) : f.doc(f.collection(db, collectionPath));
-    const orderId = existing?.id || "ORD_" + Date.now();
+    const orderId = existing?.id || "ORD-" + Math.floor(1000 + Math.random() * 9000);
     const tableRef = table ? f.doc(db, table.cloudPath) : null;
 
     await f.runTransaction(db, async (tx) => {
@@ -368,7 +368,7 @@ export class OrderRepository {
     });
 
     if (siblingPath && appliedUpdates) {
-      await f.updateDoc(f.doc(db, siblingPath), appliedUpdates).catch(() => {});
+      await f.updateDoc(f.doc(db, siblingPath), appliedUpdates).catch(() => { });
     }
   }
 
@@ -419,7 +419,7 @@ export class OrderRepository {
       tx.update(ref, updates);
     });
 
-    if (siblingPath && updates) await f.updateDoc(f.doc(db, siblingPath), updates).catch(() => {});
+    if (siblingPath && updates) await f.updateDoc(f.doc(db, siblingPath), updates).catch(() => { });
   }
 
   static async adjustBillTransaction({ order, discount, waiveService, settings, siblingPath }) {
@@ -451,7 +451,7 @@ export class OrderRepository {
       tx.update(ref, updates);
     });
 
-    if (siblingPath && updates) await f.updateDoc(f.doc(db, siblingPath), updates).catch(() => {});
+    if (siblingPath && updates) await f.updateDoc(f.doc(db, siblingPath), updates).catch(() => { });
   }
 
   static async settleOrderTransaction({ rid, order, method, received, settings, billingDay, siblingPath }) {
@@ -517,7 +517,7 @@ export class OrderRepository {
       }
     });
 
-    if (siblingPath) await f.deleteDoc(f.doc(db, siblingPath)).catch(() => {});
+    if (siblingPath) await f.deleteDoc(f.doc(db, siblingPath)).catch(() => { });
   }
 
   static async markCounterPickup(orderCloudPath) {

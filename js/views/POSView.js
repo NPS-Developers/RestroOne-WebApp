@@ -13,6 +13,7 @@ import {
   field,
   fmt,
   formActions,
+  formatOrderId,
   heading,
   icon,
   matches,
@@ -29,7 +30,7 @@ export class POSView {
     );
     return (
       heading(
-        cart.appendOrderId ? `Add Items · ${cart.appendOrderId}` : "Table POS · New Order",
+        cart.appendOrderId ? `Add Items · ${formatOrderId(cart.appendOrderId)}` : "Table POS · New Order",
         "Select table, customize menu items, and send KOT to the kitchen.",
       ) +
       `<div class="pos-layout">
@@ -93,7 +94,7 @@ export class POSView {
   static openOrderSentModal(orderId) {
     showModal(
       "Order Sent!",
-      `<div style="text-align:center"><div class="success-icon">${icon("check_circle")}</div><h2>Order has been sent to kitchen</h2><p class="muted">${esc(orderId)} · Restaurant order</p><div class="form-actions" style="justify-content:center">${btn("View Active Orders", "success-orders")}${btn("Back to Tables", "success-tables", "", "secondary")}</div></div>`,
+      `<div style="text-align:center"><div class="success-icon">${icon("check_circle")}</div><h2>Order has been sent to kitchen</h2><p class="muted">${esc(formatOrderId(orderId))} · Restaurant order</p><div class="form-actions" style="justify-content:center">${btn("View Active Orders", "success-orders")}${btn("Back to Tables", "success-tables", "", "secondary")}</div></div>`,
     );
   }
 
