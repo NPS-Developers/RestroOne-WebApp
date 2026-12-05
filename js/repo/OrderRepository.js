@@ -234,8 +234,15 @@ export class OrderRepository {
     return callFunction("updateKitchenOrder", payload);
   }
 
-  static callSettleOrder(payload) {
-    return callFunction("settleRestaurantOrder", payload);
+  static async callSettleOrder(payload) {
+    try {
+      return await callFunction("settleOrderPayment", payload);
+    } catch (err) {
+      if (err?.code !== "functions/not-found" && !String(err?.message || "").includes("not-found")) {
+        throw err;
+      }
+      return callFunction("settleRestaurantOrder", payload);
+    }
   }
 
   static async submitOrderTransaction({ rid, draft, table, existing, enrichedItems, session, settings }) {

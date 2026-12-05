@@ -378,21 +378,21 @@ export const WorkspaceCoordinator = {
     WorkspaceCoordinator.roleGuard(["Owner", "Manager", "Cashier"]);
     const order = WorkspaceCoordinator.findOrder(orderId);
     const rid = state.activeRestaurantId;
-    if (method !== "Cash" && order.floorId && order.tableId) {
-      try {
-        await OrderRepository.callSettleOrder({
-          restaurantId: rid,
-          floorId: order.floorId,
-          tableId: order.tableId,
-          orderId,
-          paymentMethod: method,
-          discount: order.discount || 0,
-        });
-        await WorkspaceCoordinator.refreshOrders();
-        return;
-      } catch (err) {
-        if (err?.code !== "functions/not-found" && !String(err?.message || "").includes("not-found")) throw err;
-      }
+    try {
+      await OrderRepository.callSettleOrder({
+        restaurantId: rid,
+        orderId,
+        paymentMethod: method,
+        floorId: order.floorId || "",
+        tableId: order.tableId || "",
+        discount: order.discount || 0,
+        waiveService: !!order.waiveService,
+        ...(method === "Cash" && Number.isFinite(received) ? { receivedAmount: received } : {}),
+      });
+      await WorkspaceCoordinator.refreshOrders();
+      return;
+    } catch (err) {
+      if (err?.code !== "functions/not-found" && !String(err?.message || "").includes("not-found")) throw err;
     }
     const billingDay = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
     await OrderRepository.settleOrderTransaction({
