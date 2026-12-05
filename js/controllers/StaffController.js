@@ -4,6 +4,7 @@
 import { AuthRepository } from "../repo/AuthRepository.js";
 import { landingPageFor } from "../models/UserModel.js";
 import { ErrorHandler } from "../utils/ErrorHandler.js";
+import { Logger } from "../utils/Logger.js";
 import { bindSharedAuthEvents, redirectIfAuthenticated } from "./LoginController.js";
 
 function initStaffLoginPage() {
@@ -33,7 +34,9 @@ function initStaffLoginPage() {
       if (!password) throw new Error("Enter your password");
 
       localStorage.setItem("restroone-last-portal", "staff");
+      Logger.info("Auth", "Staff sign-in attempt", { staffId });
       const { session } = await AuthRepository.loginStaff(staffId, password, restaurantId);
+      Logger.success("Auth", "Staff signed in", { uid: session.uid, role: session.role, restaurantId: session.restaurantId });
       if (session.restaurantId) {
         localStorage.setItem("restroone_restaurant_id", session.restaurantId);
       }

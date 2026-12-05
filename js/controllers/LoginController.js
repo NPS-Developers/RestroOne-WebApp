@@ -5,6 +5,7 @@
 import { AuthRepository } from "../repo/AuthRepository.js";
 import { landingPageFor } from "../models/UserModel.js";
 import { ErrorHandler } from "../utils/ErrorHandler.js";
+import { Logger } from "../utils/Logger.js";
 import { PhoneFormatter } from "../utils/PhoneFormatter.js";
 import {
   closeModal,
@@ -252,9 +253,11 @@ function initOwnerAuthPages() {
         if (!identifier) throw new Error("Enter your mobile number or email");
         if (!password) throw new Error("Enter your password");
         localStorage.setItem("restroone-last-portal", "owner");
+        Logger.info("Auth", "Owner sign-in attempt", { method: identifier.includes("@") ? "email" : "mobile" });
         const userData = identifier.includes("@")
           ? await AuthRepository.loginWithEmail(identifier, password)
           : await AuthRepository.loginOwnerByMobile(PhoneFormatter.format(identifier), password);
+        Logger.success("Auth", "Owner signed in", { uid: userData.uid, role: userData.role, restaurantId: userData.restaurantId });
         form.querySelector('[name="password"]').value = "";
         window.location.href = landingPageFor(userData);
       } else if (action === "signup") {

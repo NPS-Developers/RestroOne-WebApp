@@ -5,6 +5,7 @@
 import { ROLE_VIEWS } from "../models/UserModel.js";
 import { AuthRepository } from "../repo/AuthRepository.js";
 import { ErrorHandler } from "../utils/ErrorHandler.js";
+import { Logger } from "../utils/Logger.js";
 import { POSView } from "../views/POSView.js";
 import {
   bindSharedShellEvents,
@@ -166,7 +167,9 @@ function initPOSPage() {
         return;
       }
       if (a === "send-kot") {
+        Logger.info("POS", "Submitting KOT order", { orderType: cart.orderType, tableId: cart.tableId, items: cart.items.length });
         const orderId = await WorkspaceCoordinator.submitOrder(cart);
+        Logger.success("POS", "KOT sent to kitchen", { orderId });
         cart = blankCart();
         saveCart();
         renderPOSPage();

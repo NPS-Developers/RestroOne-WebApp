@@ -5,6 +5,7 @@
 import { ROLE_VIEWS } from "../models/UserModel.js";
 import { AuthRepository } from "../repo/AuthRepository.js";
 import { ErrorHandler } from "../utils/ErrorHandler.js";
+import { Logger } from "../utils/Logger.js";
 import { KDSView } from "../views/KDSView.js";
 import { bindSharedShellEvents, closeModal, notify, showOrderDetailModal, showReceiptModal } from "../views/UIHelper.js";
 import { WorkspaceCoordinator } from "./DashboardController.js";
@@ -78,6 +79,7 @@ function initKDSPage() {
       if (a === "transition") {
         const [orderId, status] = id.split(":");
         await WorkspaceCoordinator.transitionOrder(orderId, status);
+        Logger.success("KDS", `Order ${orderId} updated`, { status });
         closeModal();
         notify("Order updated: " + status);
         return;

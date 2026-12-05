@@ -31,7 +31,7 @@ Pure HTML5, CSS3, and Vanilla JavaScript (ES6+ Modules) restaurant workspace usi
 - `js/services/` — `StorageService.js` (Firebase Storage menu photo uploads)
 - `js/views/` — `UIHelper.js`, `DashboardView.js`, `POSView.js`, `KDSView.js`, `BillingView.js`, `MenuView.js`, `StaffView.js`, `InventoryView.js`, `CustomerView.js`
 - `js/controllers/` — `LoginController.js`, `StaffController.js`, `DashboardController.js`, `POSController.js`, `KDSController.js`, `BillingController.js`, `MenuController.js`, `StaffMgmtController.js`, `InventoryController.js`, `CustomerController.js`
-- `js/utils/` — `PhoneFormatter.js`, `ErrorHandler.js`
+- `js/utils/` — `PhoneFormatter.js`, `ErrorHandler.js`, `Logger.js`
 
 ## Running Locally
 

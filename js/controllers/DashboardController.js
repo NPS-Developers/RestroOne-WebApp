@@ -11,6 +11,7 @@ import { OrderRepository, settingsFromSource } from "../repo/OrderRepository.js"
 import { StaffRepository } from "../repo/StaffRepository.js";
 import { TableRepository } from "../repo/TableRepository.js";
 import { ErrorHandler } from "../utils/ErrorHandler.js";
+import { Logger } from "../utils/Logger.js";
 import { StorageService } from "../services/StorageService.js";
 import { CustomerView } from "../views/CustomerView.js";
 import { DashboardView } from "../views/DashboardView.js";
@@ -421,8 +422,13 @@ export const WorkspaceCoordinator = {
         logs: [],
       };
       await WorkspaceCoordinator.watchRestaurant(state.activeRestaurantId);
+      Logger.success("Workspace", "Live Firestore sync active", {
+        restaurantId: state.activeRestaurantId,
+        role: session.role,
+      });
       onReady(session);
     } catch (err) {
+      Logger.error("Workspace", "Failed to bootstrap workspace", err);
       notify(ErrorHandler.format(err));
       await AuthRepository.signOut().catch(() => {});
       window.location.replace("index.html");

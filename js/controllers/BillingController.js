@@ -6,6 +6,7 @@ import { OrderModel } from "../models/OrderModel.js";
 import { ROLE_VIEWS } from "../models/UserModel.js";
 import { AuthRepository } from "../repo/AuthRepository.js";
 import { ErrorHandler } from "../utils/ErrorHandler.js";
+import { Logger } from "../utils/Logger.js";
 import { BillingView } from "../views/BillingView.js";
 import {
   bindSharedShellEvents,
@@ -137,11 +138,14 @@ function initBillingPage() {
         if (method !== "Cash" && !fd.has("paymentConfirmed")) {
           throw new Error("Confirm that the external payment was received before recording this settlement");
         }
+        Logger.info("Billing", "Settling order", { orderId, method });
         await WorkspaceCoordinator.settleBill(orderId, method, numVal("received"));
+        Logger.success("Billing", "Bill settled & archived", { orderId, method });
         showReceiptModal(WorkspaceCoordinator.findOrder(orderId), WorkspaceCoordinator.getWorkspace());
         notify("Bill settled");
       }
     } catch (err) {
+      Logger.error("Billing", "Billing action failed", err);
       ErrorHandler.setFormError(form, err);
     } finally {
       if (submit) submit.disabled = false;
