@@ -314,45 +314,40 @@ export const WorkspaceCoordinator = {
     const itemsPayload = OrderModel.toItemsPayload(enrichedItems);
     const cfPayload = {
       restaurantId: rid,
-      floorId: table?.floorId || "",
-      tableId: table?.id || "",
-      tableName,
-      waiterId: session.uid || session.staffDocId || "",
-      waiterName: session.name || "Staff",
-      items: itemsPayload,
-      orderItems: itemsPayload,
-      orderType: orderTypeCode,
-      orderStatus: "PENDING",
-      subtotal: Number(totals.subtotal),
-      tax: Number(totals.tax),
-      serviceChargeAmount: Number(totals.serviceCharge),
-      grandTotal: Number(totals.grandTotal),
-      customerName: draft.customerName || "",
-      customerPhone: draft.customerPhone || "",
-      note: draft.note || "",
-      appendOrderId: draft.appendOrderId || "",
+      floorId: table?.floorId || "default_floor",
+      tableId: table?.id || "counter",
+      order: {
+        orderType: orderTypeCode,
+        tableName,
+        items: itemsPayload,
+        waiterId: session.uid || session.staffDocId || "",
+        waiterName: session.name || "Staff",
+        customerName: draft.customerName || "",
+        customerMobile: draft.customerPhone || "",
+        specialNotes: draft.note || "",
+        appendOrderId: draft.appendOrderId || "",
+        subtotal: Number(totals.subtotal),
+        tax: Number(totals.tax),
+        serviceChargeAmount: Number(totals.serviceCharge),
+        grandTotal: Number(totals.grandTotal),
+      },
     };
     Logger.info("POS", "Calling submitRestaurantOrder", {
       restaurantId: cfPayload.restaurantId,
       floorId: cfPayload.floorId,
       tableId: cfPayload.tableId,
-      orderType: cfPayload.orderType,
-      items: cfPayload.items.length,
+      orderType: cfPayload.order.orderType,
+      items: cfPayload.order.items.length,
     });
 
     try {
       const response = await OrderRepository.callSubmitOrder(cfPayload);
+      Logger.success("POS", "Order created via Cloud Function", response);
       await WorkspaceCoordinator.refreshOrders();
       return response?.orderId || response?.id || "Submitted";
     } catch (err) {
-      const code = String(err?.code || "");
-      const msg = String(err?.message || "");
-      const canFallback =
-        code === "functions/not-found" ||
-        code === "functions/invalid-argument" ||
-        msg.includes("not-found");
-      if (!canFallback) throw err;
-      Logger.warn("POS", "submitRestaurantOrder fallback to Firestore transaction", { code, msg });
+      if (err?.code !== "functions/not-found" && !String(err?.message || "").includes("not-found")) throw err;
+      Logger.warn("POS", "submitRestaurantOrder not deployed; using Firestore transaction");
     }
 
     const orderId = await OrderRepository.submitOrderTransaction({
@@ -471,7 +466,7 @@ export const WorkspaceCoordinator = {
     } catch (err) {
       Logger.error("Workspace", "Failed to bootstrap workspace", err);
       notify(ErrorHandler.format(err));
-      await AuthRepository.signOut().catch(() => {});
+      await AuthRepository.signOut().catch(() => { });
       window.location.replace("index.html");
     }
   },
