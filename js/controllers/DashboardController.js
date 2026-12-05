@@ -311,30 +311,48 @@ export const WorkspaceCoordinator = {
     const orderTypeCode = OrderModel.typeCode(draft.orderType) || "DINE_IN";
     const tableName = table?.name || (OrderModel.isDelivery(draft.orderType) ? "Delivery" : "Takeaway");
 
+    const itemsPayload = OrderModel.toItemsPayload(enrichedItems);
+    const cfPayload = {
+      restaurantId: rid,
+      floorId: table?.floorId || "",
+      tableId: table?.id || "",
+      tableName,
+      waiterId: session.uid || session.staffDocId || "",
+      waiterName: session.name || "Staff",
+      items: itemsPayload,
+      orderItems: itemsPayload,
+      orderType: orderTypeCode,
+      orderStatus: "PENDING",
+      subtotal: Number(totals.subtotal),
+      tax: Number(totals.tax),
+      serviceChargeAmount: Number(totals.serviceCharge),
+      grandTotal: Number(totals.grandTotal),
+      customerName: draft.customerName || "",
+      customerPhone: draft.customerPhone || "",
+      note: draft.note || "",
+      appendOrderId: draft.appendOrderId || "",
+    };
+    Logger.info("POS", "Calling submitRestaurantOrder", {
+      restaurantId: cfPayload.restaurantId,
+      floorId: cfPayload.floorId,
+      tableId: cfPayload.tableId,
+      orderType: cfPayload.orderType,
+      items: cfPayload.items.length,
+    });
+
     try {
-      const response = await OrderRepository.callSubmitOrder({
-        restaurantId: rid,
-        floorId: table?.floorId || "",
-        tableId: table?.id || "",
-        tableName,
-        waiterId: session.uid || session.staffDocId || "",
-        waiterName: session.name || "Staff",
-        items: OrderModel.toItemsPayload(enrichedItems),
-        orderType: orderTypeCode,
-        orderStatus: "PENDING",
-        subtotal: Number(totals.subtotal),
-        tax: Number(totals.tax),
-        serviceChargeAmount: Number(totals.serviceCharge),
-        grandTotal: Number(totals.grandTotal),
-        customerName: draft.customerName || "",
-        customerPhone: draft.customerPhone || "",
-        note: draft.note || "",
-        appendOrderId: draft.appendOrderId || "",
-      });
+      const response = await OrderRepository.callSubmitOrder(cfPayload);
       await WorkspaceCoordinator.refreshOrders();
       return response?.orderId || response?.id || "Submitted";
     } catch (err) {
-      if (err?.code !== "functions/not-found" && !String(err?.message || "").includes("not-found")) throw err;
+      const code = String(err?.code || "");
+      const msg = String(err?.message || "");
+      const canFallback =
+        code === "functions/not-found" ||
+        code === "functions/invalid-argument" ||
+        msg.includes("not-found");
+      if (!canFallback) throw err;
+      Logger.warn("POS", "submitRestaurantOrder fallback to Firestore transaction", { code, msg });
     }
 
     const orderId = await OrderRepository.submitOrderTransaction({
