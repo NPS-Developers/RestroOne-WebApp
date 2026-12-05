@@ -242,7 +242,7 @@ export class OrderRepository {
     const f = firestoreSDK;
     const collectionPath = table ? `${table.cloudPath}/active_orders` : OrderRepositoryPaths.counter(rid);
     const ref = existing ? f.doc(db, existing.cloudPath) : f.doc(f.collection(db, collectionPath));
-    const orderId = existing?.id || "RO-" + ref.id;
+    const orderId = existing?.id || "ORD_" + Date.now();
     const tableRef = table ? f.doc(db, table.cloudPath) : null;
 
     await f.runTransaction(db, async (tx) => {
@@ -284,28 +284,28 @@ export class OrderRepository {
         orderId,
         tableId: table?.id || existing?.tableId || "",
         floorId: table?.floorId || existing?.floorId || "",
-        tableName: table?.name || draft.orderType,
-        tableLabel: table?.name || draft.orderType,
+        tableName: table?.name || (OrderModel.isDelivery(draft.orderType) ? "Delivery" : "Takeaway"),
+        tableLabel: table?.name || (OrderModel.isDelivery(draft.orderType) ? "Delivery" : "Takeaway"),
         customerName: draft.customerName || "",
         customerMobile: draft.customerPhone || "",
-        orderType: OrderModel.typeCode(draft.orderType),
+        orderType: OrderModel.typeCode(draft.orderType) || "DINE_IN",
         items: OrderModel.toItemsPayload(combined),
         specialNotes: draft.note || "",
         note: draft.note || "",
-        subtotal: totals.subtotal,
-        gst: totals.tax,
-        tax: totals.tax,
-        serviceChargeAmount: totals.serviceCharge,
-        discountAmount: totals.discount,
-        grandTotal: totals.grandTotal,
+        subtotal: Number(totals.subtotal),
+        gst: Number(totals.tax),
+        tax: Number(totals.tax),
+        serviceChargeAmount: Number(totals.serviceCharge),
+        discountAmount: Number(totals.discount),
+        grandTotal: Number(totals.grandTotal),
         orderStatus: "PENDING",
         paymentMethod: "",
         restaurantId: rid,
-        waiterId: session.staffDocId || session.uid,
-        waiterName: session.name,
-        orderedBy: session.name,
+        waiterId: session.uid || session.staffDocId || "",
+        waiterName: session.name || "Staff",
+        orderedBy: session.name || "Staff",
         orderSource: session.role === "Cashier" ? "CASHIER" : "WAITER",
-        timestamp: current.data()?.timestamp || f.serverTimestamp(),
+        timestamp: current.data()?.timestamp || new Date().toISOString(),
         createdAt: current.data()?.createdAt || f.serverTimestamp(),
         updatedAt: f.serverTimestamp(),
         orderDocPath: ref.path,

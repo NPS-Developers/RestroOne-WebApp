@@ -268,19 +268,64 @@ export const WorkspaceCoordinator = {
   },
   async submitOrder(draft) {
     WorkspaceCoordinator.roleGuard(["Owner", "Manager", "Waiter", "Cashier"]);
-    if (!draft.items?.length) throw new Error("Add menu items first");
+    if (!draft.items?.length) throw new Error("Cannot place order: Cart is empty");
     const rid = state.activeRestaurantId;
+    if (!rid) throw new Error("No active restaurant selected");
     const w = WorkspaceCoordinator.getWorkspace();
-    const table = draft.orderType === "Dine In" ? w.tables.find((t) => t.id === draft.tableId) : null;
-    if (draft.orderType === "Dine In" && !table) throw new Error("Select a valid table");
+    const isDineIn = OrderModel.isDineIn(draft.orderType);
+    const table = isDineIn ? w.tables.find((t) => t.id === draft.tableId) : null;
+    if (isDineIn && !table) throw new Error("Please select a table for Dine-In order");
+
+    const existing = draft.appendOrderId ? WorkspaceCoordinator.findOrder(draft.appendOrderId) : null;
+    const enrichedItems = [];
+    for (const line of draft.items) {
+      const foodId = line.foodId || line.itemId;
+      const menu = w.menu.find((i) => i.id === foodId && i.available);
+      if (!menu) throw new Error("A selected menu item is unavailable");
+      if (!Number.isInteger(Number(line.quantity)) || Number(line.quantity) < 1) throw new Error("Invalid quantity");
+      const hydratedAddons = (line.addons || []).map((sel) => {
+        const match = (menu.addons || []).find((a) => a.name === sel.name);
+        if (!match?.id) throw new Error("Reload add-on prices before ordering");
+        return { ...sel, id: match.id };
+      });
+      enrichedItems.push({
+        ...line,
+        foodId,
+        itemId: foodId,
+        name: line.name || menu.name,
+        itemName: line.itemName || line.name || menu.name,
+        isVeg: Boolean(menu.veg),
+        addons: hydratedAddons,
+        menuCloudPath: menu.cloudPath,
+        itemStatus: "PENDING",
+        orderedQuantity: 0,
+        readyQuantity: 0,
+        category: menu.veg ? "Veg" : "Non-Veg",
+      });
+    }
+
+    const totals = OrderModel.calculateTotals(
+      { ...draft, items: enrichedItems, discount: existing?.discount || 0 },
+      w.settings,
+    );
+    const orderTypeCode = OrderModel.typeCode(draft.orderType) || "DINE_IN";
+    const tableName = table?.name || (OrderModel.isDelivery(draft.orderType) ? "Delivery" : "Takeaway");
 
     try {
       const response = await OrderRepository.callSubmitOrder({
         restaurantId: rid,
         floorId: table?.floorId || "",
         tableId: table?.id || "",
-        items: draft.items,
-        orderType: draft.orderType || "Dine-In",
+        tableName,
+        waiterId: session.uid || session.staffDocId || "",
+        waiterName: session.name || "Staff",
+        items: OrderModel.toItemsPayload(enrichedItems),
+        orderType: orderTypeCode,
+        orderStatus: "PENDING",
+        subtotal: Number(totals.subtotal),
+        tax: Number(totals.tax),
+        serviceChargeAmount: Number(totals.serviceCharge),
+        grandTotal: Number(totals.grandTotal),
         customerName: draft.customerName || "",
         customerPhone: draft.customerPhone || "",
         note: draft.note || "",
@@ -290,28 +335,6 @@ export const WorkspaceCoordinator = {
       return response?.orderId || response?.id || "Submitted";
     } catch (err) {
       if (err?.code !== "functions/not-found" && !String(err?.message || "").includes("not-found")) throw err;
-    }
-
-    const existing = draft.appendOrderId ? WorkspaceCoordinator.findOrder(draft.appendOrderId) : null;
-    const enrichedItems = [];
-    for (const line of draft.items) {
-      const menu = w.menu.find((i) => i.id === line.foodId && i.available);
-      if (!menu) throw new Error("A selected menu item is unavailable");
-      if (!Number.isInteger(line.quantity) || line.quantity < 1) throw new Error("Invalid quantity");
-      const hydratedAddons = (line.addons || []).map((sel) => {
-        const match = (menu.addons || []).find((a) => a.name === sel.name);
-        if (!match?.id) throw new Error("Reload add-on prices before ordering");
-        return { ...sel, id: match.id };
-      });
-      enrichedItems.push({
-        ...line,
-        addons: hydratedAddons,
-        menuCloudPath: menu.cloudPath,
-        itemStatus: "PENDING",
-        orderedQuantity: 0,
-        readyQuantity: 0,
-        category: menu.veg ? "Veg" : "Non-Veg",
-      });
     }
 
     const orderId = await OrderRepository.submitOrderTransaction({

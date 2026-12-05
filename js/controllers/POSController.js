@@ -2,6 +2,7 @@
  * Waiter Table POS Controller (`pos.html`)
  * Manages POS cart state, add-on customization, and KOT dispatch via POSView & WorkspaceCoordinator.
  */
+import { OrderModel } from "../models/OrderModel.js";
 import { ROLE_VIEWS } from "../models/UserModel.js";
 import { AuthRepository } from "../repo/AuthRepository.js";
 import { ErrorHandler } from "../utils/ErrorHandler.js";
@@ -166,7 +167,31 @@ function initPOSPage() {
         renderPOSPage();
         return;
       }
+      if (a === "pick-table") {
+        cart.tableId = id;
+        saveCart();
+        closeModal();
+        renderPOSPage();
+        notify("Table selected");
+        return;
+      }
       if (a === "send-kot") {
+        const rid = WorkspaceCoordinator.getSnapshot().activeRestaurantId;
+        if (!rid) {
+          Logger.warn("POS", "Cannot place order: Missing restaurantId");
+          notify("No active restaurant selected");
+          return;
+        }
+        if (!cart.items?.length) {
+          Logger.warn("POS", "Cannot place order: Cart is empty");
+          notify("Cannot place order: Cart is empty");
+          return;
+        }
+        if (OrderModel.isDineIn(cart.orderType) && !cart.tableId) {
+          Logger.warn("POS", "Please select a table for Dine-In order");
+          POSView.openSelectTableModal(WorkspaceCoordinator.getWorkspace().tables);
+          return;
+        }
         Logger.info("POS", "Submitting KOT order", { orderType: cart.orderType, tableId: cart.tableId, items: cart.items.length });
         const orderId = await WorkspaceCoordinator.submitOrder(cart);
         Logger.success("POS", "KOT sent to kitchen", { orderId });
@@ -179,6 +204,7 @@ function initPOSPage() {
       if (a === "success-orders") { closeModal(); window.location.href = "dashboard.html#orders"; return; }
       if (a === "success-tables") { closeModal(); window.location.href = "dashboard.html#tables"; }
     } catch (err) {
+      Logger.error("POS", "Order submission failed", err);
       notify(ErrorHandler.format(err));
     } finally {
       if (guarded) {
@@ -208,11 +234,14 @@ function initPOSPage() {
       cart.items.push({
         id: WorkspaceCoordinator.id("line"),
         foodId: food.id,
+        itemId: food.id,
         name: food.name,
+        itemName: food.name,
         price: (variant?.price ?? food.price) + addons.reduce((n, a) => n + a.price, 0),
         quantity,
         variant: variant?.name || "",
         addons,
+        isVeg: Boolean(food.veg),
         note: String(fd.get("note") || "").trim(),
       });
       saveCart();

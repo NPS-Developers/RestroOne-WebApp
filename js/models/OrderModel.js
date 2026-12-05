@@ -4,8 +4,15 @@
  */
 const num = (v) => Number(String(v ?? 0).replace(/[^0-9.\-]/g, "")) || 0;
 const money = (value) => Math.round((value + Number.EPSILON) * 100) / 100;
-const millis = (v) =>
-  typeof v?.toMillis === "function" ? v.toMillis() : v?.seconds ? v.seconds * 1000 : Number(v) || Date.now();
+const millis = (v) => {
+  if (typeof v?.toMillis === "function") return v.toMillis();
+  if (v?.seconds) return v.seconds * 1000;
+  if (typeof v === "string" && v.trim()) {
+    const parsed = Date.parse(v);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return Number(v) || Date.now();
+};
 
 export const ORDER_TYPE_MAP = {
   DINE_IN: "Dine In",
@@ -103,17 +110,18 @@ export class OrderModel {
 
   static toItemsPayload(items) {
     return (items || []).map((i) => ({
-      itemId: i.foodId,
-      itemName: i.name,
+      itemId: i.itemId || i.foodId,
+      itemName: i.itemName || i.name,
       variantName: i.variant || "",
-      price: i.price,
-      quantity: i.quantity,
+      price: Number(i.price),
+      quantity: Number(i.quantity),
       rowTotal: OrderModel.calculateRowTotal(i.price, i.quantity),
       orderedQuantity: i.orderedQuantity || 0,
       readyQuantity: i.readyQuantity || 0,
       itemStatus: i.itemStatus || "PENDING",
-      itemNote: i.note || "",
-      category: i.category || "Veg",
+      itemNote: i.itemNote || i.note || "",
+      isVeg: typeof i.isVeg === "boolean" ? i.isVeg : i.category !== "Non-Veg",
+      category: i.category || (i.isVeg === false ? "Non-Veg" : "Veg"),
       lineId: i.id,
     }));
   }

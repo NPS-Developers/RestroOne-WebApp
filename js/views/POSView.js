@@ -103,4 +103,23 @@ export class POSView {
       `<p class="muted">Continue the unsent order, or discard it before starting another table.</p><div class="form-actions">${btn("Continue Current", "continue-cart", "", "secondary")}${btn("Discard & Start", "confirm-table-order", tableId, "danger")}</div>`,
     );
   }
+
+  static openSelectTableModal(tables) {
+    const selectable = (tables || []).filter((t) => !["OCCUPIED", "BILLING"].includes(t.status));
+    const list = selectable.length ? selectable : tables || [];
+    showModal(
+      "Select Table for Dine-In Order",
+      `<p class="muted">Choose a table to attach this Dine-In order:</p>
+       <div class="grid grid-3" style="margin-top:14px">
+         ${list
+           .map(
+             (t) =>
+               `<button type="button" class="button ${t.isFree() ? "" : "secondary"}" data-action="pick-table" data-id="${esc(t.id)}">${esc(t.name)} · ${esc(t.floor)} (${esc(t.status)})</button>`,
+           )
+           .join("")}
+       </div>
+       ${list.length ? "" : empty("No tables configured in this restaurant", "table")}
+       <div class="form-actions">${btn("Cancel", "close", "", "secondary")}</div>`,
+    );
+  }
 }
