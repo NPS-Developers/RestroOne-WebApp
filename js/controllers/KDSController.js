@@ -8,7 +8,7 @@ import { ErrorHandler } from "../utils/ErrorHandler.js";
 import { Logger } from "../utils/Logger.js";
 import { KDSView } from "../views/KDSView.js";
 import { bindSharedShellEvents, closeModal, notify, showOrderDetailModal, showReceiptModal } from "../views/UIHelper.js";
-import { WorkspaceCoordinator } from "./DashboardController.js";
+import { WorkspaceCoordinator } from "../services/WorkspaceService.js";
 
 let session = null;
 let filter = "All";

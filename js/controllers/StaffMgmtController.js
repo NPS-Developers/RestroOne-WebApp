@@ -13,7 +13,7 @@ import {
   closeModal,
   notify,
 } from "../views/UIHelper.js";
-import { WorkspaceCoordinator } from "./DashboardController.js";
+import { WorkspaceCoordinator } from "../services/WorkspaceService.js";
 
 let session = null;
 let query = "";

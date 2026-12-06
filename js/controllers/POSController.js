@@ -17,7 +17,7 @@ import {
   renderWithSearchFocus,
   showReceiptModal,
 } from "../views/UIHelper.js";
-import { WorkspaceCoordinator } from "./DashboardController.js";
+import { WorkspaceCoordinator } from "../services/WorkspaceService.js";
 
 const DRAFT_STORAGE_KEY = "restroone-draft-v2";
 const root = document.querySelector("#root");
@@ -194,12 +194,12 @@ function initPOSPage() {
         }
         const numericOrderId = cart.appendOrderId || "ORD-" + Math.floor(1000 + Math.random() * 9000);
         Logger.info("POS", "Submitting KOT order", { orderId: numericOrderId, orderType: cart.orderType, tableId: cart.tableId, items: cart.items.length });
-        const orderId = await WorkspaceCoordinator.submitOrder({ ...cart, orderId: numericOrderId });
-        Logger.success("POS", "KOT sent to kitchen", { orderId });
+        const savedOrderId = await WorkspaceCoordinator.submitOrder({ ...cart, orderId: numericOrderId });
+        Logger.success("POS", "Order saved in Firestore with true ID:", savedOrderId);
         cart = blankCart();
         saveCart();
         renderPOSPage();
-        POSView.openOrderSentModal(orderId);
+        POSView.openOrderSentModal(savedOrderId);
         return;
       }
       if (a === "success-orders") { closeModal(); window.location.href = "dashboard.html#orders"; return; }
