@@ -381,15 +381,18 @@ export const WorkspaceCoordinator = {
     WorkspaceCoordinator.roleGuard(["Owner", "Manager", "Cashier"]);
     const order = WorkspaceCoordinator.findOrder(orderId);
     const rid = state.activeRestaurantId;
+    const fullDocPath =
+      order.cloudPath ||
+      order.docPath ||
+      order.orderDocPath ||
+      `restaurants/${rid}/active_orders/${order.cloudId || order.id}`;
     try {
       await OrderRepository.callSettleOrder({
         restaurantId: rid,
-        orderId,
-        paymentMethod: method,
-        floorId: order.floorId || "",
-        tableId: order.tableId || "",
-        discount: order.discount || 0,
-        waiveService: !!order.waiveService,
+        docPath: fullDocPath,
+        paymentMethod: method || "Cash",
+        discountAmount: Number(order.discount) || 0,
+        applyServiceCharge: !order.waiveService,
         ...(method === "Cash" && Number.isFinite(received) ? { receivedAmount: received } : {}),
       });
       await WorkspaceCoordinator.refreshOrders();

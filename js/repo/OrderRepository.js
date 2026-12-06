@@ -5,6 +5,7 @@
  */
 import { db, firestoreSDK, callFunction } from "../config/firebase.js";
 import { OrderModel } from "../models/OrderModel.js";
+import { Logger } from "../utils/Logger.js";
 import { TableRepository } from "./TableRepository.js";
 
 const num = (v) => Number(String(v ?? 0).replace(/[^0-9.\-]/g, "")) || 0;
@@ -236,7 +237,10 @@ export class OrderRepository {
 
   static async callSettleOrder(payload) {
     try {
-      return await callFunction("settleOrderPayment", payload);
+      Logger.info("Billing", "Calling settleOrderPayment Cloud Function", payload);
+      const result = await callFunction("settleOrderPayment", payload);
+      Logger.success("Billing", "Order settled successfully via Cloud Function", result);
+      return result;
     } catch (err) {
       if (err?.code !== "functions/not-found" && !String(err?.message || "").includes("not-found")) {
         throw err;
