@@ -16,24 +16,25 @@
   <link rel="stylesheet" href="./css/components/toasts.css">
   <link rel="stylesheet" href="./css/pages/auth.css">
 </head>
-<body data-page="signup">
+<body data-page="signup" data-portal="single">
   <main class="portal-page">
     <div class="portal-shell">
       <div class="portal-brand">
-        <img src="./assets/images/logo-with-name.png" alt="RestroOne">
+        <img src="./assets/images/logo-with-name.png" alt="RestroOne" class="desktop-brand-logo">
         <h1>Create your<br>owner account.</h1>
         <p>Register your mobile number with SMS OTP so your account matches the RestroOne Android app.</p>
       </div>
 
       <section>
         <nav class="portal-nav" aria-label="Authentication portals">
-          <a class="portal-tab" href="./index.html">Owner &amp; Manager</a>
+          <a class="portal-tab" href="./owner-login.html">Owner &amp; Manager</a>
           <a class="portal-tab" href="./staff-login.html">Staff Login</a>
           <a class="portal-tab active" href="./signup.html">Create Owner Account</a>
         </nav>
 
         <div class="login-card">
-          <span class="badge-pill">OWNER SIGN UP · PHONE OTP</span>
+          <img src="./assets/images/logo-with-name.png" alt="RestroOne" class="mobile-brand-logo">
+          <span class="badge-pill portal-badge">Single Restaurant Portal</span>
           <h2>Register Account</h2>
           <p class="muted">We'll send a 6-digit SMS OTP to verify your mobile number.</p>
 
@@ -109,11 +110,11 @@
             <div class="notice">
               Your mobile number is verified and your profile is saved in <code>users/{uid}</code>. Complete restaurant provisioning in the backend or Android app, then sign in below.
             </div>
-            <a class="button full" href="./index.html">Go to Owner Login →</a>
+            <a class="button full" href="./owner-login.html">Go to Owner Login →</a>
           </div>
         </div>
 
-        <p class="portal-footer">Already registered? <a href="./index.html">Sign in here</a></p>
+        <p class="portal-footer">Already registered? <a href="./owner-login.html">Sign in here</a></p>
       </section>
     </div>
   </main>
@@ -122,5 +123,6 @@
   <div id="toast" role="status" aria-live="polite"></div>
   <noscript>Please enable JavaScript to use RestroOne.</noscript>
   <script type="module" src="./js/controllers/LoginController.js"></script>
+  <script type="module" src="./js/controllers/AuthPortalController.js"></script>
 </body>
 </html>

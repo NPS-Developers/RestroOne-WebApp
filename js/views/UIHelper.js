@@ -187,7 +187,7 @@ export function confirmAction(title, text, action, id) {
 }
 
 export function loginRedirectUrl() {
-  return localStorage.getItem("restroone-last-portal") === "staff" ? "staff-login.html" : "index.html";
+  return localStorage.getItem("restroone-last-portal") === "staff" ? "staff-login.html" : "owner-login.html";
 }
 
 /**

@@ -5,7 +5,8 @@ Pure HTML5, CSS3, and Vanilla JavaScript (ES6+ Modules) restaurant workspace usi
 ## Project Structure
 
 ### HTML Pages (`*.html`)
-- `index.html` — Owner & Manager Login Portal
+- `index.html` — Role-based Login Portal Selector
+- `owner-login.html` — Owner & Manager Login Portal
 - `staff-login.html` — Staff (Waiter / Kitchen / Cashier) Login Portal
 - `signup.html` — Owner Sign Up & Phone OTP Verification
 - `onboarding.html` — 5-Step Restaurant Setup Wizard

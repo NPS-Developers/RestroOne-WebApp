@@ -16,26 +16,27 @@
   <link rel="stylesheet" href="./css/components/toasts.css">
   <link rel="stylesheet" href="./css/pages/auth.css">
 </head>
-<body data-page="staff-login">
+<body data-page="staff-login" data-portal="staff">
   <main class="portal-page">
     <div class="portal-shell">
       <div class="portal-brand">
-        <img src="./assets/images/logo-with-name.png" alt="RestroOne">
+        <img src="./assets/images/logo-with-name.png" alt="RestroOne" class="desktop-brand-logo">
         <h1>Waiter, Kitchen<br>&amp; Cashier Portal.</h1>
         <p>Take table orders, manage KOT kitchen progress, and settle customer bills in real time.</p>
       </div>
 
       <section>
         <nav class="portal-nav" aria-label="Authentication portals">
-          <a class="portal-tab" href="./index.html">Owner &amp; Manager</a>
+          <a class="portal-tab" href="./index.html">Choose Portal</a>
           <a class="portal-tab active" href="./staff-login.html">Staff Login</a>
           <a class="portal-tab" href="./signup.html">Create Owner Account</a>
         </nav>
 
         <div class="login-card">
-          <span class="badge-pill staff">STAFF PORTAL · WAITER · KITCHEN · CASHIER</span>
-          <h2>Staff Sign In</h2>
-          <p class="muted">Sign in with your Staff ID or mobile number and password.</p>
+          <img src="./assets/images/logo-with-name.png" alt="RestroOne" class="mobile-brand-logo">
+          <span class="badge-pill portal-badge">Staff Portal</span>
+          <h2 class="login-title">Welcome back</h2>
+          <p class="muted">Sign in to access your staff workspace</p>
 
           <form id="staff-login-form" data-form="staff-login" class="form-grid">
             <label>
@@ -70,9 +71,14 @@
               </div>
             </label>
 
+            <div class="row staff-forgot-row">
+              <span></span>
+              <button type="button" class="inline-link forgot-link" data-action="forgot-password">Forgot Password?</button>
+            </div>
+
             <p class="error-message" data-form-error role="alert"></p>
 
-            <button class="button full" type="submit">Sign In as Staff</button>
+            <button class="button full login-submit" type="submit">Login</button>
             <button class="button secondary full" type="button" data-action="phone-otp">Sign In with Mobile OTP</button>
 
             <div class="notice">
@@ -81,7 +87,7 @@
           </form>
         </div>
 
-        <p class="portal-footer">Are you an owner or manager? <a href="./index.html">Sign in here</a></p>
+        <p class="portal-footer">Are you an owner or manager? <a href="./owner-login.html">Sign in here</a></p>
       </section>
     </div>
   </main>
@@ -90,5 +96,6 @@
   <div id="toast" role="status" aria-live="polite"></div>
   <noscript>Please enable JavaScript to use RestroOne.</noscript>
   <script type="module" src="./js/controllers/StaffController.js"></script>
+  <script type="module" src="./js/controllers/AuthPortalController.js"></script>
 </body>
 </html>
