@@ -236,17 +236,10 @@ export class OrderRepository {
   }
 
   static async callSettleOrder(payload) {
-    try {
-      Logger.info("Billing", "Calling settleOrderPayment Cloud Function", payload);
-      const result = await callFunction("settleOrderPayment", payload);
-      Logger.success("Billing", "Order settled successfully via Cloud Function", result);
-      return result;
-    } catch (err) {
-      if (err?.code !== "functions/not-found" && !String(err?.message || "").includes("not-found")) {
-        throw err;
-      }
-      return callFunction("settleRestaurantOrder", payload);
-    }
+    Logger.info("Billing", "Calling settleRestaurantOrder Cloud Function", payload);
+    const result = await callFunction("settleRestaurantOrder", payload);
+    Logger.success("Billing", "Bill settled successfully via Cloud Function", result);
+    return result;
   }
 
   static async submitOrderTransaction({ rid, draft, table, existing, enrichedItems, session, settings }) {

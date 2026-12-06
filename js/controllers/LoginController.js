@@ -274,13 +274,16 @@ function initOwnerAuthPages() {
         if (password !== val("confirm")) throw new Error("Passwords do not match");
         if (!fd.has("terms")) throw new Error("Please accept the terms of service");
 
+        Logger.info("SignUp", "Owner registration attempt", { email, mobile: e164 });
         const { user, regData } = await AuthRepository.registerOwnerAccount({ fullName, e164, digits10, email, password });
         Logger.success("SignUp", "User credentials registered via Cloud Function", regData);
         pendingSignupProfile = { fullName, mobile: e164, email };
         clearVerifiers();
+        Logger.info("SignUp", "Initializing reCAPTCHA and sending Phone OTP", { mobile: e164 });
         signupVerifier = AuthRepository.createRecaptchaVerifier("signup-recaptcha");
         await signupVerifier.render();
         signupConfirmation = await AuthRepository.linkPhoneNumber(user, e164, signupVerifier);
+        Logger.success("SignUp", "Phone OTP sent", { mobile: e164 });
 
         form.classList.add("hidden");
         const otpForm = document.querySelector("#signup-otp-form");
@@ -292,6 +295,7 @@ function initOwnerAuthPages() {
         const code = val("code");
         if (!signupConfirmation) throw new Error("Request a fresh OTP first");
         if (!/^\d{6}$/.test(code)) throw new Error("Enter the 6-digit OTP");
+        Logger.info("SignUp", "Verifying 6-digit signup OTP");
         const result = await signupConfirmation.confirm(code);
         signupConfirmation = null;
         clearVerifiers();
@@ -306,6 +310,7 @@ function initOwnerAuthPages() {
         window.location.href = "onboarding.html";
       }
     } catch (err) {
+      Logger.error("Auth", `${action} failed`, err);
       clearVerifiers();
       ErrorHandler.setFormError(form, err);
     } finally {

@@ -111,6 +111,8 @@ export class OrderModel {
   static toItemsPayload(items) {
     return (items || []).map((i) => ({
       itemId: i.itemId || i.foodId,
+      catalogItemId: i.catalogItemId || i.itemId || i.foodId,
+      categoryId: i.categoryId || "general",
       itemName: i.itemName || i.name,
       variantName: i.variant || "",
       price: Number(i.price),

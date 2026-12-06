@@ -293,6 +293,8 @@ export const WorkspaceCoordinator = {
         ...line,
         foodId,
         itemId: foodId,
+        catalogItemId: menu.id || line.catalogItemId || foodId,
+        categoryId: menu.categoryId || line.categoryId || "general",
         name: line.name || menu.name,
         itemName: line.itemName || line.name || menu.name,
         isVeg: Boolean(menu.veg),
@@ -386,7 +388,7 @@ export const WorkspaceCoordinator = {
       order.cloudPath ||
       order.docPath ||
       order.orderDocPath ||
-      `restaurants/${rid}/active_orders/${order.cloudId || order.id}`;
+      `restaurants/${rid}/res_floors/${order.floorId || "default"}/floor_tables/${order.tableId || "counter"}/active_orders/${order.cloudId || order.id}`;
     try {
       await OrderRepository.callSettleOrder({
         restaurantId: rid,

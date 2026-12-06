@@ -56,6 +56,7 @@ export class BillingView {
                <div class="row-start">
                  ${btn("View Bill", "order-detail", o.id, "small secondary")}
                  ${o.paid ? btn("Print Receipt", "receipt", o.id, "small") : btn("Settle Bill", "settle", o.id, "small")}
+                 ${!o.paid && ["Owner", "Manager", "Cashier"].includes(session.role) ? btn("Cancel", "cancel-order", o.id, "small danger") : ""}
                  ${o.paid && !OrderModel.isDineIn(o) && o.sourceStatus !== "COMPLETED" ? btn("Confirm Hand Over", "handover", o.id, "small") : ""}
                </div>
              </article>`;

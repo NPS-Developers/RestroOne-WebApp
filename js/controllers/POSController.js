@@ -235,6 +235,8 @@ function initPOSPage() {
         id: WorkspaceCoordinator.id("line"),
         foodId: food.id,
         itemId: food.id,
+        catalogItemId: food.id,
+        categoryId: food.categoryId || "general",
         name: food.name,
         itemName: food.name,
         price: (variant?.price ?? food.price) + addons.reduce((n, a) => n + a.price, 0),

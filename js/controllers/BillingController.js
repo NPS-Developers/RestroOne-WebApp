@@ -11,6 +11,7 @@ import { BillingView } from "../views/BillingView.js";
 import {
   bindSharedShellEvents,
   closeModal,
+  confirmAction,
   fmt,
   notify,
   showOrderDetailModal,
@@ -71,7 +72,7 @@ function initBillingPage() {
     const id = el.dataset.id || "";
     if (["close", "logout", "toggle-nav", "print", "notifications", "receipt"].includes(a)) return;
 
-    const guarded = ["request-bill", "handover"].includes(a);
+    const guarded = ["request-bill", "handover", "confirm-cancel-order"].includes(a);
     if (guarded && busy) return;
     if (guarded) {
       busy = true;
@@ -105,6 +106,22 @@ function initBillingPage() {
       if (a === "handover") {
         await WorkspaceCoordinator.markPickup(id);
         notify("Counter order handed over");
+        return;
+      }
+      if (a === "cancel-order") {
+        WorkspaceCoordinator.roleGuard(["Owner", "Manager", "Cashier"]);
+        confirmAction(
+          "Cancel Order",
+          "Cancel this unpaid order and free its table? Use this to clear invalid or obsolete orders.",
+          "cancel-order",
+          id,
+        );
+        return;
+      }
+      if (a === "confirm-cancel-order") {
+        await WorkspaceCoordinator.transitionOrder(id, "CANCELLED", "Cancelled from billing");
+        closeModal();
+        notify("Order cancelled");
       }
     } catch (err) {
       notify(ErrorHandler.format(err));
