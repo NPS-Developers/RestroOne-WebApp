@@ -282,16 +282,11 @@ export class AuthRepository {
       portalType: AppRoleConstants.PORTAL_RESTAURANT,
     });
 
-    let user = auth.currentUser;
     const token = regRes?.token || regRes?.customToken;
     if (token) {
-      const cred = await authSDK.signInWithCustomToken(auth, token);
-      user = cred.user;
-    } else if (!user) {
-      const cred = await authSDK.signInWithEmailAndPassword(auth, `${digits10}@phone.restaurant`, password);
-      user = cred.user;
+      await authSDK.signInWithCustomToken(auth, token);
     }
-    return { user, regData: regRes };
+    return { user: auth.currentUser, regData: regRes };
   }
 
   static createRecaptchaVerifier(containerId) {
@@ -337,49 +332,69 @@ export class AuthRepository {
   }
 
   static async completeRestaurantOnboarding(uid, rid, data) {
-    await firestoreSDK.setDoc(
-      firestoreSDK.doc(db, "restaurants", rid),
-      {
-        ownerUid: uid,
-        ownerId: uid,
-        status: "Active",
-        restaurantName: data.restaurantName,
-        ownerName: data.ownerName,
-        contactPhone: data.phone,
-        address: data.address,
-        gstNumber: data.gstin,
-        fssaiNumber: data.fssai,
-        chargeTaxOnBills: data.taxEnabled,
-        defaultTaxRate: String(data.taxRate),
-        taxSettings: {
-          chargeTaxOnBills: data.taxEnabled,
-          defaultTaxRate: data.taxRate,
-          gstNumber: data.gstin,
-          fssaiNumber: data.fssai,
-          taxLabel: "GST",
-        },
-        billingPrinterSettings: {
-          invoicePrefix: data.receiptPrefix,
-          showLogoOnReceipts: data.showLogo,
-          showCustomerInfo: data.showCustomer,
-        },
-        upiSettings: { upiId: data.upiId },
-        setupCompleted: true,
-        isSetupComplete: true,
-        updatedAt: firestoreSDK.serverTimestamp(),
+    const restaurantRef = rid
+      ? firestoreSDK.doc(db, "restaurants", rid)
+      : firestoreSDK.doc(firestoreSDK.collection(db, "restaurants"));
+    const newRestaurantId = restaurantRef.id;
+
+    const restaurantPayload = {
+      restaurantId: newRestaurantId,
+      ownerUid: uid,
+      ownerId: uid,
+      status: "Active",
+      restaurantName: data.restaurantName,
+      ownerName: data.ownerName,
+      ownerEmail: data.ownerEmail || "",
+      contactPhone: data.phone,
+      phone: data.phone,
+      address: data.address,
+      gstNumber: data.gstin || "",
+      gstin: data.gstin || "",
+      fssaiNumber: data.fssai || "",
+      fssai: data.fssai || "",
+      chargeTaxOnBills: Boolean(data.taxEnabled),
+      taxEnabled: Boolean(data.taxEnabled),
+      defaultTaxRate: String(data.taxRate ?? 0),
+      taxRate: Number(data.taxRate) || 0,
+      receiptPrefix: data.receiptPrefix || "RO",
+      upiId: data.upiId || "",
+      taxSettings: {
+        chargeTaxOnBills: Boolean(data.taxEnabled),
+        defaultTaxRate: Number(data.taxRate) || 0,
+        gstNumber: data.gstin || "",
+        fssaiNumber: data.fssai || "",
+        taxLabel: "GST",
       },
-      { merge: true },
-    );
+      billingPrinterSettings: {
+        invoicePrefix: data.receiptPrefix || "RO",
+        showLogoOnReceipts: Boolean(data.showLogo),
+        showCustomerInfo: Boolean(data.showCustomer),
+      },
+      upiSettings: { upiId: data.upiId || "" },
+      setupCompleted: true,
+      isSetupComplete: true,
+      updatedAt: firestoreSDK.serverTimestamp(),
+    };
+    if (!rid) {
+      restaurantPayload.createdAt = firestoreSDK.serverTimestamp();
+    }
+
+    await firestoreSDK.setDoc(restaurantRef, restaurantPayload, rid ? { merge: true } : undefined);
+
     await firestoreSDK.setDoc(
       firestoreSDK.doc(db, "users", uid),
       {
+        restaurantId: newRestaurantId,
+        restaurantIds: [newRestaurantId],
+        restaurantName: data.restaurantName,
         isSetupComplete: true,
-        restaurantId: rid,
-        restaurantIds: [rid],
+        role: AppRoleConstants.ROLE_OWNER_SINGLE,
+        portalType: AppRoleConstants.PORTAL_RESTAURANT,
         updatedAt: firestoreSDK.serverTimestamp(),
       },
       { merge: true },
     );
+    return newRestaurantId;
   }
 
   static sendPasswordReset(email) {

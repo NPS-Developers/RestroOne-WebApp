@@ -9,6 +9,7 @@ import { bindSharedAuthEvents, redirectIfAuthenticated } from "./LoginController
 
 function initStaffLoginPage() {
   if (document.body?.dataset.page !== "staff-login") return;
+  Logger.info("StaffAuth", "Staff login page initialized");
   bindSharedAuthEvents("staff");
   redirectIfAuthenticated();
 
@@ -56,6 +57,7 @@ function initStaffLoginPage() {
       Logger.info("StaffAuth", "Redirecting staff to workspace", { role: staffRole, page: landingPage });
       window.location.href = landingPage;
     } catch (err) {
+      Logger.error("StaffAuth", "Staff sign-in failed", err);
       ErrorHandler.setFormError(form, err);
     } finally {
       if (submit) submit.disabled = false;

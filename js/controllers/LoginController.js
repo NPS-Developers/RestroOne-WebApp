@@ -1,6 +1,6 @@
 /**
- * Owner Login, Sign Up, Phone OTP & Onboarding Controller
- * Handles `index.html`, `signup.html`, and `onboarding.html` using AuthRepository & UIHelper.
+ * Owner Login & Sign Up Controller
+ * Handles `index.html` and `signup.html` using AuthRepository & UIHelper.
  */
 import { AuthRepository } from "../repo/AuthRepository.js";
 import { landingPageFor } from "../models/UserModel.js";
@@ -13,7 +13,6 @@ import {
   openPhoneOTPModal,
   openResetPasswordModal,
   openVerifyOTPModal,
-  renderOnboardingWizard,
 } from "../views/UIHelper.js";
 
 const page = document.body?.dataset.page || "";
@@ -22,6 +21,13 @@ let otpConfirmation = null;
 let signupVerifier = null;
 let signupConfirmation = null;
 let pendingSignupProfile = null;
+
+function formatIndianMobile(input) {
+  const digits = String(input || "").replace(/\D/g, "");
+  const clean = digits.length > 10 ? digits.slice(-10) : digits;
+  if (clean.length !== 10) throw new Error("Enter a valid 10-digit mobile number");
+  return `+91${clean}`;
+}
 
 function clearVerifiers() {
   if (otpVerifier) {
@@ -125,114 +131,9 @@ export function bindSharedAuthEvents(portalType = "owner") {
   });
 }
 
-function initOnboardingPage() {
-  const root = document.querySelector("#onboarding-root");
-  if (!root) return;
-
-  let step = 1;
-  const data = {
-    ownerName: "",
-    restaurantName: "",
-    ownerEmail: "",
-    phone: "",
-    address: "",
-    gstin: "",
-    fssai: "",
-    taxEnabled: true,
-    taxRate: 5,
-    receiptPrefix: "RO",
-    upiId: "",
-    showLogo: true,
-    showCustomer: true,
-  };
-
-  const titles = [
-    "Owner & Restaurant",
-    "Contact & Address",
-    "Tax & Compliance",
-    "Billing Preferences",
-    "Review & Launch",
-  ];
-
-  let restoredSession = null;
-
-  AuthRepository.observeAuthState()
-    .then(async (user) => {
-      if (!user) {
-        window.location.replace("index.html");
-        return;
-      }
-      restoredSession = await AuthRepository.resolveSession(user).catch(() => null);
-      if (!restoredSession) {
-        await AuthRepository.signOut();
-        window.location.replace("index.html");
-        return;
-      }
-      data.ownerName = restoredSession.name || "";
-      data.ownerEmail = restoredSession.email || "";
-      data.phone = restoredSession.mobile || "";
-      renderOnboardingWizard(root, step, titles, data);
-    })
-    .catch(() => renderOnboardingWizard(root, step, titles, data));
-
-  document.addEventListener("click", async (event) => {
-    const el = event.target.closest("[data-action]");
-    if (!el) return;
-    if (el.dataset.action === "onboard-back") {
-      step = Math.max(1, step - 1);
-      renderOnboardingWizard(root, step, titles, data);
-    } else if (el.dataset.action === "onboard-logout") {
-      await AuthRepository.signOut();
-      localStorage.removeItem("restroone_staff_permissions");
-      window.location.href = "index.html";
-    }
-  });
-
-  document.addEventListener("submit", async (event) => {
-    const form = event.target;
-    if (form.dataset?.form !== "onboarding") return;
-    event.preventDefault();
-    ErrorHandler.clearFormError(form);
-    const submit = form.querySelector('[type="submit"]');
-    if (submit) submit.disabled = true;
-    const fd = new FormData(form);
-    for (const [k, v] of fd) data[k] = String(v).trim();
-    if (step === 3) {
-      data.taxEnabled = fd.has("taxEnabled");
-      data.taxRate = Number(fd.get("taxRate"));
-    }
-    if (step === 4) {
-      data.showLogo = fd.has("showLogo");
-      data.showCustomer = fd.has("showCustomer");
-    }
-
-    try {
-      if (step < 5) {
-        step += 1;
-        renderOnboardingWizard(root, step, titles, data);
-      } else {
-        const current = AuthRepository.currentUser();
-        const uid = current?.uid;
-        const rid = restoredSession?.restaurantId || uid;
-        if (!uid || !rid) throw new Error("Sign in again to complete restaurant setup.");
-        await AuthRepository.completeRestaurantOnboarding(uid, rid, data);
-        notify("Restaurant setup complete!");
-        window.location.href = "dashboard.html";
-      }
-    } catch (err) {
-      ErrorHandler.setFormError(form, err);
-    } finally {
-      if (submit) submit.disabled = false;
-    }
-  });
-}
-
 function initOwnerAuthPages() {
-  if (page === "onboarding") {
-    initOnboardingPage();
-    return;
-  }
   if (!["owner-login", "signup"].includes(page)) return;
+  Logger.info(page === "signup" ? "SignUp" : "Auth", `Initialized ${page} page`);
   bindSharedAuthEvents("owner");
   redirectIfAuthenticated();
 
@@ -267,45 +168,64 @@ function initOwnerAuthPages() {
         const email = val("email");
         const password = val("password");
         if (fullName.length < 2) throw new Error("Enter your full name");
-        const { digits10, e164 } = PhoneFormatter.normalize(phone);
-        if (!PhoneFormatter.isValidIndianMobile(digits10)) throw new Error("Enter a valid 10-digit mobile number");
+        const formattedMobile = formatIndianMobile(phone);
+        const digits10 = formattedMobile.slice(-10);
         if (!email.includes("@")) throw new Error("Enter a valid email address");
         if (password.length < 8) throw new Error("Password must be at least 8 characters");
         if (password !== val("confirm")) throw new Error("Passwords do not match");
         if (!fd.has("terms")) throw new Error("Please accept the terms of service");
 
-        Logger.info("SignUp", "Owner registration attempt", { email, mobile: e164 });
-        const { user, regData } = await AuthRepository.registerOwnerAccount({ fullName, e164, digits10, email, password });
-        Logger.success("SignUp", "User credentials registered via Cloud Function", regData);
-        pendingSignupProfile = { fullName, mobile: e164, email };
+        Logger.info("SignUp", "Owner registration attempt — verifying Phone OTP first", { email, mobile: formattedMobile });
+        pendingSignupProfile = { fullName, mobile: formattedMobile, digits10, email, password };
         clearVerifiers();
-        Logger.info("SignUp", "Initializing reCAPTCHA and sending Phone OTP", { mobile: e164 });
+        Logger.info("SignUp", "Initializing reCAPTCHA and sending Phone OTP", { mobile: formattedMobile });
         signupVerifier = AuthRepository.createRecaptchaVerifier("signup-recaptcha");
         await signupVerifier.render();
-        signupConfirmation = await AuthRepository.linkPhoneNumber(user, e164, signupVerifier);
-        Logger.success("SignUp", "Phone OTP sent", { mobile: e164 });
+        signupConfirmation = await AuthRepository.signInWithPhoneNumber(formattedMobile, signupVerifier);
+        Logger.success("SignUp", "Phone OTP sent", { mobile: formattedMobile });
 
         form.classList.add("hidden");
         const otpForm = document.querySelector("#signup-otp-form");
         if (otpForm) otpForm.classList.remove("hidden");
         const phoneLabel = document.querySelector("#signup-otp-phone");
-        if (phoneLabel) phoneLabel.textContent = PhoneFormatter.formatDisplay(e164);
-        notify("OTP sent to " + PhoneFormatter.formatDisplay(e164));
+        if (phoneLabel) phoneLabel.textContent = PhoneFormatter.formatDisplay(formattedMobile);
+        notify("OTP sent to " + PhoneFormatter.formatDisplay(formattedMobile));
       } else if (action === "verify-signup-otp") {
         const code = val("code");
         if (!signupConfirmation) throw new Error("Request a fresh OTP first");
         if (!/^\d{6}$/.test(code)) throw new Error("Enter the 6-digit OTP");
+
         Logger.info("SignUp", "Verifying 6-digit signup OTP");
         const result = await signupConfirmation.confirm(code);
         signupConfirmation = null;
         clearVerifiers();
+        Logger.success("SignUp", "Phone OTP verified successfully!", { uid: result.user.uid });
+
+        const profileToRegister = pendingSignupProfile || {
+          fullName: result.user.displayName || "",
+          mobile: result.user.phoneNumber || "",
+          digits10: String(result.user.phoneNumber || "").replace(/\D/g, "").slice(-10),
+          email: result.user.email || "",
+          password: "",
+        };
+
+        Logger.info("SignUp", "Calling registerUser Cloud Function", { mobile: profileToRegister.mobile });
+        const { regData } = await AuthRepository.registerOwnerAccount({
+          fullName: profileToRegister.fullName,
+          e164: profileToRegister.mobile,
+          digits10: profileToRegister.digits10,
+          email: profileToRegister.email,
+          password: profileToRegister.password,
+        });
+        Logger.success("SignUp", "User registered via Cloud Function", regData);
+
         await AuthRepository.saveNewOwnerProfile(result.user.uid, {
-          fullName: pendingSignupProfile?.fullName || result.user.displayName || "",
-          mobile: pendingSignupProfile?.mobile || result.user.phoneNumber || "",
-          email: pendingSignupProfile?.email || result.user.email || "",
+          fullName: profileToRegister.fullName,
+          mobile: profileToRegister.mobile,
+          email: profileToRegister.email,
         });
         pendingSignupProfile = null;
-        Logger.info("SignUp", "New owner registered successfully! Opening Onboarding Wizard...");
+        Logger.info("SignUp", "Opening 5-step onboarding wizard...");
         notify("Account verified! Let's set up your restaurant.");
         window.location.href = "onboarding.html";
       }
