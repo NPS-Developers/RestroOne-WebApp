@@ -315,7 +315,7 @@ export const WorkspaceCoordinator = {
     const tableName = table?.name || (OrderModel.isDelivery(draft.orderType) ? "Delivery" : "Takeaway");
 
     const generatedOrderNumber =
-      draft.appendOrderId || "ORD-" + Math.floor(1000 + Math.random() * 9000);
+      draft.orderId || draft.appendOrderId || "ORD-" + Math.floor(1000 + Math.random() * 9000);
     const itemsPayload = OrderModel.toItemsPayload(enrichedItems);
     const cfPayload = {
       restaurantId: rid,

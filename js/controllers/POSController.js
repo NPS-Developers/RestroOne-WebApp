@@ -192,8 +192,9 @@ function initPOSPage() {
           POSView.openSelectTableModal(WorkspaceCoordinator.getWorkspace().tables);
           return;
         }
-        Logger.info("POS", "Submitting KOT order", { orderType: cart.orderType, tableId: cart.tableId, items: cart.items.length });
-        const orderId = await WorkspaceCoordinator.submitOrder(cart);
+        const numericOrderId = cart.appendOrderId || "ORD-" + Math.floor(1000 + Math.random() * 9000);
+        Logger.info("POS", "Submitting KOT order", { orderId: numericOrderId, orderType: cart.orderType, tableId: cart.tableId, items: cart.items.length });
+        const orderId = await WorkspaceCoordinator.submitOrder({ ...cart, orderId: numericOrderId });
         Logger.success("POS", "KOT sent to kitchen", { orderId });
         cart = blankCart();
         saveCart();

@@ -8,25 +8,41 @@ import { ErrorHandler } from "../utils/ErrorHandler.js";
 import { Logger } from "../utils/Logger.js";
 
 /**
- * Formats an order object or raw order ID into `#ORD-XXXX` display format.
+ * Converts any string into a deterministic 4-digit number (1000 - 9999).
+ * @param {string} str
+ * @returns {number}
+ */
+function stringToNumericHash(str) {
+  let hash = 0;
+  const s = String(str || "");
+  for (let i = 0; i < s.length; i++) {
+    hash = (hash * 31 + s.charCodeAt(i)) % 9000;
+  }
+  return 1000 + Math.abs(hash);
+}
+
+/**
+ * Formats an order object or raw order ID into a clean 4-digit `#ORD-XXXX` numeric format.
  * @param {object|string} order
  * @returns {string}
  */
 export function formatOrderId(order) {
-  const raw =
+  if (!order) return "#ORD-1001";
+  const raw = (
     typeof order === "string"
       ? order
-      : String(order?.orderId || order?.id || "");
-  const cleaned = raw.trim();
-  if (!cleaned) return "#ORD-0000";
-  if (/^#ORD-/i.test(cleaned)) return cleaned.toUpperCase();
-  if (/^ORD[-_]/i.test(cleaned)) {
-    return `#ORD-${cleaned.replace(/^ORD[-_]/i, "").toUpperCase()}`;
+      : String(order?.orderId || order?.id || "")
+  ).trim();
+  if (!raw) return "#ORD-1001";
+
+  // 1. If orderId is already an explicit numeric order ID (e.g., "ORD-3282", "#ORD-3282", or "3282")
+  const explicitMatch = raw.match(/^(?:#?ORD[-_]?)?(\d{4,})$/i);
+  if (explicitMatch) {
+    return `#ORD-${explicitMatch[1].slice(-4)}`;
   }
-  if (cleaned.length <= 6) {
-    return `#ORD-${cleaned.toUpperCase()}`;
-  }
-  return `#ORD-${cleaned.slice(-4).toUpperCase()}`;
+
+  // 2. Fallback for raw Firestore Document IDs (e.g., "r4mxhR5RjKVht7eqfwCV")
+  return `#ORD-${stringToNumericHash(raw)}`;
 }
 
 export const VIEW_META = {
