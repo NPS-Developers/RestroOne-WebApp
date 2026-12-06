@@ -37,4 +37,21 @@ export const AppRoleConstants = {
   ORDER_TYPE_DINE_IN: "DINE_IN",
   ORDER_TYPE_TAKE_AWAY: "TAKE_AWAY",
   ORDER_TYPE_DELIVERY: "DELIVERY",
+
+  // Dedicated Role Workspace Map (1:1 with Android staff_dash screens)
+  ROLE_WORKSPACE_MAP: {
+    waiter_staff: "pos.html",
+    waiter: "pos.html",
+    chef: "kds.html",
+    chef_staff: "kds.html",
+    cook: "kds.html",
+    kitchen: "kds.html",
+    cashier: "billing.html",
+    billing: "billing.html",
+    manager: "dashboard.html",
+    owner_single: "dashboard.html",
+    owner_multi: "dashboard.html",
+    owner: "dashboard.html",
+    admin: "dashboard.html",
+  },
 };

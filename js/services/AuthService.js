@@ -1,0 +1,126 @@
+/**
+ * Role Workspace Routing & Route-Guard Service
+ * Maps staff/owner roles to dedicated HTML workspaces and enforces RBAC page access.
+ */
+import { AppRoleConstants } from "../constants/AppRoleConstants.js";
+
+const PAGE_ALLOWED_ROLES = {
+  dashboard: [
+    AppRoleConstants.ROLE_OWNER_MULTI,
+    AppRoleConstants.ROLE_OWNER_SINGLE,
+    AppRoleConstants.ROLE_MANAGER,
+    "owner",
+    "admin",
+    "master",
+    "super_admin",
+  ],
+  pos: [
+    AppRoleConstants.ROLE_OWNER_MULTI,
+    AppRoleConstants.ROLE_OWNER_SINGLE,
+    AppRoleConstants.ROLE_MANAGER,
+    AppRoleConstants.ROLE_WAITER,
+    "owner",
+    "waiter",
+    AppRoleConstants.ROLE_CASHIER,
+    "billing",
+  ],
+  kds: [
+    AppRoleConstants.ROLE_OWNER_MULTI,
+    AppRoleConstants.ROLE_OWNER_SINGLE,
+    AppRoleConstants.ROLE_MANAGER,
+    AppRoleConstants.ROLE_CHEF,
+    "owner",
+    "chef_staff",
+    "cook",
+    "kitchen",
+  ],
+  billing: [
+    AppRoleConstants.ROLE_OWNER_MULTI,
+    AppRoleConstants.ROLE_OWNER_SINGLE,
+    AppRoleConstants.ROLE_MANAGER,
+    AppRoleConstants.ROLE_CASHIER,
+    "owner",
+    "billing",
+  ],
+  menu: [
+    AppRoleConstants.ROLE_OWNER_MULTI,
+    AppRoleConstants.ROLE_OWNER_SINGLE,
+    AppRoleConstants.ROLE_MANAGER,
+    "owner",
+  ],
+  staff: [
+    AppRoleConstants.ROLE_OWNER_MULTI,
+    AppRoleConstants.ROLE_OWNER_SINGLE,
+    AppRoleConstants.ROLE_MANAGER,
+    "owner",
+  ],
+  inventory: [
+    AppRoleConstants.ROLE_OWNER_MULTI,
+    AppRoleConstants.ROLE_OWNER_SINGLE,
+    AppRoleConstants.ROLE_MANAGER,
+    AppRoleConstants.ROLE_CHEF,
+    "owner",
+    "chef_staff",
+    "cook",
+    "kitchen",
+  ],
+  customers: [
+    AppRoleConstants.ROLE_OWNER_MULTI,
+    AppRoleConstants.ROLE_OWNER_SINGLE,
+    AppRoleConstants.ROLE_MANAGER,
+    AppRoleConstants.ROLE_CASHIER,
+    "owner",
+    "billing",
+  ],
+};
+
+/**
+ * Returns the dedicated HTML workspace page for a given role.
+ * @param {string} role
+ * @returns {string}
+ */
+export function getLandingPageForRole(role) {
+  const normalizedRole = String(role || "").trim().toLowerCase();
+
+  switch (normalizedRole) {
+    case AppRoleConstants.ROLE_WAITER: // "waiter_staff"
+    case "waiter":
+      return "pos.html"; // Waiter POS Order Taking Workspace
+
+    case AppRoleConstants.ROLE_CHEF: // "chef"
+    case "chef_staff":
+    case "cook":
+    case "kitchen":
+      return "kds.html"; // Kitchen Display System (Chef Workspace)
+
+    case AppRoleConstants.ROLE_CASHIER: // "cashier"
+    case "billing":
+      return "billing.html"; // Cashier Settlement Workspace
+
+    case AppRoleConstants.ROLE_MANAGER: // "manager"
+    case AppRoleConstants.ROLE_OWNER_SINGLE: // "owner_single"
+    case AppRoleConstants.ROLE_OWNER_MULTI: // "owner_multi"
+    case "owner":
+    case "admin":
+    case "master":
+    case "super_admin":
+      return "dashboard.html"; // Manager Workspace
+
+    default:
+      return AppRoleConstants.ROLE_WORKSPACE_MAP[normalizedRole] || "pos.html";
+  }
+}
+
+/**
+ * Checks whether the given role is authorized to open the specified workspace page.
+ * @param {string} page - `document.body.dataset.page`
+ * @param {string} role - `session.sourceRole || session.role`
+ * @returns {boolean}
+ */
+export function isPageAllowedForRole(page, role) {
+  const normalizedPage = String(page || "").trim().toLowerCase();
+  const allowedRoles = PAGE_ALLOWED_ROLES[normalizedPage];
+  if (!allowedRoles) return true;
+  const normalizedRole = String(role || "").trim().toLowerCase();
+  return allowedRoles.includes(normalizedRole);
+}

@@ -1,6 +1,8 @@
 /**
  * User Profile, Portal Routing & Authenticated Session Model (`users/{uid}`)
  */
+import { getLandingPageForRole } from "../services/AuthService.js";
+
 export const ROLE_VIEWS = {
   Owner: [
     "dashboard",
@@ -50,16 +52,7 @@ export function landingPageFor(userData) {
   if (userData?.isSetupComplete === false && (role === "owner_single" || role === "owner")) {
     return "onboarding.html";
   }
-  if (role === "chef" || role === "chef_staff" || role === "cook" || role === "kitchen") {
-    return "kds.html";
-  }
-  if (role === "cashier" || role === "billing") {
-    return "billing.html";
-  }
-  if (role === "waiter" || role === "waiter_staff") {
-    return "pos.html";
-  }
-  return "dashboard.html";
+  return getLandingPageForRole(role);
 }
 
 export class UserModel {

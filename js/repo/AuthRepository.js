@@ -278,8 +278,8 @@ export class AuthRepository {
       phone: digits10,
       email,
       password,
-      role: "owner_single",
-      portalType: "restaurant_portal",
+      role: AppRoleConstants.ROLE_OWNER_SINGLE,
+      portalType: AppRoleConstants.PORTAL_RESTAURANT,
     });
 
     let user = auth.currentUser;
@@ -291,7 +291,7 @@ export class AuthRepository {
       const cred = await authSDK.signInWithEmailAndPassword(auth, `${digits10}@phone.restaurant`, password);
       user = cred.user;
     }
-    return user;
+    return { user, regData: regRes };
   }
 
   static createRecaptchaVerifier(containerId) {
@@ -314,10 +314,35 @@ export class AuthRepository {
     );
   }
 
+  static async saveNewOwnerProfile(uid, { fullName = "", mobile = "", email = "" } = {}) {
+    await firestoreSDK.setDoc(
+      firestoreSDK.doc(db, "users", uid),
+      {
+        uid,
+        fullName,
+        mobile,
+        email,
+        role: AppRoleConstants.ROLE_OWNER_SINGLE,
+        portalType: AppRoleConstants.PORTAL_RESTAURANT,
+        isSetupComplete: false,
+        restaurantId: "",
+        phoneVerified: true,
+        isVerified: true,
+        status: "Active",
+        createdAt: firestoreSDK.serverTimestamp(),
+        updatedAt: firestoreSDK.serverTimestamp(),
+      },
+      { merge: true },
+    );
+  }
+
   static async completeRestaurantOnboarding(uid, rid, data) {
     await firestoreSDK.setDoc(
       firestoreSDK.doc(db, "restaurants", rid),
       {
+        ownerUid: uid,
+        ownerId: uid,
+        status: "Active",
         restaurantName: data.restaurantName,
         ownerName: data.ownerName,
         contactPhone: data.phone,
@@ -347,7 +372,12 @@ export class AuthRepository {
     );
     await firestoreSDK.setDoc(
       firestoreSDK.doc(db, "users", uid),
-      { isSetupComplete: true, updatedAt: firestoreSDK.serverTimestamp() },
+      {
+        isSetupComplete: true,
+        restaurantId: rid,
+        restaurantIds: [rid],
+        updatedAt: firestoreSDK.serverTimestamp(),
+      },
       { merge: true },
     );
   }

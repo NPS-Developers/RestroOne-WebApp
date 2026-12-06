@@ -21,6 +21,7 @@ let otpVerifier = null;
 let otpConfirmation = null;
 let signupVerifier = null;
 let signupConfirmation = null;
+let pendingSignupProfile = null;
 
 function clearVerifiers() {
   if (otpVerifier) {
@@ -273,7 +274,9 @@ function initOwnerAuthPages() {
         if (password !== val("confirm")) throw new Error("Passwords do not match");
         if (!fd.has("terms")) throw new Error("Please accept the terms of service");
 
-        const user = await AuthRepository.registerOwnerAccount({ fullName, e164, digits10, email, password });
+        const { user, regData } = await AuthRepository.registerOwnerAccount({ fullName, e164, digits10, email, password });
+        Logger.success("SignUp", "User credentials registered via Cloud Function", regData);
+        pendingSignupProfile = { fullName, mobile: e164, email };
         clearVerifiers();
         signupVerifier = AuthRepository.createRecaptchaVerifier("signup-recaptcha");
         await signupVerifier.render();
@@ -292,16 +295,15 @@ function initOwnerAuthPages() {
         const result = await signupConfirmation.confirm(code);
         signupConfirmation = null;
         clearVerifiers();
-        await AuthRepository.markPhoneVerified(result.user.uid);
-        try {
-          const userData = await AuthRepository.resolveSession(result.user);
-          window.location.href = landingPageFor(userData);
-          return;
-        } catch {
-          document.querySelector("#signup-otp-form")?.classList.add("hidden");
-          document.querySelector("#signup-verified-box")?.classList.remove("hidden");
-          notify("Mobile verified! Sign in once restaurant provisioning is complete.");
-        }
+        await AuthRepository.saveNewOwnerProfile(result.user.uid, {
+          fullName: pendingSignupProfile?.fullName || result.user.displayName || "",
+          mobile: pendingSignupProfile?.mobile || result.user.phoneNumber || "",
+          email: pendingSignupProfile?.email || result.user.email || "",
+        });
+        pendingSignupProfile = null;
+        Logger.info("SignUp", "New owner registered successfully! Opening Onboarding Wizard...");
+        notify("Account verified! Let's set up your restaurant.");
+        window.location.href = "onboarding.html";
       }
     } catch (err) {
       clearVerifiers();

@@ -2,7 +2,7 @@
  * Staff Login Portal Controller (`staff-login.html`)
  */
 import { AuthRepository } from "../repo/AuthRepository.js";
-import { landingPageFor } from "../models/UserModel.js";
+import { getLandingPageForRole } from "../services/AuthService.js";
 import { ErrorHandler } from "../utils/ErrorHandler.js";
 import { Logger } from "../utils/Logger.js";
 import { bindSharedAuthEvents, redirectIfAuthenticated } from "./LoginController.js";
@@ -35,14 +35,26 @@ function initStaffLoginPage() {
 
       localStorage.setItem("restroone-last-portal", "staff");
       Logger.info("Auth", "Staff sign-in attempt", { staffId });
-      const { session } = await AuthRepository.loginStaff(staffId, password, restaurantId);
-      Logger.success("Auth", "Staff signed in", { uid: session.uid, role: session.role, restaurantId: session.restaurantId });
-      if (session.restaurantId) {
-        localStorage.setItem("restroone_restaurant_id", session.restaurantId);
+      const { session, staffProfile } = await AuthRepository.loginStaff(staffId, password, restaurantId);
+      const staffRole = session.sourceRole || staffProfile?.role || session.role;
+      const resolvedStaffId = staffProfile?.staffId || session.staffDocId || staffId;
+      const resolvedStaffName = staffProfile?.staffName || session.name || "";
+      const resolvedRestaurantId = session.restaurantId || restaurantId || "";
+
+      Logger.success("Auth", "Staff signed in", { uid: session.uid, role: staffRole, restaurantId: resolvedRestaurantId });
+      localStorage.setItem("role", staffRole);
+      localStorage.setItem("staffId", resolvedStaffId);
+      localStorage.setItem("staffName", resolvedStaffName);
+      if (resolvedRestaurantId) {
+        localStorage.setItem("restaurantId", resolvedRestaurantId);
+        localStorage.setItem("restroone_restaurant_id", resolvedRestaurantId);
       }
       localStorage.setItem("restroone_staff_permissions", JSON.stringify(session.permissions || []));
       form.querySelector('[name="password"]').value = "";
-      window.location.href = landingPageFor(session);
+
+      const landingPage = getLandingPageForRole(staffRole);
+      Logger.info("StaffAuth", "Redirecting staff to workspace", { role: staffRole, page: landingPage });
+      window.location.href = landingPage;
     } catch (err) {
       ErrorHandler.setFormError(form, err);
     } finally {

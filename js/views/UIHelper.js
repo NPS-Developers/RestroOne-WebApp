@@ -3,7 +3,9 @@
  * Pure View / DOM manipulation layer — NO Firebase calls or repository imports.
  */
 import { OrderModel } from "../models/OrderModel.js";
+import { getLandingPageForRole, isPageAllowedForRole } from "../services/AuthService.js";
 import { ErrorHandler } from "../utils/ErrorHandler.js";
+import { Logger } from "../utils/Logger.js";
 
 /**
  * Formats an order object or raw order ID into `#ORD-XXXX` display format.
@@ -170,6 +172,32 @@ export function confirmAction(title, text, action, id) {
 
 export function loginRedirectUrl() {
   return localStorage.getItem("restroone-last-portal") === "staff" ? "staff-login.html" : "index.html";
+}
+
+/**
+ * Verifies that the active authenticated user's role is permitted on the current HTML page.
+ * Shows an unauthorized toast alert and redirects back to the role's dedicated workspace if not.
+ * @param {object} activeSession
+ * @param {string} [page]
+ * @returns {boolean}
+ */
+export function enforceRoleRouteGuard(activeSession, page = document.body?.dataset.page || "") {
+  if (!activeSession || !page) return true;
+  const role = activeSession.sourceRole || activeSession.role;
+  if (isPageAllowedForRole(page, role)) return true;
+
+  const targetPage = getLandingPageForRole(role);
+  Logger.warn("RouteGuard", "Unauthorized page access blocked", {
+    page,
+    role: activeSession.role,
+    sourceRole: activeSession.sourceRole,
+    redirectTo: targetPage,
+  });
+  notify(`Unauthorized access. Redirecting to ${targetPage}...`);
+  setTimeout(() => {
+    window.location.replace(targetPage);
+  }, 750);
+  return false;
 }
 
 export function renderWithSearchFocus(renderFn) {
@@ -468,6 +496,10 @@ export function bindSharedShellEvents({
         return;
       }
       if (a === "logout") {
+        localStorage.removeItem("role");
+        localStorage.removeItem("staffId");
+        localStorage.removeItem("staffName");
+        localStorage.removeItem("restaurantId");
         await onSignOut();
         window.location.href = loginRedirectUrl();
         return;

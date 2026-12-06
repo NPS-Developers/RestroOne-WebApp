@@ -23,6 +23,7 @@ import {
   closeModal,
   confirmAction,
   downloadCSV,
+  enforceRoleRouteGuard,
   mountWorkspaceShell,
   notify,
   renderWithSearchFocus,
@@ -436,6 +437,9 @@ export const WorkspaceCoordinator = {
         return;
       }
       session = await AuthRepository.resolveSession(user);
+      if (!enforceRoleRouteGuard(session)) {
+        return;
+      }
       const restaurants = await OrderRepository.fetchAuthorizedRestaurants(session);
       if (!restaurants.length) {
         throw new Error("No active authorized restaurant is linked to this account.");
