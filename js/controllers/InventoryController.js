@@ -12,7 +12,9 @@ import { InventoryView } from "../views/InventoryView.js";
 import {
   bindSharedShellEvents,
   closeModal,
+  mountWorkspaceShell,
   notify,
+  renderWithSearchFocus,
 } from "../views/UIHelper.js";
 import { WorkspaceCoordinator } from "../services/WorkspaceService.js";
 
@@ -22,13 +24,11 @@ let query = "";
 
 function renderPage() {
   if (!session) return;
-  InventoryView.render({
-    session,
-    snapshot: WorkspaceCoordinator.getSnapshot(),
-    workspace: WorkspaceCoordinator.getWorkspace(),
-    allowedViews: ROLE_VIEWS[session.role],
-    filter,
-    query,
+  renderWithSearchFocus(() => {
+    const w = WorkspaceCoordinator.getWorkspace();
+    const s = WorkspaceCoordinator.getSnapshot();
+    const body = InventoryView.render({ workspace: w, query });
+    mountWorkspaceShell(session, s, w, "inventory", ROLE_VIEWS[session.role], body);
   });
 }
 

@@ -5,6 +5,7 @@
  */
 import { db, firestoreSDK, callFunction } from "../config/firebase.js";
 import { StaffModel, DEFAULT_ROLE_MAP } from "../models/StaffModel.js";
+import { Logger } from "../utils/Logger.js";
 
 export const STAFF_MODULES = [
   "menu",
@@ -38,29 +39,52 @@ export class StaffRepository {
 
   static async createStaff(restaurantId, staffData) {
     try {
-      return await callFunction("createStaff", { restaurantId, ...staffData });
+      Logger.info("StaffRepo", "Calling createStaff Cloud Function", {
+        restaurantId,
+        name: staffData.name,
+        role: staffData.role,
+        staffId: staffData.staffId || "(auto)",
+      });
+      const res = await callFunction("createStaff", { restaurantId, ...staffData });
+      Logger.success("StaffRepo", "Staff created via Cloud Function", res);
+      return res;
     } catch (err) {
-      if (!isNotFound(err)) throw err;
+      if (!isNotFound(err)) {
+        Logger.error("StaffRepo", "createStaff Cloud Function failed", err);
+        throw err;
+      }
+      Logger.warn("StaffRepo", "createStaff not deployed; using Firestore transaction fallback");
       return StaffRepository.saveStaff(restaurantId, staffData, null);
     }
   }
 
   static async updateStaff(restaurantId, staffDocId, updateData, existing = null) {
     try {
-      return await callFunction("updateStaff", { restaurantId, staffDocId, ...updateData });
+      Logger.info("StaffRepo", "Calling updateStaff Cloud Function", { restaurantId, staffDocId });
+      const res = await callFunction("updateStaff", { restaurantId, staffDocId, ...updateData });
+      Logger.success("StaffRepo", "Staff updated via Cloud Function", res);
+      return res;
     } catch (err) {
-      if (!isNotFound(err)) throw err;
+      if (!isNotFound(err)) {
+        Logger.error("StaffRepo", "updateStaff Cloud Function failed", err);
+        throw err;
+      }
+      Logger.warn("StaffRepo", "updateStaff not deployed; using Firestore transaction fallback");
       return StaffRepository.saveStaff(restaurantId, { ...updateData, id: staffDocId }, existing);
     }
   }
 
   static async deleteStaff(restaurantId, staffDocId) {
     try {
-      return await callFunction("deleteStaff", { restaurantId, staffDocId });
+      Logger.info("StaffRepo", "Calling deleteStaff Cloud Function", { restaurantId, staffDocId });
+      const res = await callFunction("deleteStaff", { restaurantId, staffDocId });
+      Logger.success("StaffRepo", "Staff deleted via Cloud Function", res);
+      return res;
     } catch (err) {
       if (isNotFound(err)) {
         throw new Error("Account deprovisioning requires the trusted backend deleteStaff function.");
       }
+      Logger.error("StaffRepo", "deleteStaff Cloud Function failed", err);
       throw err;
     }
   }

@@ -133,7 +133,7 @@ export class AuthRepository {
         }
       }
     }
-    
+
 
     let ownedRestaurantIds = [];
     if (!memberships.length && !candidateRestaurantIds.length) {
@@ -245,13 +245,28 @@ export class AuthRepository {
     try {
       resData = await callFunction("authenticateStaff", payload);
     } catch (err) {
-      if (!isFnMissing(err)) throw err;
-      resData = await callFunction("staffLogin", payload);
+      if (isFnMissing(err)) {
+        try {
+          resData = await callFunction("staffLogin", payload);
+        } catch (fallbackErr) {
+          const code = String(fallbackErr?.code || "");
+          if (code === "functions/internal" || code === "functions/not-found") {
+            throw new Error("No staff found with this ID or mobile number.");
+          }
+          throw fallbackErr;
+        }
+      } else {
+        const code = String(err?.code || "");
+        if (code === "functions/internal" || code === "functions/not-found") {
+          throw new Error("No staff found with this ID or mobile number.");
+        }
+        throw err;
+      }
     }
 
     const token =
       typeof resData === "string" ? resData : resData?.token || resData?.customToken || resData?.authToken;
-    if (!token) throw new Error("Staff authentication failed: No token returned.");
+    if (!token) throw new Error("No staff found with this ID or mobile number.");
 
     const resolvedRid = (typeof resData === "object" && resData?.restaurantId) || restaurantId;
     const cred = await authSDK.signInWithCustomToken(auth, token);
@@ -260,6 +275,9 @@ export class AuthRepository {
         restaurantId: resolvedRid,
         staffProfile: typeof resData === "object" ? resData?.profile : undefined,
       });
+      if (resolved.role === "Owner") {
+        throw new Error("No staff found with this ID. Owners must sign in on the Owner & Manager portal.");
+      }
       return {
         session: resolved,
         staffProfile: typeof resData === "object" ? resData?.profile : undefined,

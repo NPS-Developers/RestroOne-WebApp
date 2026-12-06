@@ -12,7 +12,9 @@ import {
   bindSharedShellEvents,
   closeModal,
   confirmAction,
+  mountWorkspaceShell,
   notify,
+  renderWithSearchFocus,
 } from "../views/UIHelper.js";
 import { WorkspaceCoordinator } from "../services/WorkspaceService.js";
 
@@ -38,13 +40,11 @@ function parseVariants(text) {
 
 function renderPage() {
   if (!session) return;
-  MenuView.render({
-    session,
-    snapshot: WorkspaceCoordinator.getSnapshot(),
-    workspace: WorkspaceCoordinator.getWorkspace(),
-    allowedViews: ROLE_VIEWS[session.role],
-    category,
-    query,
+  renderWithSearchFocus(() => {
+    const w = WorkspaceCoordinator.getWorkspace();
+    const s = WorkspaceCoordinator.getSnapshot();
+    const body = MenuView.render({ workspace: w, category, query });
+    mountWorkspaceShell(session, s, w, "menu", ROLE_VIEWS[session.role], body);
   });
 }
 

@@ -339,34 +339,20 @@ export const WorkspaceCoordinator = {
       await WorkspaceCoordinator.refreshOrders();
       const docPathFromRes = response?.docPath || response?.orderPath || "";
       const pathDocId = docPathFromRes ? String(docPathFromRes).split("/").pop() : "";
-      const candidateIds = [
-        response?.orderDocId,
-        response?.docId,
-        response?.id,
-        pathDocId,
-        response?.orderId,
-        response?.orderNumber,
-        generatedOrderNumber,
-      ]
-        .filter(Boolean)
-        .map(String);
+      const returnedDocId = response?.orderDocId || response?.docId || response?.id || pathDocId || "";
+      const returnedOrderId = response?.orderId || response?.orderNumber || "";
+      const candidateIds = [returnedDocId, returnedOrderId].filter(Boolean).map(String);
 
       const orders = WorkspaceCoordinator.getWorkspace().orders || [];
-      let savedOrder = orders.find(
+      const savedOrder = orders.find(
         (o) =>
           (docPathFromRes && o.cloudPath === docPathFromRes) ||
           candidateIds.includes(String(o.cloudId || "")) ||
           candidateIds.includes(String(o.id || "")),
       );
-      if (!savedOrder && orders.length) {
-        const targetTableId = table?.id || "";
-        const matching = targetTableId ? orders.filter((o) => o.tableId === targetTableId && !o.paid) : orders;
-        const pool = matching.length ? matching : orders;
-        savedOrder = [...pool].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))[0];
-      }
       return savedOrder
         ? formatOrderId(savedOrder)
-        : formatOrderId({ id: candidateIds[0] || "", orderId: response?.orderId || response?.orderNumber || generatedOrderNumber });
+        : formatOrderId({ id: returnedDocId, orderId: returnedOrderId || generatedOrderNumber });
     } catch (err) {
       if (err?.code !== "functions/not-found" && !String(err?.message || "").includes("not-found")) throw err;
       Logger.warn("POS", "submitRestaurantOrder not deployed; using Firestore transaction");

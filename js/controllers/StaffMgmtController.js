@@ -7,11 +7,15 @@ import { ROLE_VIEWS } from "../models/UserModel.js";
 import { AuthRepository } from "../repo/AuthRepository.js";
 import { StaffRepository } from "../repo/StaffRepository.js";
 import { ErrorHandler } from "../utils/ErrorHandler.js";
+import { Logger } from "../utils/Logger.js";
 import { StaffView } from "../views/StaffView.js";
 import {
   bindSharedShellEvents,
   closeModal,
+  confirmAction,
+  mountWorkspaceShell,
   notify,
+  renderWithSearchFocus,
 } from "../views/UIHelper.js";
 import { WorkspaceCoordinator } from "../services/WorkspaceService.js";
 
@@ -20,17 +24,17 @@ let query = "";
 
 function renderPage() {
   if (!session) return;
-  StaffView.render({
-    session,
-    snapshot: WorkspaceCoordinator.getSnapshot(),
-    workspace: WorkspaceCoordinator.getWorkspace(),
-    allowedViews: ROLE_VIEWS[session.role],
-    query,
+  renderWithSearchFocus(() => {
+    const w = WorkspaceCoordinator.getWorkspace();
+    const s = WorkspaceCoordinator.getSnapshot();
+    const body = StaffView.render({ workspace: w, query });
+    mountWorkspaceShell(session, s, w, "staff", ROLE_VIEWS[session.role], body);
   });
 }
 
 function initStaffPage() {
   if (document.body?.dataset.page !== "staff") return;
+  Logger.info("Staff", "Staff management page initialized");
 
   bindSharedShellEvents({
     page: "staff",
@@ -59,7 +63,7 @@ function initStaffPage() {
     const id = el.dataset.id || "";
     if (["close", "logout", "toggle-nav", "print", "notifications"].includes(a)) return;
 
-    const guarded = ["toggle-staff", "confirm-delete-staff"].includes(a);
+    const guarded = ["toggle-staff-status", "confirm-delete-staff"].includes(a);
     if (guarded && busy) return;
     if (guarded) { busy = true; el.disabled = true; }
 
@@ -69,7 +73,9 @@ function initStaffPage() {
 
       if (a === "edit-staff") {
         WorkspaceCoordinator.roleGuard(["Owner", "Manager"]);
-        StaffView.openStaffModal(id, w);
+        const record = id ? w.staff.find((x) => x.id === id) || {} : {};
+        Logger.info("Staff", "Opening staff modal", { id: id || "(new)" });
+        StaffView.openModal(record);
         return;
       }
 
@@ -80,11 +86,12 @@ function initStaffPage() {
         return;
       }
 
-      if (a === "toggle-staff") {
+      if (a === "toggle-staff-status") {
         WorkspaceCoordinator.roleGuard(["Owner", "Manager"]);
         const p = w.staff.find((x) => x.id === id);
         if (!p) throw new Error("Staff member not found");
         const updatedData = { ...p, active: !p.active };
+        Logger.info("Staff", "Toggling staff status", { id, active: updatedData.active });
         await StaffRepository.updateStaff(rid, id, updatedData, p);
         notify(`${p.name} ${p.active ? "disabled" : "activated"}`);
         return;
@@ -93,18 +100,20 @@ function initStaffPage() {
       if (a === "delete-staff") {
         const p = w.staff.find((x) => x.id === id);
         if (!p) throw new Error("Staff member not found");
-        StaffView.openDeleteConfirm(id, p.name);
+        confirmAction("Delete Staff Member", `Remove ${p.name} from staff roster?`, "delete-staff", id);
         return;
       }
 
       if (a === "confirm-delete-staff") {
         WorkspaceCoordinator.roleGuard(["Owner", "Manager"]);
+        Logger.info("Staff", "Deleting staff member", { id });
         await StaffRepository.deleteStaff(rid, id);
         closeModal();
         notify("Staff member deleted");
         return;
       }
     } catch (err) {
+      Logger.error("Staff", "Staff action failed", err);
       notify(ErrorHandler.format(err));
     } finally {
       if (guarded) { busy = false; el.disabled = false; }
@@ -114,7 +123,7 @@ function initStaffPage() {
   document.addEventListener("submit", async (event) => {
     const form = event.target;
     const action = form.dataset?.form;
-    if (action !== "staff-entity") return;
+    if (action !== "entity" || form.dataset?.kind !== "staff") return;
     event.preventDefault();
     ErrorHandler.clearFormError(form);
     const submit = form.querySelector('[type="submit"]');
@@ -139,6 +148,7 @@ function initStaffPage() {
         name: val("name"),
         staffId: val("staffId") || existing?.staffId || undefined,
         role: val("role"),
+        department: val("department") || existing?.department || "Floor",
         mobile: val("mobile"),
         email: val("email"),
         shift: val("shift"),
@@ -148,17 +158,26 @@ function initStaffPage() {
         permissions: fd.getAll("permissions"),
       };
 
+      Logger.info("Staff", id ? "Updating staff member" : "Creating staff member", {
+        restaurantId: rid,
+        id: id || "(new)",
+        name: staffData.name,
+        role: staffData.role,
+      });
+
       if (id) {
         await StaffRepository.updateStaff(rid, id, staffData, existing);
       } else {
         const password = val("password");
-        if (!password || password.length < 6) throw new Error("Password must be at least 6 characters");
+        if (!password || password.length < 4) throw new Error("Password must be at least 4 characters");
         await StaffRepository.createStaff(rid, { ...staffData, password });
       }
 
+      Logger.success("Staff", id ? "Staff member updated" : "Staff member added", { name: staffData.name });
       closeModal();
       notify(id ? "Staff member updated" : "Staff member added");
     } catch (err) {
+      Logger.error("Staff", "Staff form submission failed", err);
       ErrorHandler.setFormError(form, err);
     } finally {
       if (submit) submit.disabled = false;

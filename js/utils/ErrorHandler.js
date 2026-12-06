@@ -16,6 +16,7 @@ const CODE_MESSAGES = {
   "functions/unauthenticated": "Please sign in again to continue.",
   "functions/permission-denied": "Your account does not have permission for this action.",
   "functions/not-found": "Requested backend authentication service was not found.",
+  "functions/internal": "Something went wrong on the server. Please check your details and try again.",
 };
 
 let toastTimer;

@@ -9,7 +9,9 @@ import { ErrorHandler } from "../utils/ErrorHandler.js";
 import { CustomerView } from "../views/CustomerView.js";
 import {
   bindSharedShellEvents,
+  mountWorkspaceShell,
   notify,
+  renderWithSearchFocus,
 } from "../views/UIHelper.js";
 import { WorkspaceCoordinator } from "../services/WorkspaceService.js";
 
@@ -18,12 +20,11 @@ let query = "";
 
 function renderPage() {
   if (!session) return;
-  CustomerView.render({
-    session,
-    snapshot: WorkspaceCoordinator.getSnapshot(),
-    workspace: WorkspaceCoordinator.getWorkspace(),
-    allowedViews: ROLE_VIEWS[session.role],
-    query,
+  renderWithSearchFocus(() => {
+    const w = WorkspaceCoordinator.getWorkspace();
+    const s = WorkspaceCoordinator.getSnapshot();
+    const body = CustomerView.render({ workspace: w, query });
+    mountWorkspaceShell(session, s, w, "customers", ROLE_VIEWS[session.role], body);
   });
 }
 
