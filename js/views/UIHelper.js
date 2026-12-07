@@ -209,6 +209,37 @@ export function setFormBusy(form, busy) {
   }
 }
 
+let authLoaderTimer = null;
+
+export function setAuthLoading(busy, message = "Please wait") {
+  let overlay = document.querySelector("#auth-loading-overlay");
+  if (!busy) {
+    window.clearTimeout(authLoaderTimer);
+    authLoaderTimer = null;
+    overlay?.remove();
+    return;
+  }
+
+  if (overlay) {
+    overlay.querySelector(".brand-loader-dots").textContent = message;
+    return;
+  }
+  if (authLoaderTimer) return;
+
+  authLoaderTimer = window.setTimeout(() => {
+    authLoaderTimer = null;
+    if (document.querySelector("#auth-loading-overlay")) return;
+    overlay = document.createElement("div");
+    overlay.id = "auth-loading-overlay";
+    overlay.className = "auth-loader-overlay";
+    overlay.setAttribute("role", "status");
+    overlay.setAttribute("aria-live", "polite");
+    overlay.innerHTML = `<div class="brand-loader"><div class="brand-loader-mark" aria-hidden="true">${"<span></span>".repeat(16)}</div><p class="brand-loader-dots"></p></div>`;
+    overlay.querySelector(".brand-loader-dots").textContent = message;
+    document.body.append(overlay);
+  }, 250);
+}
+
 /**
  * Verifies that the active authenticated user's role is permitted on the current HTML page.
  * Shows an unauthorized toast alert and redirects back to the role's dedicated workspace if not.
@@ -480,7 +511,6 @@ export function renderShell(activeSession, snapshot, workspace, activeView, allo
         </div>
       </header>
       <section class="content">
-        <div class="notice">Connected workspace · ${esc(activeSession.role)} · Synced 1:1 with Android app via <code>masterdashboard-836dd</code>.</div>
         ${content}
       </section>
     </main>

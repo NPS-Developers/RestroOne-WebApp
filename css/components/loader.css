@@ -1,0 +1,109 @@
+/* Branded startup loader used while the app and its first workspace snapshot load. */
+.brand-loader {
+  min-height: 100vh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 18px;
+  padding: 24px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.auth-loader-overlay {
+  position: fixed;
+  z-index: 2000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(11 13 19 / 94%);
+  backdrop-filter: blur(6px);
+}
+
+.brand-loader-mark {
+  position: relative;
+  display: grid;
+  width: 148px;
+  aspect-ratio: 1;
+  place-items: center;
+}
+
+.brand-loader-mark span {
+  position: absolute;
+  inset: 16px;
+  background-image: url("../../assets/images/logo.png");
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  clip-path: var(--piece-clip);
+  opacity: 0;
+  filter: drop-shadow(0 0 5px #ed9e5480);
+  transform: translate3d(var(--piece-x), var(--piece-y), 0) rotate(var(--piece-rotate)) scale(0.72);
+  animation: brand-loader-assemble 4s cubic-bezier(0.2, 0.72, 0.25, 1) var(--piece-delay) infinite;
+}
+
+.brand-loader p {
+  margin: 0;
+  font-size: 14px;
+  letter-spacing: 0.02em;
+}
+
+.brand-loader-dots::after {
+  display: inline-block;
+  width: 1.4em;
+  overflow: hidden;
+  vertical-align: bottom;
+  content: "...";
+  animation: brand-loader-dots 1.2s steps(4, end) infinite;
+}
+
+#onboarding-root .brand-loader {
+  min-height: 180px;
+}
+
+#onboarding-root .brand-loader-mark {
+  width: 112px;
+}
+
+#onboarding-root .brand-loader-mark span {
+  inset: 13px;
+}
+
+/* Each square is a clipped piece of the real logo; the pieces fly back into place. */
+.brand-loader-mark span:nth-child(1)  { --piece-clip: inset(0 75% 75% 0);    --piece-x: -38px; --piece-y: -34px; --piece-rotate: -18deg; --piece-delay: 0s; }
+.brand-loader-mark span:nth-child(2)  { --piece-clip: inset(0 50% 75% 25%);  --piece-x: -14px; --piece-y: -42px; --piece-rotate: 12deg;  --piece-delay: 0.04s; }
+.brand-loader-mark span:nth-child(3)  { --piece-clip: inset(0 25% 75% 50%);  --piece-x: 16px;  --piece-y: -40px; --piece-rotate: -10deg; --piece-delay: 0.08s; }
+.brand-loader-mark span:nth-child(4)  { --piece-clip: inset(0 0 75% 75%);    --piece-x: 38px;  --piece-y: -32px; --piece-rotate: 18deg;  --piece-delay: 0.12s; }
+.brand-loader-mark span:nth-child(5)  { --piece-clip: inset(25% 75% 50% 0);  --piece-x: -44px; --piece-y: -10px; --piece-rotate: 14deg;  --piece-delay: 0.16s; }
+.brand-loader-mark span:nth-child(6)  { --piece-clip: inset(25% 50% 50% 25%);--piece-x: -16px; --piece-y: -14px; --piece-rotate: -12deg; --piece-delay: 0.2s; }
+.brand-loader-mark span:nth-child(7)  { --piece-clip: inset(25% 25% 50% 50%);--piece-x: 18px;  --piece-y: -12px; --piece-rotate: 15deg;  --piece-delay: 0.24s; }
+.brand-loader-mark span:nth-child(8)  { --piece-clip: inset(25% 0 50% 75%);  --piece-x: 43px;  --piece-y: -8px;  --piece-rotate: -16deg; --piece-delay: 0.28s; }
+.brand-loader-mark span:nth-child(9)  { --piece-clip: inset(50% 75% 25% 0);  --piece-x: -42px; --piece-y: 12px;  --piece-rotate: -12deg; --piece-delay: 0.32s; }
+.brand-loader-mark span:nth-child(10) { --piece-clip: inset(50% 50% 25% 25%);--piece-x: -16px; --piece-y: 16px;  --piece-rotate: 16deg;  --piece-delay: 0.36s; }
+.brand-loader-mark span:nth-child(11) { --piece-clip: inset(50% 25% 25% 50%);--piece-x: 16px;  --piece-y: 14px;  --piece-rotate: -14deg; --piece-delay: 0.4s; }
+.brand-loader-mark span:nth-child(12) { --piece-clip: inset(50% 0 25% 75%);  --piece-x: 42px;  --piece-y: 10px;  --piece-rotate: 12deg;  --piece-delay: 0.44s; }
+.brand-loader-mark span:nth-child(13) { --piece-clip: inset(75% 75% 0 0);    --piece-x: -36px; --piece-y: 38px;  --piece-rotate: 16deg;  --piece-delay: 0.48s; }
+.brand-loader-mark span:nth-child(14) { --piece-clip: inset(75% 50% 0 25%);  --piece-x: -14px; --piece-y: 42px;  --piece-rotate: -14deg; --piece-delay: 0.52s; }
+.brand-loader-mark span:nth-child(15) { --piece-clip: inset(75% 25% 0 50%);  --piece-x: 15px;  --piece-y: 40px;  --piece-rotate: 12deg;  --piece-delay: 0.56s; }
+.brand-loader-mark span:nth-child(16) { --piece-clip: inset(75% 0 0 75%);    --piece-x: 38px;  --piece-y: 34px;  --piece-rotate: -18deg; --piece-delay: 0.6s; }
+
+@keyframes brand-loader-assemble {
+  0%, 7% { opacity: 0; transform: translate3d(var(--piece-x), var(--piece-y), 0) rotate(var(--piece-rotate)) scale(0.72); }
+  18% { opacity: 1; }
+  48%, 76% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0) scale(1); }
+  100% { opacity: 0; transform: translate3d(var(--piece-x), var(--piece-y), 0) rotate(var(--piece-rotate)) scale(0.72); }
+}
+
+@keyframes brand-loader-dots {
+  from { width: 0; }
+  to { width: 1.4em; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-loader-mark span,
+  .brand-loader-dots::after {
+    animation: none;
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}

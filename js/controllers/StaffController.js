@@ -5,7 +5,7 @@ import { AuthRepository } from "../repo/AuthRepository.js";
 import { getLandingPageForRole } from "../services/AuthService.js";
 import { ErrorHandler } from "../utils/ErrorHandler.js";
 import { Logger } from "../utils/Logger.js";
-import { setFormBusy } from "../views/UIHelper.js";
+import { setAuthLoading, setFormBusy } from "../views/UIHelper.js";
 import { bindSharedAuthEvents, redirectIfAuthenticated } from "./LoginController.js";
 
 function initStaffLoginPage() {
@@ -25,7 +25,9 @@ function initStaffLoginPage() {
     ErrorHandler.clearFormError(form);
     const fd = new FormData(form);
     const val = (k) => String(fd.get(k) || "").trim();
+    let navigating = false;
     setFormBusy(form, true);
+    setAuthLoading(true, "Signing in to staff workspace");
 
     try {
       const staffId = val("identifier");
@@ -59,12 +61,14 @@ function initStaffLoginPage() {
 
       const landingPage = getLandingPageForRole(staffRole);
       Logger.info("StaffAuth", "Redirecting staff to workspace", { role: staffRole, page: landingPage });
+      navigating = true;
       window.location.href = landingPage;
     } catch (err) {
       Logger.error("StaffAuth", "Staff sign-in failed", err);
       ErrorHandler.setFormError(form, err);
     } finally {
       setFormBusy(form, false);
+      if (!navigating) setAuthLoading(false);
     }
   });
 }

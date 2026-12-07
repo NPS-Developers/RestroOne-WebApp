@@ -13,6 +13,7 @@ import {
   openPhoneOTPModal,
   openResetPasswordModal,
   openVerifyOTPModal,
+  setAuthLoading,
   setFormBusy,
 } from "../views/UIHelper.js";
 
@@ -95,7 +96,9 @@ export function bindSharedAuthEvents(portalType = "owner") {
     ErrorHandler.clearFormError(form);
     const fd = new FormData(form);
     const val = (k) => String(fd.get(k) || "").trim();
+    let navigating = false;
     setFormBusy(form, true);
+    setAuthLoading(true, action === "verify-otp" ? "Verifying your account" : "Connecting securely");
 
     try {
       if (action === "request-otp") {
@@ -119,6 +122,7 @@ export function bindSharedAuthEvents(portalType = "owner") {
           await AuthRepository.signOut();
           throw err;
         }
+        navigating = true;
         window.location.href = landingPageFor(userData);
       } else if (action === "reset-password") {
         const email = val("email");
@@ -132,6 +136,7 @@ export function bindSharedAuthEvents(portalType = "owner") {
       ErrorHandler.setFormError(form, err);
     } finally {
       setFormBusy(form, false);
+      if (!navigating) setAuthLoading(false);
     }
   });
 }
@@ -161,7 +166,9 @@ function initOwnerAuthPages() {
     ErrorHandler.clearFormError(form);
     const fd = new FormData(form);
     const val = (k) => String(fd.get(k) || "").trim();
+    let navigating = false;
     setFormBusy(form, true);
+    setAuthLoading(true, action === "owner-login" ? "Signing in" : action === "signup" ? "Creating your account" : "Verifying your account");
 
     try {
       if (action === "owner-login") {
@@ -181,6 +188,7 @@ function initOwnerAuthPages() {
           role: userData.role,
         });
         form.querySelector('[name="password"]').value = "";
+        navigating = true;
         window.location.href = landingPageFor(userData);
       } else if (action === "signup") {
         const fullName = val("fullName");
@@ -256,6 +264,7 @@ function initOwnerAuthPages() {
         pendingSignupProfile = null;
         Logger.info("SignUp", "Opening 5-step onboarding wizard...");
         notify("Account verified! Let's set up your restaurant.");
+        navigating = true;
         window.location.href = "onboarding.html";
       }
     } catch (err) {
@@ -264,6 +273,7 @@ function initOwnerAuthPages() {
       ErrorHandler.setFormError(form, err);
     } finally {
       setFormBusy(form, false);
+      if (!navigating) setAuthLoading(false);
     }
   });
 }
