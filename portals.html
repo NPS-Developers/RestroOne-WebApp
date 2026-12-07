@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b0d13">
+  <meta name="description" content="Choose your RestroOne login portal.">
+  <title>Select Login Portal — RestroOne</title>
+  <link rel="icon" href="./assets/images/logo.png">
+  <link rel="stylesheet" href="./css/base/variables.css">
+  <link rel="stylesheet" href="./css/base/global.css">
+  <link rel="stylesheet" href="./css/components/buttons.css">
+  <link rel="stylesheet" href="./css/components/cards.css">
+  <link rel="stylesheet" href="./css/components/modals.css">
+  <link rel="stylesheet" href="./css/components/tables.css">
+  <link rel="stylesheet" href="./css/components/toasts.css">
+  <link rel="stylesheet" href="./css/pages/auth.css">
+</head>
+<body data-page="portal-select">
+  <main class="portal-select-page">
+    <header class="portal-select-heading">
+      <img src="./assets/images/logo-with-name.png" alt="RestroOne">
+      <span class="portal-select-emblem" aria-hidden="true">♙</span>
+      <h1>Choose Your <span>Portal</span></h1>
+      <p>Select your login portal to continue</p>
+    </header>
+
+    <section class="portal-options" aria-label="Login portal choices">
+      <a class="portal-option multi" href="./owner-login.html?portal=multi">
+        <span class="portal-option-icon" aria-hidden="true">⬟</span>
+        <span class="portal-option-copy"><strong>Multi Restaurant</strong><b>Multi Restaurant Owner Login</b><span>Manage all restaurants and system settings</span></span>
+        <span class="portal-option-arrow" aria-hidden="true">→</span>
+        <span class="portal-option-features"><span>♜ &nbsp;Manage</span><span>▥ &nbsp;Reports</span><span>⚙ &nbsp;Settings</span></span>
+      </a>
+      <a class="portal-option single" href="./owner-login.html?portal=single">
+        <span class="portal-option-icon" aria-hidden="true">♟</span>
+        <span class="portal-option-copy"><strong>Single Restaurant</strong><b>Owner/Manager Login</b><span>Manage restaurant and staff</span></span>
+        <span class="portal-option-arrow" aria-hidden="true">→</span>
+        <span class="portal-option-features"><span>♧ &nbsp;Staff Management</span><span>▤ &nbsp;Sales &amp; Report</span><span>◉ &nbsp;Inventory</span></span>
+      </a>
+      <a class="portal-option staff" href="./staff-login.html?portal=staff">
+        <span class="portal-option-icon" aria-hidden="true">♙</span>
+        <span class="portal-option-copy"><strong>Staff Portal</strong><b>Working Staff Login</b><span>Take orders, manage tables and kitchens</span></span>
+        <span class="portal-option-arrow" aria-hidden="true">→</span>
+        <span class="portal-option-features"><span>♧ &nbsp;View Tables</span><span>▤ &nbsp;Take Order</span><span>➤ &nbsp;Send KOT</span></span>
+      </a>
+    </section>
+    <footer class="portal-select-footer">
+      <strong>All systems are secured and monitored.</strong>
+      <span>Unauthorized access is strictly prohibited.</span>
+      <span>
+        <a href="./index.html">Home</a> ·
+        <a href="./privacy-policy.html">Privacy Policy</a> ·
+        <a href="./terms-and-conditions.html">Terms &amp; Conditions</a> ·
+        <a href="./delete-account.html">Delete Account</a> ·
+        <a href="./support.html">Support</a>
+      </span>
+    </footer>
+  </main>
+  <script type="module" src="./js/controllers/AuthPortalController.js"></script>
+</body>
+</html>

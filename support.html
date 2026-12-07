@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#6750a4">
+  <meta name="description" content="RestroOne Support — Contact details, onboarding help, role login guidance, and legal resources.">
+  <title>Support — RestroOne</title>
+  <link rel="icon" href="./assets/images/logo.png">
+  <link rel="stylesheet" href="./css/base/variables.css">
+  <link rel="stylesheet" href="./css/base/global.css">
+  <link rel="stylesheet" href="./css/components/buttons.css">
+  <link rel="stylesheet" href="./css/components/cards.css">
+  <link rel="stylesheet" href="./css/components/toasts.css">
+  <link rel="stylesheet" href="./legal/legal.css">
+</head>
+<body class="legal-page" data-page="support">
+  <header class="legal-header">
+    <div class="legal-header-inner">
+      <a class="legal-brand" href="./index.html">
+        <img src="./assets/images/logo.png" alt="RestroOne Logo">
+        <span>RestroOne</span>
+      </a>
+      <nav class="legal-nav" aria-label="Legal and support navigation">
+        <a href="./privacy-policy.html">Privacy Policy</a>
+        <a href="./terms-and-conditions.html">Terms &amp; Conditions</a>
+        <a href="./delete-account.html">Delete Account</a>
+        <a class="active" href="./support.html">Support</a>
+        <a href="./portals.html">Portal Login</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="legal-main">
+    <article class="legal-card">
+      <div class="legal-meta">
+        <span class="legal-pill">Help &amp; Support</span>
+        <span class="legal-updated">Last Updated: December 7, 2026</span>
+      </div>
+      <h1>RestroOne Support Center</h1>
+      <p class="legal-lead">
+        Get help with owner registration, staff portal access, POS order taking, Kitchen Display System (KDS) syncing, billing, and account/data requests.
+      </p>
+
+      <section class="legal-section">
+        <h2>1. Contact Support</h2>
+        <div class="legal-grid">
+          <div class="legal-box">
+            <h3>Email Support</h3>
+            <p>Reach our support team for account, billing, or technical issues.</p>
+            <p><a href="mailto:support@restroone.co.in"><strong>support@restroone.co.in</strong></a></p>
+          </div>
+          <div class="legal-box">
+            <h3>Phone Support</h3>
+            <p>Speak with RestroOne support during business hours.</p>
+            <p><strong>+91 9876543210</strong></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="legal-section">
+        <h2>2. Quick Portal &amp; Workspace Guides</h2>
+        <div class="legal-grid">
+          <div class="legal-box">
+            <h3>Owner &amp; Manager Login</h3>
+            <p>Use the <strong>Multi Restaurant</strong> or <strong>Single Restaurant</strong> portal on <a href="./portals.html">portals.html</a> with your 10-digit registered mobile number and password.</p>
+          </div>
+          <div class="legal-box">
+            <h3>Staff Portal Login</h3>
+            <p>Waiters, Chefs, and Cashiers sign in on <a href="./staff-login.html">staff-login.html</a> using their Staff ID (or mobile) and password, and are routed directly to POS, KDS, or Billing.</p>
+          </div>
+          <div class="legal-box">
+            <h3>New Restaurant Onboarding</h3>
+            <p>New owners verify their mobile number via SMS OTP on <a href="./signup.html">signup.html</a> and complete the 5-step restaurant setup wizard before launching the Manager Dashboard.</p>
+          </div>
+          <div class="legal-box">
+            <h3>Account &amp; Data Deletion</h3>
+            <p>Need to close your account or remove personal data? Submit an OTP-verified request anytime at <a href="./delete-account.html">Delete Account</a>.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="legal-section">
+        <h2>3. Troubleshooting Checklist</h2>
+        <ul>
+          <li><strong>Mobile number not registered:</strong> New restaurant owners should register first on <a href="./signup.html">signup.html</a>. Staff members must be added by their restaurant owner/manager under Staff Management.</li>
+          <li><strong>Unauthorized workspace redirect:</strong> Each staff role can only access its assigned workspace (Waiter → POS, Chef → KDS, Cashier → Billing).</li>
+          <li><strong>Orders or menu not updating:</strong> Check your internet connection and refresh the page; all workspaces sync in real time with Cloud Firestore.</li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="legal-footer">
+    <div class="legal-footer-links">
+      <a href="./privacy-policy.html">Privacy Policy</a>
+      <a href="./terms-and-conditions.html">Terms &amp; Conditions</a>
+      <a href="./delete-account.html">Delete Account</a>
+      <a href="./support.html">Support</a>
+    </div>
+    <div>RestroOne · Restaurant Management System &amp; POS SaaS</div>
+  </footer>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="./legal/LegalController.js"></script>
+</body>
+</html>

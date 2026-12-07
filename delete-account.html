@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#6750a4">
+  <meta name="description" content="Request deletion of your RestroOne account and personal data without installing the Android app.">
+  <title>Account &amp; Data Deletion — RestroOne</title>
+  <link rel="icon" href="./assets/images/logo.png">
+  <link rel="stylesheet" href="./css/base/variables.css">
+  <link rel="stylesheet" href="./css/base/global.css">
+  <link rel="stylesheet" href="./css/components/buttons.css">
+  <link rel="stylesheet" href="./css/components/cards.css">
+  <link rel="stylesheet" href="./css/components/toasts.css">
+  <link rel="stylesheet" href="./legal/legal.css">
+</head>
+<body class="legal-page" data-page="delete-account">
+  <header class="legal-header">
+    <div class="legal-header-inner">
+      <a class="legal-brand" href="./index.html">
+        <img src="./assets/images/logo.png" alt="RestroOne Logo">
+        <span>RestroOne</span>
+      </a>
+      <nav class="legal-nav" aria-label="Legal and support navigation">
+        <a href="./privacy-policy.html">Privacy Policy</a>
+        <a href="./terms-and-conditions.html">Terms &amp; Conditions</a>
+        <a class="active" href="./delete-account.html">Delete Account</a>
+        <a href="./support.html">Support</a>
+        <a href="./portals.html">Portal Login</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="legal-main">
+    <article class="legal-card">
+      <div class="legal-meta">
+        <span class="legal-pill">Account &amp; Data Deletion</span>
+        <span class="legal-updated">Last Updated: December 7, 2026</span>
+      </div>
+      <h1>Request Account &amp; Data Deletion</h1>
+      <p class="legal-lead">
+        RestroOne users can request account deletion and removal of associated personal information directly from this page without installing or signing into the Android app, subject to identity verification and applicable legal retention requirements.
+      </p>
+
+      <section class="legal-section">
+        <h2>1. Types of Deletion Requests</h2>
+        <div class="legal-grid">
+          <div class="legal-box">
+            <h3>Staff Member Account</h3>
+            <p>Revokes login access and removes personal profile details for that staff member while preserving historical restaurant orders and billing logs.</p>
+          </div>
+          <div class="legal-box">
+            <h3>Owner / Manager Account</h3>
+            <p>Verifies ownership, handles active subscriptions or shared-restaurant transfers, disables account access, and deletes/anonymizes personal data where appropriate.</p>
+          </div>
+          <div class="legal-box">
+            <h3>Closing a Restaurant</h3>
+            <p>Separate from deleting a single user profile. Closing a shared restaurant requires owner authorization and does not automatically erase other owners' access.</p>
+          </div>
+          <div class="legal-box">
+            <h3>Restaurant Customer Records</h3>
+            <p>Customer phone/name records entered by a restaurant are processed on the restaurant's instructions and anonymized or deleted per lawful retention rules.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="legal-section">
+        <h2>2. Submit Deletion Request</h2>
+        <p>
+          To protect your account from unauthorized deletion, we verify your identity via SMS OTP to your registered mobile number before recording your request.
+        </p>
+
+        <form id="delete-account-form" class="legal-form">
+          <label>
+            Registered Mobile Number (+91) *
+            <input name="mobile" type="tel" inputmode="numeric" required minlength="10" maxlength="10" pattern="[0-9]{10}" placeholder="10-digit registered mobile number">
+          </label>
+
+          <label>
+            Staff ID (Optional — for Staff Members)
+            <input name="staffId" type="text" maxlength="60" placeholder="e.g. STF-1001">
+          </label>
+
+          <label>
+            Account Type *
+            <select name="accountType" required>
+              <option value="">Select account type</option>
+              <option value="Restaurant Owner">Restaurant Owner</option>
+              <option value="Manager">Manager</option>
+              <option value="Staff Member">Staff Member</option>
+            </select>
+          </label>
+
+          <label>
+            Restaurant Name or Restaurant Identifier (Optional)
+            <input name="restaurantIdentifier" type="text" maxlength="120" placeholder="Restaurant name or ID">
+          </label>
+
+          <label>
+            Reason for Deletion (Optional)
+            <textarea name="reason" maxlength="500" placeholder="Optional feedback or reason for closing your account"></textarea>
+          </label>
+
+          <label>
+            Contact Email (Optional)
+            <input name="contactEmail" type="email" maxlength="120" placeholder="you@example.com">
+          </label>
+
+          <div class="legal-callout">
+            <strong>Privacy Notice:</strong> Information submitted in this form is used solely to verify your identity, locate the matching RestroOne account, process your deletion request, and maintain an audit record of the request.
+          </div>
+
+          <div id="delete-recaptcha"></div>
+          <p class="error-message" data-form-error role="alert"></p>
+
+          <button type="submit" class="button full">Submit Deletion Request</button>
+        </form>
+
+        <form id="delete-otp-form" class="legal-form hidden">
+          <div class="legal-callout">
+            Enter the 6-digit verification OTP sent to <strong id="delete-otp-phone">your mobile</strong> to confirm ownership of this account.
+          </div>
+          <label>
+            6-Digit Verification OTP *
+            <input name="otp" type="text" inputmode="numeric" pattern="[0-9]{6}" required maxlength="6" autocomplete="one-time-code" placeholder="123456">
+          </label>
+          <p class="error-message" data-form-error role="alert"></p>
+          <button type="submit" class="button full">Verify OTP &amp; Confirm Deletion Request</button>
+        </form>
+
+        <div id="delete-confirmation-box" class="legal-callout success hidden">
+          <strong>Your account deletion request has been submitted successfully.</strong>
+          <ul style="margin:10px 0 0;padding-left:18px">
+            <li><strong>Request Reference ID:</strong> <span id="delete-ref-id">—</span></li>
+            <li><strong>Submission Date:</strong> <span id="delete-submitted-date">—</span></li>
+            <li><strong>Expected Next Step:</strong> Our support team will review ownership/role eligibility and process account deactivation and data removal/anonymization.</li>
+            <li><strong>Support Contact:</strong> <a href="mailto:support@restroone.co.in">support@restroone.co.in</a> · +91 9876543210</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="legal-section">
+        <h2>3. Data Retention Exceptions</h2>
+        <p>
+          Submitting a deletion request does not immediately erase records that must be retained under applicable law. Certain invoices, GST/tax records, payment references, fraud-prevention logs, and dispute-resolution records may be retained as required by Indian tax, accounting, and legal obligations.
+        </p>
+      </section>
+
+      <section class="legal-section">
+        <h2>4. Need Assistance?</h2>
+        <p>
+          If you no longer have access to your registered mobile number or need help with an active subscription, contact RestroOne Support:
+        </p>
+        <ul>
+          <li><strong>Email:</strong> <a href="mailto:support@restroone.co.in">support@restroone.co.in</a></li>
+          <li><strong>Phone:</strong> +91 9876543210</li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="legal-footer">
+    <div class="legal-footer-links">
+      <a href="./privacy-policy.html">Privacy Policy</a>
+      <a href="./terms-and-conditions.html">Terms &amp; Conditions</a>
+      <a href="./delete-account.html">Delete Account</a>
+      <a href="./support.html">Support</a>
+    </div>
+    <div>RestroOne · Restaurant Management System &amp; POS SaaS</div>
+  </footer>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="./legal/LegalController.js"></script>
+</body>
+</html>

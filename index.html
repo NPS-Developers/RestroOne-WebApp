@@ -3,50 +3,146 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#0b0d13">
-  <meta name="description" content="Choose your RestroOne login portal.">
-  <title>Select Login Portal — RestroOne</title>
+  <meta name="theme-color" content="#6750a4">
+  <meta name="description" content="RestroOne – All-in-One Restaurant Management & POS SaaS. Sync POS billing, Kitchen Display System (KDS), inventory, and staff across Web & Android.">
+  <title>RestroOne – All-in-One Restaurant Management &amp; POS SaaS</title>
   <link rel="icon" href="./assets/images/logo.png">
   <link rel="stylesheet" href="./css/base/variables.css">
   <link rel="stylesheet" href="./css/base/global.css">
   <link rel="stylesheet" href="./css/components/buttons.css">
   <link rel="stylesheet" href="./css/components/cards.css">
-  <link rel="stylesheet" href="./css/components/modals.css">
-  <link rel="stylesheet" href="./css/components/tables.css">
-  <link rel="stylesheet" href="./css/components/toasts.css">
   <link rel="stylesheet" href="./css/pages/auth.css">
 </head>
-<body data-page="portal-select">
-  <main class="portal-select-page">
-    <header class="portal-select-heading">
-      <img src="./assets/images/logo-with-name.png" alt="RestroOne">
-      <span class="portal-select-emblem" aria-hidden="true">♙</span>
-      <h1>Choose Your <span>Portal</span></h1>
-      <p>Select your login portal to continue</p>
-    </header>
+<body id="top" class="landing-page" data-page="landing">
+  <header class="landing-header">
+    <div class="landing-header-inner">
+      <a class="landing-brand" href="#top">
+        <img src="./assets/images/logo.png" alt="RestroOne Logo">
+        <span>RestroOne</span>
+      </a>
+      <nav class="landing-nav" aria-label="Primary navigation">
+        <a class="active" href="#top" data-nav-tab="home">Home</a>
+        <a href="#features" data-nav-tab="features">Features</a>
+        <a href="#download" data-nav-tab="download">Android App</a>
+        <a href="#support" data-nav-tab="support">Support</a>
+        <a class="button small" href="./portals.html">Login</a>
+      </nav>
+    </div>
+  </header>
 
-    <section class="portal-options" aria-label="Login portal choices">
-      <a class="portal-option multi" href="./owner-login.html?portal=multi">
-        <span class="portal-option-icon" aria-hidden="true">⬟</span>
-        <span class="portal-option-copy"><strong>Multi Restaurant</strong><b>Multi Restaurant Owner Login</b><span>Manage all restaurants and system settings</span></span>
-        <span class="portal-option-arrow" aria-hidden="true">→</span>
-        <span class="portal-option-features"><span>♜ &nbsp;Manage</span><span>▥ &nbsp;Reports</span><span>⚙ &nbsp;Settings</span></span>
-      </a>
-      <a class="portal-option single" href="./owner-login.html?portal=single">
-        <span class="portal-option-icon" aria-hidden="true">♟</span>
-        <span class="portal-option-copy"><strong>Single Restaurant</strong><b>Owner/Manager Login</b><span>Manage restaurant and staff</span></span>
-        <span class="portal-option-arrow" aria-hidden="true">→</span>
-        <span class="portal-option-features"><span>♧ &nbsp;Staff Management</span><span>▤ &nbsp;Sales &amp; Report</span><span>◉ &nbsp;Inventory</span></span>
-      </a>
-      <a class="portal-option staff" href="./staff-login.html?portal=staff">
-        <span class="portal-option-icon" aria-hidden="true">♙</span>
-        <span class="portal-option-copy"><strong>Staff Portal</strong><b>Working Staff Login</b><span>Take orders, manage tables and kitchens</span></span>
-        <span class="portal-option-arrow" aria-hidden="true">→</span>
-        <span class="portal-option-features"><span>♧ &nbsp;View Tables</span><span>▤ &nbsp;Take Order</span><span>➤ &nbsp;Send KOT</span></span>
-      </a>
+  <main class="landing-main">
+    <section class="landing-hero">
+      <div class="landing-hero-copy">
+        <span class="badge-pill portal-badge">RESTAURANT MANAGEMENT &amp; POS SAAS</span>
+        <h1>RestroOne – All-in-One Restaurant Management &amp; POS SaaS</h1>
+        <p>
+          Run dine-in, takeaway, and delivery operations from one connected platform. Live orders, Kitchen Display System (KDS), billing, inventory, and staff permissions stay synchronized 1:1 between the RestroOne Web Workspace and Android app.
+        </p>
+        <div class="landing-cta-row">
+          <a class="button" href="./portals.html">Login to Workspace →</a>
+          <a class="button secondary" href="./signup.html">Create Owner Account</a>
+        </div>
+        <div id="download" class="landing-store-row">
+          <a class="play-badge" href="./support.html#android-app" aria-label="Download RestroOne on Google Play Store">
+            <span class="play-badge-icon" aria-hidden="true">▶</span>
+            <span>
+              <small>GET IT ON</small>
+              <strong>Google Play Store</strong>
+            </span>
+          </a>
+          <span class="landing-store-note">Synced 1:1 with Web POS, KDS &amp; Billing</span>
+        </div>
+      </div>
+
+      <div class="landing-hero-card">
+        <img src="./assets/images/logo-with-name.png" alt="RestroOne Platform">
+        <div class="landing-role-pills">
+          <span>👔 Owner &amp; Manager Dashboard</span>
+          <span>🍽️ Waiter POS Order Taking</span>
+          <span>🧑‍🍳 Chef Kitchen Display (KDS)</span>
+          <span>💳 Cashier Billing &amp; 80mm Receipts</span>
+        </div>
+      </div>
     </section>
-    <footer class="portal-select-footer"><strong>All systems are secured and monitored.</strong><span>Unauthorized access is strictly prohibited.</span></footer>
+
+    <section id="features" class="landing-features">
+      <div class="landing-section-head">
+        <h2>Everything Your Restaurant Needs</h2>
+        <p>Built for single outlets, multi-restaurant owners, and fast-moving floor &amp; kitchen teams.</p>
+      </div>
+
+      <div class="landing-feature-grid">
+        <article class="landing-feature-card">
+          <h3>POS Billing &amp; Table Orders</h3>
+          <p>Take Dine-In, Take Away, and Delivery orders, customize variants &amp; add-ons, and generate GST-ready 80mm thermal receipts.</p>
+        </article>
+        <article class="landing-feature-card">
+          <h3>Kitchen Display System (KDS)</h3>
+          <p>Send live KOT tickets straight to the kitchen with item-level Pending, Preparing, Ready, and Served tracking.</p>
+        </article>
+        <article class="landing-feature-card">
+          <h3>Inventory Management</h3>
+          <p>Monitor stock levels in real time with low-stock threshold highlights and quick quantity adjustments.</p>
+        </article>
+        <article class="landing-feature-card">
+          <h3>Multi-Outlet Control</h3>
+          <p>Switch seamlessly between restaurant outlets from a single Multi-Restaurant Owner portal with isolated outlet data.</p>
+        </article>
+        <article class="landing-feature-card">
+          <h3>Staff Roster &amp; Role Guards</h3>
+          <p>Create Waiter, Chef, Cashier, and Manager accounts with dedicated workspaces and strict role-based route protection.</p>
+        </article>
+        <article class="landing-feature-card">
+          <h3>Customers &amp; Analytics</h3>
+          <p>Track customer visit history, daily revenue metrics, payment breakdowns, and exportable operational reports.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="support" class="landing-support">
+      <div class="landing-section-head">
+        <h2>RestroOne Support</h2>
+        <p>Need help with onboarding, staff logins, POS billing, or account requests? Reach our team anytime.</p>
+      </div>
+      <div class="landing-support-grid">
+        <article class="landing-feature-card">
+          <h3>Email Support</h3>
+          <p>For account, billing, or technical assistance:</p>
+          <p style="margin-top:8px"><a href="mailto:support@restroone.co.in"><strong>support@restroone.co.in</strong></a></p>
+        </article>
+        <article class="landing-feature-card">
+          <h3>Phone Support</h3>
+          <p>Speak with RestroOne support during business hours:</p>
+          <p style="margin-top:8px"><strong>+91 9876543210</strong></p>
+        </article>
+        <article class="landing-feature-card">
+          <h3>Account &amp; Data Deletion</h3>
+          <p>Submit an OTP-verified deletion request without installing the app:</p>
+          <p style="margin-top:8px"><a href="./delete-account.html"><strong>Request Account Deletion →</strong></a></p>
+        </article>
+      </div>
+    </section>
   </main>
-  <script type="module" src="./js/controllers/AuthPortalController.js"></script>
+
+  <footer class="landing-footer">
+    <div class="landing-footer-inner">
+      <div class="landing-footer-links">
+        <a href="./privacy-policy.html">Privacy Policy</a>
+        <a href="./terms-and-conditions.html">Terms &amp; Conditions</a>
+        <a href="./delete-account.html">Delete Account</a>
+        <a href="./support.html">Support</a>
+        <a href="./portals.html">Login Portals</a>
+      </div>
+      <p>RestroOne · Restaurant Management System &amp; POS SaaS · <a href="mailto:support@restroone.co.in">support@restroone.co.in</a></p>
+    </div>
+  </footer>
+  <script>
+    document.querySelectorAll('.landing-nav [data-nav-tab]').forEach((link) => {
+      link.addEventListener('click', () => {
+        document.querySelectorAll('.landing-nav [data-nav-tab]').forEach((el) => el.classList.remove('active'));
+        link.classList.add('active');
+      });
+    });
+  </script>
 </body>
 </html>

@@ -46,8 +46,8 @@ function initRegistrationPage() {
   AuthRepository.observeAuthState()
     .then(async (user) => {
       if (!user) {
-        Logger.warn("Onboarding", "No active user session; redirecting to index.html");
-        window.location.replace("index.html");
+        Logger.warn("Onboarding", "No active user session; redirecting to portals.html");
+        window.location.replace("portals.html");
         return;
       }
       restoredSession = await AuthRepository.resolveSession(user).catch((err) => {
@@ -56,7 +56,7 @@ function initRegistrationPage() {
       });
       if (!restoredSession) {
         await AuthRepository.signOut();
-        window.location.replace("index.html");
+        window.location.replace("portals.html");
         return;
       }
       Logger.success("Onboarding", "Owner session restored", {
@@ -86,7 +86,7 @@ function initRegistrationPage() {
       Logger.info("Onboarding", "Owner signed out during onboarding");
       await AuthRepository.signOut();
       localStorage.removeItem("restroone_staff_permissions");
-      window.location.href = "index.html";
+      window.location.href = "portals.html";
     }
   });
 
@@ -120,7 +120,7 @@ function initRegistrationPage() {
         if (!uid) {
           Logger.error("Onboarding", "User unauthenticated during setup submission");
           notify("Authentication session expired. Please sign in again.");
-          window.location.href = "index.html";
+          window.location.href = "portals.html";
           return;
         }
 

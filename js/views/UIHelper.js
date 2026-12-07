@@ -187,7 +187,7 @@ export function confirmAction(title, text, action, id) {
 }
 
 export function loginRedirectUrl() {
-  return "index.html";
+  return "portals.html";
 }
 
 /**

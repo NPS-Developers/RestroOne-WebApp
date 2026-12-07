@@ -437,7 +437,7 @@ export const WorkspaceCoordinator = {
     try {
       const user = await AuthRepository.observeAuthState();
       if (!user) {
-        window.location.replace("index.html");
+        window.location.replace("portals.html");
         return;
       }
       session = await AuthRepository.resolveSession(user);
@@ -482,7 +482,7 @@ export const WorkspaceCoordinator = {
       Logger.error("Workspace", "Failed to bootstrap workspace", err);
       notify(ErrorHandler.format(err));
       await AuthRepository.signOut().catch(() => { });
-      window.location.replace("index.html");
+      window.location.replace("portals.html");
     }
   },
 };
