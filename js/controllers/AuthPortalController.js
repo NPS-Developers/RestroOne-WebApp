@@ -1,30 +1,47 @@
-const params = new URLSearchParams(window.location.search);
-const allowedPortals = new Set(["multi", "single", "staff"]);
-const portal = allowedPortals.has(params.get("portal"))
-  ? params.get("portal")
-  : document.body.dataset.portal || "single";
+import { Logger } from "../utils/Logger.js";
 
-document.body.dataset.portal = portal;
+const page = document.body?.dataset.page || "";
 
-const isMulti = portal === "multi";
-const portalName = isMulti ? "Multi-Restaurant Portal" : portal === "staff" ? "Staff Portal" : "Single Restaurant Portal";
-const badge = document.querySelector(".portal-badge");
-if (badge) badge.textContent = portalName;
+if (page === "portal-select") {
+  Logger.info("Portal", "Choose Your Portal screen initialized");
+  document.addEventListener("click", (event) => {
+    const option = event.target.closest(".portal-option");
+    if (!option) return;
+    const href = option.getAttribute("href") || "";
+    const portalType = href.includes("multi") ? "multi" : href.includes("staff") ? "staff" : "single";
+    Logger.info("Portal", "Selected login portal", { portal: portalType });
+  });
+} else {
+  const params = new URLSearchParams(window.location.search);
+  const allowedPortals = new Set(["multi", "single", "staff"]);
+  const portal = allowedPortals.has(params.get("portal"))
+    ? params.get("portal")
+    : document.body.dataset.portal || "single";
 
-if (portal === "staff") {
-  document.title = "Staff Login - RestroOne";
-} else if (document.body.dataset.page === "owner-login") {
-  document.title = `${isMulti ? "Multi-Restaurant" : "Single Restaurant"} Login - RestroOne`;
+  document.body.dataset.portal = portal;
+
+  const isMulti = portal === "multi";
+  const portalName = isMulti ? "Multi-Restaurant Portal" : portal === "staff" ? "Staff Portal" : "Single Restaurant Portal";
+  const badge = document.querySelector(".portal-badge");
+  if (badge) badge.textContent = portalName;
+
+  if (portal === "staff") {
+    document.title = "Staff Login - RestroOne";
+  } else if (page === "owner-login") {
+    document.title = `${isMulti ? "Multi-Restaurant" : "Single Restaurant"} Login - RestroOne`;
+  }
+
+  Logger.info("Portal", "Portal screen ready", { page, portal, portalName });
+
+  const signupLink = document.querySelector('.auth-switch a[href="./signup.html"]');
+  if (signupLink && portal !== "staff") signupLink.href = `./signup.html?portal=${portal}`;
+  document.querySelectorAll('a[href="./signup.html"]').forEach((link) => {
+    if (portal !== "staff") link.href = `./signup.html?portal=${portal}`;
+  });
+  document.querySelectorAll('a[href="./owner-login.html"]').forEach((link) => {
+    link.href = `./owner-login.html?portal=${portal === "multi" ? "multi" : "single"}`;
+  });
+
+  const switchText = document.querySelector(".auth-switch");
+  if (switchText && portal === "multi") switchText.firstChild.textContent = "Don't have an account? ";
 }
-
-const signupLink = document.querySelector('.auth-switch a[href="./signup.html"]');
-if (signupLink && portal !== "staff") signupLink.href = `./signup.html?portal=${portal}`;
-document.querySelectorAll('a[href="./signup.html"]').forEach((link) => {
-  if (portal !== "staff") link.href = `./signup.html?portal=${portal}`;
-});
-document.querySelectorAll('a[href="./owner-login.html"]').forEach((link) => {
-  link.href = `./owner-login.html?portal=${portal === "multi" ? "multi" : "single"}`;
-});
-
-const switchText = document.querySelector(".auth-switch");
-if (switchText && portal === "multi") switchText.firstChild.textContent = "Don't have an account? ";

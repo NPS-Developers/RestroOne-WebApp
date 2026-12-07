@@ -187,7 +187,26 @@ export function confirmAction(title, text, action, id) {
 }
 
 export function loginRedirectUrl() {
-  return localStorage.getItem("restroone-last-portal") === "staff" ? "staff-login.html" : "owner-login.html";
+  return "index.html";
+}
+
+/**
+ * Disables or re-enables all inputs, selects, textareas, and buttons inside a form during async submission.
+ * @param {HTMLFormElement|null} form
+ * @param {boolean} busy
+ */
+export function setFormBusy(form, busy) {
+  if (!form) return;
+  form.setAttribute("aria-busy", busy ? "true" : "false");
+  for (const el of form.querySelectorAll("input, select, textarea, button")) {
+    if (busy) {
+      el.dataset.wasDisabled = el.disabled ? "1" : "";
+      el.disabled = true;
+    } else {
+      el.disabled = el.dataset.wasDisabled === "1";
+      delete el.dataset.wasDisabled;
+    }
+  }
 }
 
 /**

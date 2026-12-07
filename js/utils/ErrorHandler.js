@@ -25,9 +25,12 @@ export class ErrorHandler {
   static format(error) {
     if (!error) return "Something went wrong. Please try again.";
     const code = String(error.code || "").trim();
+    const msg = String(error.message || "").replace(/^Firebase:\s*/i, "").trim();
+    if (code === "functions/not-found" && msg && !/^not[-_ ]?found$/i.test(msg)) {
+      return msg;
+    }
     if (code && CODE_MESSAGES[code]) return CODE_MESSAGES[code];
-    const msg = String(error.message || error).replace(/^Firebase:\s*/i, "").trim();
-    return msg || "Something went wrong. Please try again.";
+    return msg || String(error).trim() || "Something went wrong. Please try again.";
   }
 
   static showToast(message) {

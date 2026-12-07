@@ -5,6 +5,7 @@ import { AuthRepository } from "../repo/AuthRepository.js";
 import { getLandingPageForRole } from "../services/AuthService.js";
 import { ErrorHandler } from "../utils/ErrorHandler.js";
 import { Logger } from "../utils/Logger.js";
+import { setFormBusy } from "../views/UIHelper.js";
 import { bindSharedAuthEvents, redirectIfAuthenticated } from "./LoginController.js";
 
 function initStaffLoginPage() {
@@ -22,10 +23,9 @@ function initStaffLoginPage() {
     if (form.dataset?.form !== "staff-login") return;
     event.preventDefault();
     ErrorHandler.clearFormError(form);
-    const submit = form.querySelector('[type="submit"]');
-    if (submit) submit.disabled = true;
     const fd = new FormData(form);
     const val = (k) => String(fd.get(k) || "").trim();
+    setFormBusy(form, true);
 
     try {
       const staffId = val("identifier");
@@ -42,7 +42,11 @@ function initStaffLoginPage() {
       const resolvedStaffName = staffProfile?.staffName || session.name || "";
       const resolvedRestaurantId = session.restaurantId || restaurantId || "";
 
-      Logger.success("Auth", "Staff signed in", { uid: session.uid, role: staffRole, restaurantId: resolvedRestaurantId });
+      Logger.success("StaffAuth", "Staff signed in", {
+        staffName: resolvedStaffName || "Staff",
+        staffId: resolvedStaffId,
+        role: staffRole,
+      });
       localStorage.setItem("role", staffRole);
       localStorage.setItem("staffId", resolvedStaffId);
       localStorage.setItem("staffName", resolvedStaffName);
@@ -60,7 +64,7 @@ function initStaffLoginPage() {
       Logger.error("StaffAuth", "Staff sign-in failed", err);
       ErrorHandler.setFormError(form, err);
     } finally {
-      if (submit) submit.disabled = false;
+      setFormBusy(form, false);
     }
   });
 }

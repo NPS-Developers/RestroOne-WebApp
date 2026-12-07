@@ -26,12 +26,6 @@
       </div>
 
       <section>
-        <nav class="portal-nav" aria-label="Authentication portals">
-          <a class="portal-tab" href="./index.html">Choose Portal</a>
-          <a class="portal-tab active" href="./staff-login.html">Staff Login</a>
-          <a class="portal-tab" href="./signup.html">Create Owner Account</a>
-        </nav>
-
         <div class="login-card">
           <img src="./assets/images/logo-with-name.png" alt="RestroOne" class="mobile-brand-logo">
           <span class="badge-pill portal-badge">Staff Portal</span>
@@ -39,16 +33,6 @@
           <p class="muted">Sign in to access your staff workspace</p>
 
           <form id="staff-login-form" data-form="staff-login" class="form-grid">
-            <label>
-              Restaurant ID (Optional)
-              <input
-                name="restaurantId"
-                type="text"
-                maxlength="120"
-                placeholder="Auto-detected if left blank"
-              >
-            </label>
-
             <label>
               Staff ID or Mobile Number
               <input
@@ -79,7 +63,6 @@
             <p class="error-message" data-form-error role="alert"></p>
 
             <button class="button full login-submit" type="submit">Login</button>
-            <button class="button secondary full" type="button" data-action="phone-otp">Sign In with Mobile OTP</button>
 
             <div class="notice">
               Authenticated via Firebase Cloud Functions against your restaurant's protected staff roster.

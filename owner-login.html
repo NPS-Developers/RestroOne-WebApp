@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -26,12 +26,6 @@
       </div>
 
       <section>
-        <nav class="portal-nav" aria-label="Authentication portals">
-          <a class="portal-tab" href="./index.html">Choose Portal</a>
-          <a class="portal-tab" href="./staff-login.html">Staff Login</a>
-          <a class="portal-tab" href="./signup.html">Create Owner Account</a>
-        </nav>
-
         <div class="login-card">
           <img src="./assets/images/logo-with-name.png" alt="RestroOne" class="mobile-brand-logo">
           <span class="badge-pill portal-badge">Single Restaurant Portal</span>
@@ -43,11 +37,14 @@
               Phone Number
               <input
                 name="identifier"
-                type="text"
-                autocomplete="username"
+                type="tel"
+                inputmode="numeric"
+                autocomplete="tel-national"
                 required
-                maxlength="100"
-                placeholder="Enter phone number"
+                minlength="10"
+                maxlength="10"
+                pattern="[0-9]{10}"
+                placeholder="10-digit phone number"
               >
             </label>
 
@@ -69,7 +66,6 @@
             <p class="error-message" data-form-error role="alert"></p>
 
             <button class="button full login-submit" type="submit">Login</button>
-            <button class="button secondary full" type="button" data-action="phone-otp">Sign In with Mobile OTP</button>
 
             <div class="notice">
               Connected to live RestroOne backend (<code>masterdashboard-836dd</code>). Your role and restaurant access come from your verified membership.

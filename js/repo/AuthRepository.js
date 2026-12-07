@@ -289,7 +289,22 @@ export class AuthRepository {
     }
   }
 
-  static async registerOwnerAccount({ fullName, e164, digits10, email, password }) {
+  static async isMobileRegistered(e164, digits10) {
+    const f = firestoreSDK;
+    const candidates = [...new Set([e164, digits10].filter(Boolean))];
+    if (!candidates.length) return false;
+    try {
+      const [byMobile, byPhone] = await Promise.all([
+        f.getDocs(f.query(f.collection(db, "users"), f.where("mobile", "in", candidates))),
+        f.getDocs(f.query(f.collection(db, "users"), f.where("phone", "in", candidates))),
+      ]);
+      return !byMobile.empty || !byPhone.empty;
+    } catch {
+      return false;
+    }
+  }
+
+  static async registerOwnerAccount({ fullName, e164, digits10, email = "", password }) {
     const regRes = await callFunction("registerUser", {
       fullName,
       mobile: e164,

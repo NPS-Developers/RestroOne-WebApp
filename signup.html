@@ -26,12 +26,6 @@
       </div>
 
       <section>
-        <nav class="portal-nav" aria-label="Authentication portals">
-          <a class="portal-tab" href="./owner-login.html">Owner &amp; Manager</a>
-          <a class="portal-tab" href="./staff-login.html">Staff Login</a>
-          <a class="portal-tab active" href="./signup.html">Create Owner Account</a>
-        </nav>
-
         <div class="login-card">
           <img src="./assets/images/logo-with-name.png" alt="RestroOne" class="mobile-brand-logo">
           <span class="badge-pill portal-badge">Single Restaurant Portal</span>
@@ -46,12 +40,7 @@
 
             <label>
               Mobile Number (+91) *
-              <input name="phone" type="tel" required autocomplete="tel" placeholder="98765 43210">
-            </label>
-
-            <label>
-              Email Address *
-              <input name="email" type="email" required autocomplete="email" maxlength="120" placeholder="owner@restaurant.com">
+              <input name="phone" type="tel" inputmode="numeric" required minlength="10" maxlength="10" pattern="[0-9]{10}" autocomplete="tel-national" placeholder="9876543210">
             </label>
 
             <label>

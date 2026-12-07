@@ -473,7 +473,8 @@ export const WorkspaceCoordinator = {
       };
       await WorkspaceCoordinator.watchRestaurant(state.activeRestaurantId);
       Logger.success("Workspace", "Live Firestore sync active", {
-        restaurantId: state.activeRestaurantId,
+        restaurantName: restaurants[0]?.name || "Restaurant",
+        ownerName: session.name || "Team Member",
         role: session.role,
       });
       onReady(session);

@@ -13,6 +13,7 @@ import {
   openPhoneOTPModal,
   openResetPasswordModal,
   openVerifyOTPModal,
+  setFormBusy,
 } from "../views/UIHelper.js";
 
 const page = document.body?.dataset.page || "";
@@ -23,10 +24,11 @@ let signupConfirmation = null;
 let pendingSignupProfile = null;
 
 function formatIndianMobile(input) {
-  const digits = String(input || "").replace(/\D/g, "");
-  const clean = digits.length > 10 ? digits.slice(-10) : digits;
-  if (clean.length !== 10) throw new Error("Enter a valid 10-digit mobile number");
-  return `+91${clean}`;
+  const cleaned = String(input || "").trim().replace(/\s+/g, "");
+  if (!/^(?:\+?91)?\d{10}$/.test(cleaned)) {
+    throw new Error("Enter a valid 10-digit mobile number");
+  }
+  return `+91${cleaned.slice(-10)}`;
 }
 
 function clearVerifiers() {
@@ -49,6 +51,10 @@ export async function redirectIfAuthenticated() {
       return null;
     });
     if (restored) {
+      Logger.info("Auth", "Active session detected; redirecting", {
+        ownerName: restored.name || "Team Member",
+        role: restored.role,
+      });
       window.location.replace(landingPageFor(restored));
     }
   } catch {
@@ -87,10 +93,9 @@ export function bindSharedAuthEvents(portalType = "owner") {
     if (!["request-otp", "verify-otp", "reset-password"].includes(action)) return;
     event.preventDefault();
     ErrorHandler.clearFormError(form);
-    const submit = form.querySelector('[type="submit"]');
-    if (submit) submit.disabled = true;
     const fd = new FormData(form);
     const val = (k) => String(fd.get(k) || "").trim();
+    setFormBusy(form, true);
 
     try {
       if (action === "request-otp") {
@@ -126,7 +131,7 @@ export function bindSharedAuthEvents(portalType = "owner") {
       clearVerifiers();
       ErrorHandler.setFormError(form, err);
     } finally {
-      if (submit) submit.disabled = false;
+      setFormBusy(form, false);
     }
   });
 }
@@ -137,46 +142,64 @@ function initOwnerAuthPages() {
   bindSharedAuthEvents("owner");
   redirectIfAuthenticated();
 
+  document.addEventListener("input", (event) => {
+    const el = event.target;
+    if (
+      (el.name === "phone" && el.closest('[data-form="signup"]')) ||
+      (el.name === "identifier" && el.closest('[data-form="owner-login"]'))
+    ) {
+      const digitsOnly = el.value.replace(/\D/g, "").slice(0, 10);
+      if (el.value !== digitsOnly) el.value = digitsOnly;
+    }
+  });
+
   document.addEventListener("submit", async (event) => {
     const form = event.target;
     const action = form.dataset?.form;
     if (!["owner-login", "signup", "verify-signup-otp"].includes(action)) return;
     event.preventDefault();
     ErrorHandler.clearFormError(form);
-    const submit = form.querySelector('[type="submit"]');
-    if (submit) submit.disabled = true;
     const fd = new FormData(form);
     const val = (k) => String(fd.get(k) || "").trim();
+    setFormBusy(form, true);
 
     try {
       if (action === "owner-login") {
         const identifier = val("identifier");
         const password = val("password");
-        if (!identifier) throw new Error("Enter your mobile number or email");
+        if (!identifier) throw new Error("Enter your 10-digit phone number");
+        if (!/^\d{10}$/.test(identifier)) throw new Error("Enter a valid 10-digit phone number");
         if (!password) throw new Error("Enter your password");
         localStorage.setItem("restroone-last-portal", "owner");
-        Logger.info("Auth", "Owner sign-in attempt", { method: identifier.includes("@") ? "email" : "mobile" });
-        const userData = identifier.includes("@")
-          ? await AuthRepository.loginWithEmail(identifier, password)
-          : await AuthRepository.loginOwnerByMobile(PhoneFormatter.format(identifier), password);
-        Logger.success("Auth", "Owner signed in", { uid: userData.uid, role: userData.role, restaurantId: userData.restaurantId });
+        Logger.info("Auth", "Owner sign-in attempt", {
+          method: "mobile",
+          identifier,
+        });
+        const userData = await AuthRepository.loginOwnerByMobile(PhoneFormatter.format(identifier), password);
+        Logger.success("Auth", "Owner signed in", {
+          ownerName: userData.name || "Owner",
+          role: userData.role,
+        });
         form.querySelector('[name="password"]').value = "";
         window.location.href = landingPageFor(userData);
       } else if (action === "signup") {
         const fullName = val("fullName");
         const phone = val("phone");
-        const email = val("email");
         const password = val("password");
         if (fullName.length < 2) throw new Error("Enter your full name");
         const formattedMobile = formatIndianMobile(phone);
         const digits10 = formattedMobile.slice(-10);
-        if (!email.includes("@")) throw new Error("Enter a valid email address");
         if (password.length < 8) throw new Error("Password must be at least 8 characters");
         if (password !== val("confirm")) throw new Error("Passwords do not match");
         if (!fd.has("terms")) throw new Error("Please accept the terms of service");
 
-        Logger.info("SignUp", "Owner registration attempt — verifying Phone OTP first", { email, mobile: formattedMobile });
-        pendingSignupProfile = { fullName, mobile: formattedMobile, digits10, email, password };
+        Logger.info("SignUp", "Checking if mobile number is already registered", { mobile: formattedMobile });
+        if (await AuthRepository.isMobileRegistered(formattedMobile, digits10)) {
+          throw new Error("This mobile number is already registered.");
+        }
+
+        Logger.info("SignUp", "Owner registration attempt — verifying Phone OTP first", { fullName, mobile: formattedMobile });
+        pendingSignupProfile = { fullName, mobile: formattedMobile, digits10, email: "", password };
         clearVerifiers();
         Logger.info("SignUp", "Initializing reCAPTCHA and sending Phone OTP", { mobile: formattedMobile });
         signupVerifier = AuthRepository.createRecaptchaVerifier("signup-recaptcha");
@@ -205,24 +228,30 @@ function initOwnerAuthPages() {
           fullName: result.user.displayName || "",
           mobile: result.user.phoneNumber || "",
           digits10: String(result.user.phoneNumber || "").replace(/\D/g, "").slice(-10),
-          email: result.user.email || "",
+          email: "",
           password: "",
         };
 
         Logger.info("SignUp", "Calling registerUser Cloud Function", { mobile: profileToRegister.mobile });
-        const { regData } = await AuthRepository.registerOwnerAccount({
-          fullName: profileToRegister.fullName,
-          e164: profileToRegister.mobile,
-          digits10: profileToRegister.digits10,
-          email: profileToRegister.email,
-          password: profileToRegister.password,
-        });
+        let regData;
+        try {
+          ({ regData } = await AuthRepository.registerOwnerAccount({
+            fullName: profileToRegister.fullName,
+            e164: profileToRegister.mobile,
+            digits10: profileToRegister.digits10,
+            email: "",
+            password: profileToRegister.password,
+          }));
+        } catch (regErr) {
+          await AuthRepository.signOut().catch(() => {});
+          throw regErr;
+        }
         Logger.success("SignUp", "User registered via Cloud Function", regData);
 
         await AuthRepository.saveNewOwnerProfile(result.user.uid, {
           fullName: profileToRegister.fullName,
           mobile: profileToRegister.mobile,
-          email: profileToRegister.email,
+          email: "",
         });
         pendingSignupProfile = null;
         Logger.info("SignUp", "Opening 5-step onboarding wizard...");
@@ -234,7 +263,7 @@ function initOwnerAuthPages() {
       clearVerifiers();
       ErrorHandler.setFormError(form, err);
     } finally {
-      if (submit) submit.disabled = false;
+      setFormBusy(form, false);
     }
   });
 }
