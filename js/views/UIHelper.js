@@ -159,12 +159,16 @@ export const tableName = (o, w) =>
 
 export const notify = (msg) => ErrorHandler.showToast(msg);
 
-export function showModal(title, content, printing = false) {
+export function showModal(title, content, printing = false, closable = true) {
   const modal = modalEl();
   if (!modal) return;
   if (modal.open) modal.close();
   modal.classList.toggle("printing", printing);
-  modal.innerHTML = `<div class="modal-header"><h2 id="modal-title">${esc(title)}</h2><button type="button" class="icon-button" data-action="close" aria-label="Close dialog">×</button></div><div class="modal-body">${content}</div>`;
+  modal.dataset.locked = closable ? "" : "1";
+  const closeBtn = closable
+    ? '<button type="button" class="icon-button" data-action="close" aria-label="Close dialog">×</button>'
+    : "";
+  modal.innerHTML = `<div class="modal-header"><h2 id="modal-title">${esc(title)}</h2>${closeBtn}</div><div class="modal-body">${content}</div>`;
   modal.showModal();
   document.body.classList.add("modal-open");
 }
@@ -172,11 +176,15 @@ export function showModal(title, content, printing = false) {
 export function closeModal() {
   const modal = modalEl();
   if (!modal) return;
+  modal.dataset.locked = "";
   if (modal.open) modal.close();
   document.body.classList.remove("modal-open");
   modal.classList.remove("printing");
 }
 
+modalEl()?.addEventListener("cancel", (event) => {
+  if (modalEl()?.dataset.locked === "1") event.preventDefault();
+});
 modalEl()?.addEventListener("close", () => document.body.classList.remove("modal-open"));
 
 export function confirmAction(title, text, action, id) {

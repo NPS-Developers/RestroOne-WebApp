@@ -1,0 +1,78 @@
+/**
+ * Public Customer QR Ordering Repository
+ * Reuses existing Firebase config, MenuRepository, OrderRepository, and OrderModel.
+ */
+import { db, firestoreSDK, callFunction } from "../js/config/firebase.js";
+import { OrderModel } from "../js/models/OrderModel.js";
+import { MenuRepository } from "../js/repo/MenuRepository.js";
+import { settingsFromSource } from "../js/repo/OrderRepository.js";
+import { Logger } from "../js/utils/Logger.js";
+
+export class CustomerOrderRepository {
+  static async fetchRestaurantContext(restaurantId, floorId = "") {
+    const f = firestoreSDK;
+    const resSnap = await f.getDoc(f.doc(db, "restaurants", restaurantId));
+    if (!resSnap.exists()) {
+      throw new Error("Restaurant not found for this QR code.");
+    }
+    const raw = resSnap.data();
+    let floorName = "";
+    if (floorId && floorId !== "default" && floorId !== "default_floor") {
+      const floorSnap = await f.getDoc(f.doc(db, "restaurants", restaurantId, "res_floors", floorId)).catch(() => null);
+      if (floorSnap?.exists()) {
+        floorName = floorSnap.data().floorName || floorSnap.data().name || "";
+      }
+    }
+    return {
+      restaurantId,
+      restaurantName: raw.restaurantName || raw.name || "RestroOne Restaurant",
+      logoUrl: raw.logoUrl || "./assets/images/logo.png",
+      floorName,
+      settings: settingsFromSource(raw),
+    };
+  }
+
+  static watchAvailableMenu(restaurantId, { onCategories, onMenu }, onError) {
+    return MenuRepository.watchCategoriesAndItems(
+      restaurantId,
+      {
+        onCategories,
+        onMenu: (items) => {
+          onMenu((items || []).filter((item) => item.available !== false));
+        },
+      },
+      onError,
+    );
+  }
+
+  static async submitQrOrder(payload) {
+    Logger.info("CustomerOrder", "Submitting QR order via submitRestaurantOrder", {
+      restaurantId: payload.restaurantId,
+      floorId: payload.floorId,
+      tableId: payload.tableId,
+      items: payload.order?.items?.length || 0,
+    });
+    const res = await callFunction("submitRestaurantOrder", payload);
+    Logger.success("CustomerOrder", "QR order submitted successfully", res);
+    return res;
+  }
+
+  static watchOrderStatus(docPath, onUpdate, onError) {
+    if (!docPath) return () => {};
+    return firestoreSDK.onSnapshot(
+      firestoreSDK.doc(db, docPath),
+      (docSnap) => {
+        // When an order is settled and moved to completed_orders, the active_orders doc is deleted;
+        // treat removal as SERVED so the customer's live tracker completes gracefully.
+        if (!docSnap.exists()) {
+          onUpdate({ status: "SERVED", removed: true });
+          return;
+        }
+        onUpdate(OrderModel.fromFirestore(docSnap));
+      },
+      (err) => {
+        if (onError) onError(err);
+      },
+    );
+  }
+}
