@@ -13,6 +13,7 @@ import { TableRepository } from "../repo/TableRepository.js";
 import { StorageService } from "../services/StorageService.js";
 import { WorkspaceCoordinator } from "../services/WorkspaceService.js";
 import { ErrorHandler } from "../utils/ErrorHandler.js";
+import { Logger } from "../utils/Logger.js";
 import { CustomerView } from "../views/CustomerView.js";
 import { DashboardView } from "../views/DashboardView.js";
 import { InventoryView } from "../views/InventoryView.js";
@@ -217,6 +218,10 @@ function initDashboardPage() {
         const table = w.tables.find((t) => t.id === id);
         if (!table) throw new Error("Table not found");
         DashboardView.openTableQRModal(table, rid);
+        return;
+      }
+      if (a === "preview-table-qr") {
+        Logger.info("TableMgmt", "Opening Customer View preview...", el.getAttribute("href"));
         return;
       }
       if (a === "download-table-qr") {

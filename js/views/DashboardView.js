@@ -187,7 +187,7 @@ export class DashboardView {
          </div>
          <div class="form-actions" style="justify-content:center;width:100%;margin-top:4px">
            ${btn("Download QR", "download-table-qr", table.id, "secondary", "export")}
-           <a class="button" href="${esc(relativePath)}" target="_blank" rel="noopener">Preview Customer View ↗</a>
+           <a class="button" href="${esc(relativePath)}" target="_blank" rel="noopener" data-action="preview-table-qr">👁️ Preview Customer View</a>
          </div>
        </div>`,
     );
