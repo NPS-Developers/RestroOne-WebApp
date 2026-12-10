@@ -6,6 +6,7 @@ import { OrderModel } from "../models/OrderModel.js";
 import { getLandingPageForRole, isPageAllowedForRole } from "../services/AuthService.js";
 import { ErrorHandler } from "../utils/ErrorHandler.js";
 import { Logger } from "../utils/Logger.js";
+import { openQRScannerModal, stopQRScanner } from "../utils/QRScannerHelper.js";
 
 /**
  * Converts any string into a deterministic 4-digit number (1000 - 9999).
@@ -174,6 +175,7 @@ export function showModal(title, content, printing = false, closable = true) {
 }
 
 export function closeModal() {
+  stopQRScanner();
   const modal = modalEl();
   if (!modal) return;
   modal.dataset.locked = "";
@@ -185,7 +187,10 @@ export function closeModal() {
 modalEl()?.addEventListener("cancel", (event) => {
   if (modalEl()?.dataset.locked === "1") event.preventDefault();
 });
-modalEl()?.addEventListener("close", () => document.body.classList.remove("modal-open"));
+modalEl()?.addEventListener("close", () => {
+  stopQRScanner();
+  document.body.classList.remove("modal-open");
+});
 
 export function confirmAction(title, text, action, id) {
   showModal(
@@ -505,6 +510,7 @@ export function renderShell(activeSession, snapshot, workspace, activeView, allo
           <div class="topbar-title">${VIEW_META[activeView][0]}<small>Restaurant operations</small></div>
         </div>
         <div class="topbar-right">
+          ${["Owner", "Manager", "Waiter", "Cashier"].includes(activeSession.role) ? '<button type="button" class="button small secondary" data-action="scan-qr" title="Scan Table QR">📷 Scan Table QR</button>' : ""}
           <small class="date-label muted">${new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}</small>
           <select class="workspace-select" id="workspace-select" aria-label="Restaurant workspace">
             ${snapshot.restaurants
@@ -579,6 +585,10 @@ export function bindSharedShellEvents({
       }
       if (a === "toggle-nav") {
         document.querySelector(".shell")?.classList.toggle("nav-open");
+        return;
+      }
+      if (a === "scan-qr") {
+        await openQRScannerModal();
         return;
       }
       if (a === "print") {

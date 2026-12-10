@@ -213,6 +213,41 @@ function initDashboardPage() {
       }
       if (a === "new-order") { window.location.href = "pos.html"; return; }
       if (a === "table-order") { window.location.href = `pos.html#table=${encodeURIComponent(id)}`; return; }
+      if (a === "table-qr") {
+        const table = w.tables.find((t) => t.id === id);
+        if (!table) throw new Error("Table not found");
+        DashboardView.openTableQRModal(table, rid);
+        return;
+      }
+      if (a === "download-table-qr") {
+        const table = w.tables.find((t) => t.id === id);
+        const img = document.querySelector("#table-qr-img");
+        if (!table || !img) return;
+        try {
+          const canvas = document.createElement("canvas");
+          canvas.width = 280;
+          canvas.height = 320;
+          const ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 20, 16, 240, 240);
+          ctx.fillStyle = "#1c1917";
+          ctx.font = "bold 18px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(`Table ${table.name}`, 140, 282);
+          ctx.fillStyle = "#5b5553";
+          ctx.font = "13px sans-serif";
+          ctx.fillText(table.floor || "Scan to Order", 140, 304);
+          const link = document.createElement("a");
+          link.download = `RestroOne-${table.name}-QR.png`;
+          link.href = canvas.toDataURL("image/png");
+          link.click();
+          notify("Table QR downloaded");
+        } catch {
+          window.open(img.src, "_blank", "noopener");
+        }
+        return;
+      }
       if (a === "toggle-open-status") {
         WorkspaceCoordinator.roleGuard(["Owner", "Manager"]);
         const nextStatus = w.settings.isOpen === false ? "OPEN" : "CLOSED";

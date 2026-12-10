@@ -2,13 +2,25 @@
  * Public Customer QR Ordering Repository
  * Reuses existing Firebase config, MenuRepository, OrderRepository, and OrderModel.
  */
-import { db, firestoreSDK, callFunction } from "../js/config/firebase.js";
+import { auth, authSDK, db, firestoreSDK, callFunction } from "../js/config/firebase.js";
 import { OrderModel } from "../js/models/OrderModel.js";
 import { MenuRepository } from "../js/repo/MenuRepository.js";
 import { settingsFromSource } from "../js/repo/OrderRepository.js";
 import { Logger } from "../js/utils/Logger.js";
 
 export class CustomerOrderRepository {
+  static async ensureGuestSession() {
+    if (auth.currentUser) return auth.currentUser;
+    try {
+      Logger.info("CustomerOrder", "Signing in guest anonymously...");
+      await authSDK.signInAnonymously(auth);
+      Logger.success("CustomerOrder", "Guest anonymous sign-in active!", auth.currentUser?.uid);
+      return auth.currentUser;
+    } catch (err) {
+      Logger.warn("CustomerOrder", "Anonymous auth fallback:", err?.message || err);
+      return null;
+    }
+  }
   static async fetchRestaurantContext(restaurantId, floorId = "") {
     const f = firestoreSDK;
     const resSnap = await f.getDoc(f.doc(db, "restaurants", restaurantId));

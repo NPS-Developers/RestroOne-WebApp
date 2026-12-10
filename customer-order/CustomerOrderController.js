@@ -16,8 +16,10 @@ import { CustomerOrderView } from "./CustomerOrderView.js";
 
 const genLineId = () => `qr_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
 
-function initCustomerOrderPage() {
+async function initCustomerOrderPage() {
   if (document.body?.dataset.page !== "customer-order") return;
+
+  await CustomerOrderRepository.ensureGuestSession();
 
   const params = new URLSearchParams(window.location.search);
   const restaurantId = String(params.get("restaurantId") || "").trim();
