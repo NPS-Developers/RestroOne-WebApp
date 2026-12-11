@@ -163,7 +163,7 @@ function initDashboardPage() {
     category = "All";
     location.hash = v;
     renderDashboardPage();
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    document.querySelector(".content")?.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   bindSharedShellEvents({

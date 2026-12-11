@@ -5,26 +5,46 @@
 .shell {
   display: grid;
   grid-template-columns: 250px minmax(0, 1fr);
-  min-height: 100vh;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .sidebar {
   position: sticky;
   top: 0;
-  height: 100vh;
+  height: 100%;
+  min-height: 0;
   background: linear-gradient(180deg, #151720, #0f1118);
   border-right: 1px solid #21232e;
   padding: 24px 16px;
   display: flex;
   flex-direction: column;
-  overflow: auto;
+  overflow-x: hidden;
+  overflow-y: hidden;
 }
 
 .brand {
+  position: relative;
+  z-index: 2;
   display: flex;
+  flex: 0 0 auto;
   gap: 10px;
   align-items: center;
   margin: 0 10px 26px;
+  background: #151720;
+}
+
+.sidebar-scroll {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
 }
 
 .brand img {
@@ -121,9 +141,15 @@
 
 .main {
   min-width: 0;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
 .topbar {
+  flex: 0 0 auto;
   min-height: 78px;
   border-bottom: 1px solid #21232e;
   background: #0f1118aa;
@@ -163,10 +189,15 @@
 }
 
 .content {
+  flex: 1 1 auto;
+  width: 100%;
   padding: 30px 34px 48px;
-  max-width: 1640px;
-  min-height: calc(100vh - 79px);
-  margin: auto;
+  min-height: 0;
+  min-width: 0;
+  margin: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .page-heading {
@@ -175,6 +206,14 @@
   justify-content: space-between;
   gap: 18px;
   margin-bottom: 24px;
+}
+
+.page-heading > :first-child {
+  min-width: 0;
+}
+
+.page-heading .row-start {
+  flex-wrap: wrap;
 }
 
 .page-heading p {
@@ -190,7 +229,25 @@
 }
 
 .mobile-menu {
+  display: inline-flex;
+}
+
+.nav-backdrop {
   display: none;
+}
+
+.hamburger-icon {
+  display: grid;
+  width: 19px;
+  gap: 4px;
+}
+
+.hamburger-icon span {
+  display: block;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  transition: transform 0.2s ease, opacity 0.2s ease;
 }
 
 .dashboard-columns {
@@ -376,22 +433,52 @@
     left: 0;
     top: 0;
     bottom: 0;
-    width: 250px;
-    z-index: 20;
+    width: min(280px, 86vw);
+    z-index: 31;
+    height: 100vh;
+    height: 100dvh;
     transform: translateX(-100%);
-    transition: transform 0.2s;
+    transition: transform 0.24s ease;
+    overscroll-behavior: contain;
   }
   .shell.nav-open .sidebar {
     transform: translateX(0);
-    box-shadow: 100px 0 0 100vw #0008;
+    box-shadow: 0 18px 48px #0008;
+  }
+  .shell.nav-open .nav-backdrop {
+    position: fixed;
+    z-index: 30;
+    inset: 0;
+    display: block;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: #0009;
+    cursor: default;
+  }
+  body.nav-open {
+    overflow: hidden;
   }
   .mobile-menu {
-    display: inline-flex;
+    flex: 0 0 42px;
   }
+  .shell.nav-open .mobile-menu .hamburger-icon span:first-child { transform: translateY(6px) rotate(45deg); }
+  .shell.nav-open .mobile-menu .hamburger-icon span:nth-child(2) { opacity: 0; }
+  .shell.nav-open .mobile-menu .hamburger-icon span:last-child { transform: translateY(-6px) rotate(-45deg); }
   .topbar {
     padding: 15px 20px;
   }
+  .topbar-left {
+    min-width: 0;
+    gap: 10px;
+  }
   .topbar-title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .topbar-title small {
     display: none;
   }
   .content {
@@ -404,8 +491,49 @@
     font-size: 24px;
   }
   .workspace-select {
-    max-width: 180px;
+    min-width: 0;
+    max-width: min(34vw, 220px);
   }
+}
+
+@media (min-width: 851px) {
+  .shell {
+    transition: grid-template-columns 0.22s ease;
+  }
+  .shell.sidebar-collapsed {
+    grid-template-columns: 0 minmax(0, 1fr);
+  }
+  .shell.sidebar-collapsed .sidebar {
+    display: none;
+  }
+  .shell.sidebar-collapsed .main {
+    grid-column: 2;
+  }
+}
+
+body[data-page="dashboard"],
+body[data-page="customers"],
+body[data-page="billing"],
+body[data-page="kds"],
+body[data-page="inventory"],
+body[data-page="menu"],
+body[data-page="pos"],
+body[data-page="staff"] {
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+body[data-page="dashboard"] #root,
+body[data-page="customers"] #root,
+body[data-page="billing"] #root,
+body[data-page="kds"] #root,
+body[data-page="inventory"] #root,
+body[data-page="menu"] #root,
+body[data-page="pos"] #root,
+body[data-page="staff"] #root {
+  height: 100%;
+  min-height: 0;
 }
 
 @media (max-width: 550px) {
@@ -422,22 +550,82 @@
     display: none;
   }
   .summary-grid {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 2px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
   }
   .summary-grid strong {
-    font-size: 20px;
+    font-size: 21px;
   }
   .summary-grid small {
-    font-size: 9px;
+    font-size: 10px;
   }
   .shift-grid {
     grid-template-columns: repeat(2, 1fr);
   }
   .quick-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
   .page-heading {
     flex-wrap: wrap;
+  }
+  .topbar-right {
+    min-width: 0;
+    gap: 6px;
+  }
+  .workspace-select {
+    max-width: min(42vw, 170px);
+    font-size: 12px;
+    padding: 7px 5px;
+  }
+  .content > .grid-4,
+  .content > .grid-3,
+  .content > .grid-2 {
+    gap: 12px;
+  }
+  .content > .grid-4 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 380px) {
+  .topbar {
+    padding-right: 10px;
+    padding-left: 10px;
+    gap: 6px;
+  }
+  .topbar-left {
+    gap: 7px;
+  }
+  .mobile-menu {
+    min-width: 38px;
+    min-height: 38px;
+  }
+  .topbar-title {
+    font-size: 12px;
+  }
+  .topbar-right {
+    gap: 4px;
+  }
+  .workspace-select {
+    max-width: 38vw;
+    font-size: 11px;
+  }
+  .notification-dot {
+    min-width: 34px;
+    min-height: 34px;
+  }
+  .summary-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .summary-grid .card {
+    padding: 12px 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar,
+  .hamburger-icon span {
+    transition: none;
   }
 }

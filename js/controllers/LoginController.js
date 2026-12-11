@@ -98,7 +98,9 @@ export function bindSharedAuthEvents(portalType = "owner") {
     const val = (k) => String(fd.get(k) || "").trim();
     let navigating = false;
     setFormBusy(form, true);
-    setAuthLoading(true, action === "verify-otp" ? "Verifying your account" : "Connecting securely");
+    if (action !== "reset-password") {
+      setAuthLoading(true, action === "verify-otp" ? "Verifying your account" : "Connecting securely");
+    }
 
     try {
       if (action === "request-otp") {
@@ -132,6 +134,7 @@ export function bindSharedAuthEvents(portalType = "owner") {
         notify("Password reset email sent");
       }
     } catch (err) {
+      setAuthLoading(false);
       clearVerifiers();
       ErrorHandler.setFormError(form, err);
     } finally {
@@ -168,7 +171,10 @@ function initOwnerAuthPages() {
     const val = (k) => String(fd.get(k) || "").trim();
     let navigating = false;
     setFormBusy(form, true);
-    setAuthLoading(true, action === "owner-login" ? "Signing in" : action === "signup" ? "Creating your account" : "Verifying your account");
+    setAuthLoading(
+      true,
+      action === "owner-login" ? "Signing in" : action === "signup" ? "Creating your account" : "Verifying your account",
+    );
 
     try {
       if (action === "owner-login") {
@@ -268,6 +274,7 @@ function initOwnerAuthPages() {
         window.location.href = "onboarding.html";
       }
     } catch (err) {
+      setAuthLoading(false);
       Logger.error("Auth", `${action} failed`, err);
       clearVerifiers();
       ErrorHandler.setFormError(form, err);

@@ -6,11 +6,19 @@
   box-sizing: border-box;
 }
 
+img,
+svg,
+video,
+canvas {
+  max-width: 100%;
+}
+
 body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
   min-width: 320px;
+  cursor: default;
 }
 
 body.modal-open {
@@ -41,6 +49,19 @@ textarea {
 
 button {
   cursor: pointer;
+}
+
+a[href],
+select,
+input[type="checkbox"],
+input[type="radio"] {
+  cursor: pointer;
+}
+
+input:not([type="checkbox"]):not([type="radio"]),
+textarea,
+[contenteditable="true"] {
+  cursor: text;
 }
 
 button:disabled {
@@ -135,6 +156,11 @@ small {
   display: none !important;
 }
 
+code,
+pre {
+  overflow-wrap: anywhere;
+}
+
 .eyebrow {
   font-size: 11px;
   text-transform: uppercase;
@@ -146,6 +172,11 @@ small {
 .grid {
   display: grid;
   gap: 18px;
+}
+
+.grid > *,
+.content > * {
+  min-width: 0;
 }
 
 .grid-2 {

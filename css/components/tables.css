@@ -3,7 +3,10 @@
    ========================================================================== */
 
 .data-wrap {
+  max-width: 100%;
   overflow: auto;
+  overscroll-behavior-inline: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .data-table {

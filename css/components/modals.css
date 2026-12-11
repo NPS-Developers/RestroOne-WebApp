@@ -11,6 +11,8 @@ dialog {
   max-width: min(660px, calc(100vw - 32px));
   width: 660px;
   max-height: 90vh;
+  max-height: min(90vh, calc(100dvh - 24px));
+  overflow: auto;
   box-shadow: var(--shadow-modal);
 }
 

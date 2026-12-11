@@ -209,35 +209,53 @@ export function setFormBusy(form, busy) {
   }
 }
 
-let authLoaderTimer = null;
+let authLoaderImage = null;
+let authLoaderImageVisibility = "";
 
 export function setAuthLoading(busy, message = "Please wait") {
   let overlay = document.querySelector("#auth-loading-overlay");
   if (!busy) {
-    window.clearTimeout(authLoaderTimer);
-    authLoaderTimer = null;
     overlay?.remove();
+    if (authLoaderImage) authLoaderImage.style.visibility = authLoaderImageVisibility;
+    authLoaderImage = null;
+    authLoaderImageVisibility = "";
     return;
   }
 
   if (overlay) {
-    overlay.querySelector(".brand-loader-dots").textContent = message;
+    overlay.setAttribute("aria-label", message);
+    overlay.querySelector(".auth-loader-label").textContent = message;
     return;
   }
-  if (authLoaderTimer) return;
 
-  authLoaderTimer = window.setTimeout(() => {
-    authLoaderTimer = null;
-    if (document.querySelector("#auth-loading-overlay")) return;
-    overlay = document.createElement("div");
-    overlay.id = "auth-loading-overlay";
-    overlay.className = "auth-loader-overlay";
-    overlay.setAttribute("role", "status");
-    overlay.setAttribute("aria-live", "polite");
-    overlay.innerHTML = `<div class="brand-loader"><div class="brand-loader-mark" aria-hidden="true">${"<span></span>".repeat(16)}</div><p class="brand-loader-dots"></p></div>`;
-    overlay.querySelector(".brand-loader-dots").textContent = message;
-    document.body.append(overlay);
-  }, 250);
+  authLoaderImage = [...document.querySelectorAll(".desktop-brand-logo, .mobile-brand-logo")].find((image) => {
+    const rect = image.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0 && getComputedStyle(image).visibility !== "hidden";
+  });
+  if (!authLoaderImage) return;
+
+  const rect = authLoaderImage.getBoundingClientRect();
+  const naturalWidth = authLoaderImage.naturalWidth || rect.width;
+  const naturalHeight = authLoaderImage.naturalHeight || rect.height;
+  const scale = Math.min(rect.width / naturalWidth, rect.height / naturalHeight);
+  const width = naturalWidth * scale;
+  const height = naturalHeight * scale;
+  authLoaderImageVisibility = authLoaderImage.style.visibility;
+  authLoaderImage.style.visibility = "hidden";
+
+  overlay = document.createElement("div");
+  overlay.id = "auth-loading-overlay";
+  overlay.className = "auth-loader-overlay";
+  overlay.setAttribute("role", "status");
+  overlay.setAttribute("aria-live", "polite");
+  overlay.setAttribute("aria-label", message);
+  overlay.style.left = `${rect.left + (rect.width - width) / 2}px`;
+  overlay.style.top = `${rect.top + (rect.height - height) / 2}px`;
+  overlay.style.width = `${width}px`;
+  overlay.style.height = `${height}px`;
+  overlay.innerHTML = `<div class="brand-loader-mark" aria-hidden="true">${"<span></span>".repeat(16)}</div><span class="auth-loader-label"></span>`;
+  overlay.querySelector(".auth-loader-label").textContent = message;
+  document.body.append(overlay);
 }
 
 /**
@@ -460,40 +478,45 @@ export function showReceiptModal(o, w) {
 }
 
 export function renderShell(activeSession, snapshot, workspace, activeView, allowedViews, content) {
-  return `<div class="shell">
-    <aside class="sidebar">
+  const previousShell = document.querySelector(".shell");
+  const sidebarStartsHidden = window.innerWidth > 850 && (!previousShell || previousShell.classList.contains("sidebar-collapsed"));
+  return `<div class="shell${sidebarStartsHidden ? " sidebar-collapsed" : ""}">
+    <button type="button" class="nav-backdrop" data-action="close-nav" aria-label="Close navigation" tabindex="-1"></button>
+    <aside class="sidebar" id="workspace-sidebar">
       <div class="brand">
         <img src="./assets/images/logo.png" alt="RestroOne">
         <div><strong>RestroOne</strong><small>RESTAURANT WORKSPACE</small></div>
       </div>
-      <div class="nav-caption">WORKSPACE</div>
-      <nav class="nav-list" aria-label="Main navigation">
-        ${allowedViews
-          .filter((v) => !["profile", "subscription", "help"].includes(v))
-          .map(
-            (v) =>
-              `<button type="button" class="nav-item ${v === activeView ? "active" : ""}" data-view="${v}" ${v === activeView ? 'aria-current="page"' : ""}>${icon(VIEW_META[v][1])}${VIEW_META[v][0]}</button>`,
-          )
-          .join("")}
-      </nav>
-      <div class="sidebar-bottom">
-        ${
-          allowedViews.includes("subscription")
-            ? `<div class="trial-card"><strong>${esc(workspace.plan)}</strong><p>Restaurant subscription</p><button class="inline-link" data-view="subscription">View subscription plans →</button></div>`
-            : ""
-        }
-        <button class="nav-item" data-view="help">${icon("lock")}Help &amp; Support</button>
-        <button class="nav-item" data-action="logout">${icon("logout")}Sign Out</button>
-        <button class="nav-item profile-row" data-view="profile">
-          <span class="avatar">${esc(activeSession.role.slice(0, 2).toUpperCase())}</span>
-          <span><strong>${esc(activeSession.name)}</strong><small>${esc(activeSession.role)} · Connected</small></span>
-        </button>
+      <div class="sidebar-scroll">
+        <div class="nav-caption">WORKSPACE</div>
+        <nav class="nav-list" aria-label="Main navigation">
+          ${allowedViews
+            .filter((v) => !["profile", "subscription", "help"].includes(v))
+            .map(
+              (v) =>
+                `<button type="button" class="nav-item ${v === activeView ? "active" : ""}" data-view="${v}" ${v === activeView ? 'aria-current="page"' : ""}>${icon(VIEW_META[v][1])}${VIEW_META[v][0]}</button>`,
+            )
+            .join("")}
+        </nav>
+        <div class="sidebar-bottom">
+          ${
+            allowedViews.includes("subscription")
+              ? `<div class="trial-card"><strong>${esc(workspace.plan)}</strong><p>Restaurant subscription</p><button class="inline-link" data-view="subscription">View subscription plans →</button></div>`
+              : ""
+          }
+          <button class="nav-item" data-view="help">${icon("lock")}Help &amp; Support</button>
+          <button class="nav-item" data-action="logout">${icon("logout")}Sign Out</button>
+          <button class="nav-item profile-row" data-view="profile">
+            <span class="avatar">${esc(activeSession.role.slice(0, 2).toUpperCase())}</span>
+            <span><strong>${esc(activeSession.name)}</strong><small>${esc(activeSession.role)} · Connected</small></span>
+          </button>
+        </div>
       </div>
     </aside>
     <main class="main">
       <header class="topbar">
         <div class="topbar-left">
-          <button class="icon-button mobile-menu" data-action="toggle-nav" aria-label="Toggle navigation">${icon("menu")}</button>
+          <button class="icon-button mobile-menu" data-action="toggle-nav" aria-label="Open navigation" aria-controls="workspace-sidebar" aria-expanded="false"><span class="hamburger-icon" aria-hidden="true"><span></span><span></span><span></span></span></button>
           <div class="topbar-title">${VIEW_META[activeView][0]}<small>Restaurant operations</small></div>
         </div>
         <div class="topbar-right">
@@ -532,6 +555,38 @@ export function bindSharedShellEvents({
   onNavigateLocal,
   onShowReceipt,
 }) {
+  let mobileNavigation = window.innerWidth <= 850;
+  const setNavOpen = (open) => {
+    const shell = document.querySelector(".shell");
+    if (!shell) return;
+    if (mobileNavigation) {
+      shell.classList.remove("sidebar-collapsed");
+      shell.classList.toggle("nav-open", open);
+      document.body.classList.toggle("nav-open", open);
+    } else {
+      shell.classList.remove("nav-open");
+      shell.classList.toggle("sidebar-collapsed", !open);
+      document.body.classList.remove("nav-open");
+    }
+    const toggle = shell.querySelector('[data-action="toggle-nav"]');
+    if (toggle) {
+      toggle.setAttribute("aria-expanded", String(open));
+      toggle.setAttribute("aria-label", open ? (mobileNavigation ? "Close navigation" : "Hide sidebar") : "Show sidebar");
+    }
+  };
+
+  setNavOpen(false);
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && mobileNavigation) setNavOpen(false);
+  });
+  window.addEventListener("resize", () => {
+    const nextMobileNavigation = window.innerWidth <= 850;
+    if (nextMobileNavigation === mobileNavigation) return;
+    mobileNavigation = nextMobileNavigation;
+    setNavOpen(false);
+  });
+
   document.addEventListener("click", async (event) => {
     const el = event.target.closest("[data-view],[data-action]");
     if (!el) return;
@@ -539,6 +594,7 @@ export function bindSharedShellEvents({
     if (!activeSession) return;
 
     if (el.dataset.view) {
+      if (mobileNavigation) setNavOpen(false);
       const targetView = el.dataset.view;
       if (PAGE_ROUTES[targetView]) {
         if (page !== targetView) {
@@ -570,7 +626,15 @@ export function bindSharedShellEvents({
         return;
       }
       if (a === "toggle-nav") {
-        document.querySelector(".shell")?.classList.toggle("nav-open");
+        const shell = document.querySelector(".shell");
+        const isOpen = mobileNavigation
+          ? shell?.classList.contains("nav-open")
+          : !shell?.classList.contains("sidebar-collapsed");
+        setNavOpen(!isOpen);
+        return;
+      }
+      if (a === "close-nav") {
+        setNavOpen(false);
         return;
       }
       if (a === "print") {

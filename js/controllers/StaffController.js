@@ -64,6 +64,7 @@ function initStaffLoginPage() {
       navigating = true;
       window.location.href = landingPage;
     } catch (err) {
+      setAuthLoading(false);
       Logger.error("StaffAuth", "Staff sign-in failed", err);
       ErrorHandler.setFormError(form, err);
     } finally {
