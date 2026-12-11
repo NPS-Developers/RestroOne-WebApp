@@ -2,116 +2,128 @@
  * Restaurant Registration Data Model
  * 1:1 field alignment with Android `RegistrationDataModel.kt`
  */
-import { firestoreSDK } from "../config/firebase.js";
+import { PhoneFormatter } from "../utils/PhoneFormatter.js";
 
 export class RegistrationModel {
   constructor(data = {}) {
-    // 1. Owner Profile (Step 1)
+    // Step 1: Owner & Restaurant Information
     this.ownerUid = String(data.ownerUid || "");
     this.ownerFullName = String(data.ownerFullName || data.ownerName || "");
     this.ownerEmail = String(data.ownerEmail || "");
-    this.ownerMobile = String(data.ownerMobile || data.phone || "");
+    this.ownerMobile = PhoneFormatter.formatWithSpace(data.ownerMobile || data.phone || "");
 
-    // 2. Restaurant Basic Profile (Step 1)
-    this.restaurantId = String(data.restaurantId || "");
+    this.restaurantId = String(data.restaurantId || data.id || "");
     this.restaurantName = String(data.restaurantName || "");
-    this.businessType = String(data.businessType || "Fine Dine");
-    this.legalName = String(data.legalName || data.restaurantName || "");
-    this.phone = String(data.phone || data.ownerMobile || "");
+    this.businessType = String(data.businessType || "Restaurant");
+    this.legalName = String(data.legalName || "");
+    this.displayName = String(data.displayName || data.restaurantName || "");
+
+    // Step 2: Location & Contact Details
     this.address = String(data.address || "");
+    this.landmark = String(data.landmark || "");
     this.city = String(data.city || "");
-    this.pincode = String(data.pincode || "");
+    this.state = String(data.state || "");
+    this.country = String(data.country || "India");
+    this.pinCode = String(data.pinCode || data.pincode || "");
+    this.contactNumber = PhoneFormatter.formatWithSpace(data.contactNumber || data.phone || data.ownerMobile || "");
+    this.contactEmail = String(data.contactEmail || data.ownerEmail || "");
+    this.whatsappNumber = PhoneFormatter.formatWithSpace(data.whatsappNumber || "");
 
-    // 3. Operating Details (Step 2)
-    this.cuisineType = String(data.cuisineType || "Multi-Cuisine");
-    this.openingTime = String(data.openingTime || "09:00 AM");
-    this.closingTime = String(data.closingTime || "11:00 PM");
-    this.seatingCapacity = Number(data.seatingCapacity ?? 30);
-    this.hasDineIn = Boolean(data.hasDineIn ?? true);
-    this.hasTakeaway = Boolean(data.hasTakeaway ?? true);
-    this.hasDelivery = Boolean(data.hasDelivery ?? true);
-
-    // 4. Tax & Compliance (Step 3)
-    this.gstin = String(data.gstin || "");
-    this.fssai = String(data.fssai || "");
-    this.taxEnabled = Boolean(data.taxEnabled ?? true);
-    this.taxRate = Number(data.taxRate ?? 5);
+    // Step 3: Tax & Compliance Configuration
+    this.gstNumber = String(data.gstNumber || data.gstin || "").toUpperCase();
+    this.panNumber = String(data.panNumber || "").toUpperCase();
+    this.chargeTaxOnBills = Boolean(data.chargeTaxOnBills ?? data.taxEnabled ?? true);
+    this.defaultTaxRate = Number(data.defaultTaxRate ?? data.taxRate ?? 5);
+    this.priceIncludesTax = Boolean(data.priceIncludesTax ?? data.isTaxInclusive ?? false);
     this.taxLabel = String(data.taxLabel || "GST");
-    this.isTaxInclusive = Boolean(data.isTaxInclusive ?? false);
+    this.fssaiNumber = String(data.fssaiNumber || data.fssai || "");
+    this.fssaiExpiryDate = String(data.fssaiExpiryDate || "");
 
-    // 5. Billing & Receipt Preferences (Step 4)
+    // Step 4: Branding & Operating Details
+    this.restaurantLogoUri = String(data.restaurantLogoUri || "");
+    this.logoFile = data.logoFile || null;
+    this.showLogoOnReceipts = Boolean(data.showLogoOnReceipts ?? data.showLogo ?? true);
+    this.seatingCapacity = String(data.seatingCapacity ?? "40");
+    this.openDays = String(data.openDays || "7 / 7");
+    this.timezone = String(data.timezone || "Asia/Kolkata");
     this.receiptPrefix = String(data.receiptPrefix || "RO");
-    this.upiId = String(data.upiId || "");
-    this.serviceChargeEnabled = Boolean(data.serviceChargeEnabled ?? false);
-    this.serviceChargePercent = Number(data.serviceChargePercent ?? 0);
-    this.serviceChargeLabel = String(data.serviceChargeLabel || "Service Charge");
-    this.showLogo = Boolean(data.showLogo ?? true);
     this.showCustomer = Boolean(data.showCustomer ?? true);
 
-    // Setup Status (Step 5)
+    this.createdAt = data.createdAt || Date.now();
     this.isSetupComplete = true;
+    this.isRestaurantSetup = true;
   }
 
   toFirestoreMap() {
+    const formattedUpdatedAt = new Date().toLocaleString("en-GB", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
+      timeZone: "Asia/Kolkata",
+    });
+
     return {
+      id: this.restaurantId,
       restaurantId: this.restaurantId,
-      restaurantName: this.restaurantName,
       ownerUid: this.ownerUid,
       ownerId: this.ownerUid,
-      ownerFullName: this.ownerFullName,
-      ownerName: this.ownerFullName,
-      ownerEmail: this.ownerEmail,
-      ownerMobile: this.ownerMobile,
+      restaurantName: this.restaurantName,
       businessType: this.businessType,
       legalName: this.legalName,
-      phone: this.phone,
-      contactPhone: this.phone,
+      displayName: this.displayName || this.restaurantName,
+      ownerName: this.ownerFullName,
+      ownerProfile: {
+        ownerFullName: this.ownerFullName,
+        ownerEmail: this.ownerEmail,
+        ownerMobile: this.ownerMobile,
+      },
       address: this.address,
-      city: this.city,
-      pincode: this.pincode,
-      cuisineType: this.cuisineType,
-      openingTime: this.openingTime,
-      closingTime: this.closingTime,
-      seatingCapacity: this.seatingCapacity,
-      hasDineIn: this.hasDineIn,
-      hasTakeaway: this.hasTakeaway,
-      hasDelivery: this.hasDelivery,
-      gstin: this.gstin,
-      gstNumber: this.gstin,
-      fssai: this.fssai,
-      fssaiNumber: this.fssai,
-      taxEnabled: this.taxEnabled,
-      chargeTaxOnBills: this.taxEnabled,
-      taxRate: this.taxRate,
-      defaultTaxRate: String(this.taxRate),
-      taxLabel: this.taxLabel,
-      isTaxInclusive: this.isTaxInclusive,
-      receiptPrefix: this.receiptPrefix,
-      upiId: this.upiId,
-      serviceChargeEnabled: this.serviceChargeEnabled,
-      serviceChargePercent: this.serviceChargePercent,
-      serviceChargeLabel: this.serviceChargeLabel,
-      showLogo: this.showLogo,
-      showCustomer: this.showCustomer,
+      contactPhone: this.contactNumber,
+      addressInfo: {
+        address: this.address,
+        landmark: this.landmark,
+        city: this.city,
+        state: this.state,
+        pinCode: this.pinCode,
+        country: this.country,
+        contactNumber: this.contactNumber,
+        contactEmail: this.contactEmail,
+        whatsappNumber: this.whatsappNumber,
+      },
       taxSettings: {
-        chargeTaxOnBills: this.taxEnabled,
-        defaultTaxRate: this.taxRate,
-        gstNumber: this.gstin,
-        fssaiNumber: this.fssai,
+        chargeTaxOnBills: this.chargeTaxOnBills,
+        defaultTaxRate: Number(this.defaultTaxRate),
         taxLabel: this.taxLabel,
-        isTaxInclusive: this.isTaxInclusive,
+        priceIncludesTax: this.priceIncludesTax,
+        gstNumber: this.gstNumber,
+        panNumber: this.panNumber,
+        fssaiNumber: this.fssaiNumber,
+        fssaiExpiryDate: this.fssaiExpiryDate,
       },
       billingPrinterSettings: {
         invoicePrefix: this.receiptPrefix,
-        showLogoOnReceipts: this.showLogo,
+        showLogoOnReceipts: this.showLogoOnReceipts,
         showCustomerInfo: this.showCustomer,
       },
-      upiSettings: { upiId: this.upiId },
+      operatingDetails: {
+        seatingCapacity: this.seatingCapacity,
+        openDays: this.openDays,
+        timezone: this.timezone,
+      },
+      restaurantLogoUri: this.restaurantLogoUri,
+      showLogoOnReceipts: this.showLogoOnReceipts,
+      seatingCapacity: this.seatingCapacity,
+      openDays: this.openDays,
+      timezone: this.timezone,
       status: "Active",
       setupCompleted: true,
       isSetupComplete: true,
-      createdAt: firestoreSDK.serverTimestamp(),
-      updatedAt: firestoreSDK.serverTimestamp(),
+      isRestaurantSetup: true,
+      updatedAt: formattedUpdatedAt,
+      createdAt: this.createdAt,
     };
   }
 }

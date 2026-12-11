@@ -168,8 +168,12 @@
 }
 
 .topbar-title {
-  font-size: 14px;
+  font-size: clamp(12px, 1.4vw, 15px);
   font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
 
 .topbar-title small {
@@ -177,15 +181,21 @@
   color: var(--muted);
   margin-top: 4px;
   font-weight: 400;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .workspace-select {
   width: auto;
-  max-width: 230px;
-  font-size: 13px;
+  max-width: 240px;
+  font-size: clamp(11.5px, 1.2vw, 13px);
   background: transparent;
   min-height: 38px;
   padding: 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .content {

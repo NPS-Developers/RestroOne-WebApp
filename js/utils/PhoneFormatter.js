@@ -10,6 +10,17 @@ export class PhoneFormatter {
     return String(phone || "").trim();
   }
 
+  /** Format mobile/contact number with a space (`+91 xxxxxxxxxx`) matching Android schema. */
+  static formatWithSpace(phone) {
+    if (!phone) return "";
+    const raw = String(phone).trim();
+    const digits = raw.replace(/[^0-9]/g, "");
+    if (digits.length === 10) return `+91 ${digits}`;
+    if (digits.length === 12 && digits.startsWith("91")) return `+91 ${digits.substring(2)}`;
+    if (raw.startsWith("+91") && !raw.includes(" ")) return `+91 ${raw.substring(3).trim()}`;
+    return raw;
+  }
+
   /**
    * Normalize a mobile input into `{ digits10, e164 }`.
    * Accepts 10-digit Indian numbers, `91XXXXXXXXXX`, `+91XXXXXXXXXX`, or valid E.164.

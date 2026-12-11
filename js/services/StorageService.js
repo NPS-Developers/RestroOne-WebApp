@@ -27,4 +27,67 @@ export class StorageService {
     });
     return await storageSDK.getDownloadURL(snapshot.ref);
   }
+
+  /**
+   * Applies a 1:1 center-crop (WhatsApp DP style) to an image File and returns a JPEG Blob.
+   * @param {File} file
+   * @param {number} [size=512]
+   * @returns {Promise<Blob>}
+   */
+  static cropImageSquare(file, size = 512) {
+    return new Promise((resolve, reject) => {
+      if (!file || !file.type?.startsWith("image/")) {
+        reject(new Error("Only image files (PNG, JPG, WebP) are supported"));
+        return;
+      }
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const side = Math.min(img.naturalWidth || img.width, img.naturalHeight || img.height);
+          const sx = Math.floor(((img.naturalWidth || img.width) - side) / 2);
+          const sy = Math.floor(((img.naturalHeight || img.height) - side) / 2);
+          const canvas = document.createElement("canvas");
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+          canvas.toBlob(
+            (blob) => {
+              URL.revokeObjectURL(url);
+              if (!blob) reject(new Error("Failed to crop image"));
+              else resolve(blob);
+            },
+            "image/jpeg",
+            0.9,
+          );
+        } catch (err) {
+          URL.revokeObjectURL(url);
+          reject(err);
+        }
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        reject(new Error("Could not read selected image"));
+      };
+      img.src = url;
+    });
+  }
+
+  static async uploadRestaurantLogo(restaurantId, file) {
+    if (!restaurantId) throw new Error("Restaurant ID is required to upload logo");
+    if (!file || !(file instanceof File) || file.size === 0) {
+      throw new Error("Select a valid logo image file");
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      throw new Error("Logo image size must be 5 MB or smaller");
+    }
+    const croppedBlob = await StorageService.cropImageSquare(file, 512);
+    const objectPath = `restaurants/${restaurantId}/branding/logo_${Date.now()}.jpg`;
+    const storageRef = storageSDK.ref(storage, objectPath);
+    const snapshot = await storageSDK.uploadBytes(storageRef, croppedBlob, {
+      contentType: "image/jpeg",
+    });
+    return await storageSDK.getDownloadURL(snapshot.ref);
+  }
 }

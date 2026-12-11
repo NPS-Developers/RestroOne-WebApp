@@ -199,6 +199,32 @@
   margin: 0 auto;
 }
 
+.onboarding-wrap .brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.onboarding-wrap .brand img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.onboarding-wrap .brand strong {
+  display: block;
+  font-size: 18px;
+  line-height: 1.2;
+}
+
+.onboarding-wrap .brand small {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
 .onboarding-card {
   background: var(--card);
   border: 1px solid var(--line);

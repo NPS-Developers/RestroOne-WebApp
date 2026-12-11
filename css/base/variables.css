@@ -2,9 +2,11 @@
    RestroOne Design Tokens (Colors, Typography, Spacing, Radii, Shadows)
    ========================================================================== */
 
+@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap");
+
 :root {
   color-scheme: dark;
-  font-family: "Inter", "Segoe UI", Arial, Helvetica, sans-serif;
+  font-family: "Poppins", "Inter", "Segoe UI", Arial, Helvetica, sans-serif;
 
   --bg: #0b0d13;
   --card: #1c1e28;

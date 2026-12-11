@@ -4,10 +4,21 @@
 import { RegistrationModel } from "../models/RegistrationModel.js";
 import { AuthRepository } from "../repo/AuthRepository.js";
 import { RegistrationRepository } from "../repo/RegistrationRepository.js";
+import { StorageService } from "../services/StorageService.js";
 import { ErrorHandler } from "../utils/ErrorHandler.js";
 import { Logger } from "../utils/Logger.js";
+import { PhoneFormatter } from "../utils/PhoneFormatter.js";
 import { RegistrationView } from "../views/RegistrationView.js";
 import { notify, setFormBusy } from "../views/UIHelper.js";
+
+function validateTenDigitPhone(value, label) {
+  const digits = String(value || "").replace(/\D/g, "");
+  const clean = digits.length === 12 && digits.startsWith("91") ? digits.slice(2) : digits;
+  if (!/^\d{10}$/.test(clean)) {
+    throw new Error(`Enter a valid 10-digit ${label}`);
+  }
+  return PhoneFormatter.formatWithSpace(clean);
+}
 
 function initRegistrationPage() {
   if (document.body?.dataset.page !== "onboarding") return;
@@ -17,35 +28,39 @@ function initRegistrationPage() {
   Logger.info("RegistrationController", "Initializing 5-Step Registration Controller");
 
   let step = 1;
+  let logoPreviewUrl = "";
   const data = {
-    ownerName: "",
+    ownerFullName: "",
     ownerEmail: "",
-    phone: "",
+    ownerMobile: "",
     restaurantName: "",
-    businessType: "Fine Dine",
+    businessType: "Restaurant",
     legalName: "",
+    displayName: "",
     address: "",
+    landmark: "",
     city: "",
-    pincode: "",
-    cuisineType: "Multi-Cuisine",
-    openingTime: "09:00 AM",
-    closingTime: "11:00 PM",
-    seatingCapacity: 30,
-    hasDineIn: true,
-    hasTakeaway: true,
-    hasDelivery: true,
-    gstin: "",
-    fssai: "",
-    taxEnabled: true,
-    taxRate: 5,
+    state: "",
+    country: "India",
+    pinCode: "",
+    contactNumber: "",
+    contactEmail: "",
+    whatsappNumber: "",
+    gstNumber: "",
+    panNumber: "",
+    chargeTaxOnBills: true,
+    defaultTaxRate: 5.0,
+    priceIncludesTax: false,
     taxLabel: "GST",
-    isTaxInclusive: false,
+    fssaiNumber: "",
+    fssaiExpiryDate: "",
+    restaurantLogoUri: "",
+    logoFile: null,
+    showLogoOnReceipts: true,
+    seatingCapacity: "40",
+    openDays: "7 / 7",
+    timezone: "Asia/Kolkata",
     receiptPrefix: "RO",
-    upiId: "",
-    serviceChargeEnabled: false,
-    serviceChargePercent: 0,
-    serviceChargeLabel: "Service Charge",
-    showLogo: true,
     showCustomer: true,
   };
 
@@ -72,23 +87,51 @@ function initRegistrationPage() {
         ownerName: restoredSession.name || "Owner",
         role: restoredSession.role,
       });
-      data.ownerName = restoredSession.name || "";
+      data.ownerFullName = restoredSession.name || "";
       data.ownerEmail = restoredSession.email || "";
-      data.phone = restoredSession.mobile || "";
-      RegistrationView.renderStep(root, step, data);
+      data.ownerMobile = PhoneFormatter.formatWithSpace(restoredSession.mobile || "");
+      data.contactNumber = data.contactNumber || data.ownerMobile;
+      data.contactEmail = data.contactEmail || data.ownerEmail;
+      RegistrationView.renderStep(root, step, data, logoPreviewUrl);
     })
     .catch((err) => {
       Logger.error("RegistrationController", "Auth state observer failed", err);
-      RegistrationView.renderStep(root, step, data);
+      RegistrationView.renderStep(root, step, data, logoPreviewUrl);
     });
+
+  document.addEventListener("change", async (event) => {
+    const el = event.target;
+    if (el.id !== "restaurantLogoFile") return;
+    const file = el.files?.[0];
+    if (!file) return;
+    try {
+      const croppedBlob = await StorageService.cropImageSquare(file, 256);
+      if (logoPreviewUrl) URL.revokeObjectURL(logoPreviewUrl);
+      logoPreviewUrl = URL.createObjectURL(croppedBlob);
+      data.logoFile = file;
+      const img = document.querySelector("#onboarding-logo-preview");
+      if (img) img.src = logoPreviewUrl;
+      Logger.info("RegistrationController", "Logo cropped 1:1 for preview", { name: file.name });
+    } catch (err) {
+      notify(ErrorHandler.format(err));
+      el.value = "";
+    }
+  });
 
   document.addEventListener("click", async (event) => {
     const el = event.target.closest("[data-action]");
     if (!el) return;
-    if (el.dataset.action === "onboard-back") {
+    const action = el.dataset.action;
+    if (action === "onboard-back") {
       step = Math.max(1, step - 1);
-      RegistrationView.renderStep(root, step, data);
-    } else if (el.dataset.action === "onboard-logout") {
+      RegistrationView.renderStep(root, step, data, logoPreviewUrl);
+    } else if (action === "onboard-jump") {
+      const targetStep = Number(el.dataset.id);
+      if (targetStep >= 1 && targetStep <= 4) {
+        step = targetStep;
+        RegistrationView.renderStep(root, step, data, logoPreviewUrl);
+      }
+    } else if (action === "onboard-logout") {
       Logger.info("RegistrationController", "Owner signed out during onboarding");
       await AuthRepository.signOut();
       localStorage.removeItem("restroone_staff_permissions");
@@ -103,45 +146,59 @@ function initRegistrationPage() {
     ErrorHandler.clearFormError(form);
 
     const fd = new FormData(form);
-    for (const [k, v] of fd) data[k] = String(v).trim();
-    if (step === 2) {
-      data.seatingCapacity = Number(fd.get("seatingCapacity")) || 30;
-      data.hasDineIn = fd.has("hasDineIn");
-      data.hasTakeaway = fd.has("hasTakeaway");
-      data.hasDelivery = fd.has("hasDelivery");
-    } else if (step === 3) {
-      data.taxEnabled = fd.has("taxEnabled");
-      data.isTaxInclusive = fd.has("isTaxInclusive");
-      data.taxRate = Number(fd.get("taxRate")) || 0;
-    } else if (step === 4) {
-      data.serviceChargeEnabled = fd.has("serviceChargeEnabled");
-      data.serviceChargePercent = Number(fd.get("serviceChargePercent")) || 0;
-      data.showLogo = fd.has("showLogo");
-      data.showCustomer = fd.has("showCustomer");
+    for (const [k, v] of fd) {
+      if (k !== "restaurantLogoFile") data[k] = String(v).trim();
     }
 
-    if (step < 5) {
-      step += 1;
-      RegistrationView.renderStep(root, step, data);
-      return;
-    }
-
-    const current = AuthRepository.currentUser();
-    const uid = current?.uid;
-    if (!uid) {
-      Logger.error("RegistrationController", "User unauthenticated during setup submission");
-      notify("Authentication session expired. Please sign in again.");
-      window.location.href = "portals.html";
-      return;
-    }
-
-    setFormBusy(form, true);
     try {
+      if (step === 1) {
+        data.ownerMobile = validateTenDigitPhone(data.ownerMobile, "owner mobile number");
+        if (!data.ownerEmail.includes("@")) throw new Error("Enter a valid owner email address");
+        data.displayName = data.displayName || data.restaurantName;
+        data.contactNumber = data.contactNumber || data.ownerMobile;
+        data.contactEmail = data.contactEmail || data.ownerEmail;
+      } else if (step === 2) {
+        if (!/^\d{6}$/.test(data.pinCode)) throw new Error("Enter a valid 6-digit PIN code");
+        data.contactNumber = validateTenDigitPhone(data.contactNumber, "outlet contact number");
+        if (data.whatsappNumber) {
+          data.whatsappNumber = validateTenDigitPhone(data.whatsappNumber, "WhatsApp number");
+        }
+      } else if (step === 3) {
+        data.gstNumber = data.gstNumber.toUpperCase();
+        data.panNumber = data.panNumber.toUpperCase();
+        if (data.gstNumber && data.gstNumber.length !== 15) throw new Error("GST Number must be 15 characters");
+        if (data.panNumber && data.panNumber.length !== 10) throw new Error("PAN Number must be 10 characters");
+        if (data.fssaiNumber && !/^\d{14}$/.test(data.fssaiNumber)) throw new Error("FSSAI Number must be 14 digits");
+        data.chargeTaxOnBills = fd.has("chargeTaxOnBills");
+        data.priceIncludesTax = fd.has("priceIncludesTax");
+        data.defaultTaxRate = Number(fd.get("defaultTaxRate"));
+        if (!Number.isFinite(data.defaultTaxRate) || data.defaultTaxRate < 0 || data.defaultTaxRate > 100) {
+          throw new Error("Enter a valid tax rate between 0 and 100");
+        }
+      } else if (step === 4) {
+        data.showLogoOnReceipts = fd.has("showLogoOnReceipts");
+        data.showCustomer = fd.has("showCustomer");
+      }
+
+      if (step < 5) {
+        step += 1;
+        RegistrationView.renderStep(root, step, data, logoPreviewUrl);
+        return;
+      }
+
+      const current = AuthRepository.currentUser();
+      const uid = current?.uid;
+      if (!uid) {
+        Logger.error("RegistrationController", "User unauthenticated during setup submission");
+        notify("Authentication session expired. Please sign in again.");
+        window.location.href = "portals.html";
+        return;
+      }
+
+      setFormBusy(form, true);
       const model = new RegistrationModel({
         ...data,
         ownerUid: uid,
-        ownerFullName: data.ownerName,
-        ownerMobile: data.phone || restoredSession?.mobile || "",
         restaurantId: restoredSession?.restaurantId || "",
       });
 

@@ -1,10 +1,12 @@
 /**
  * Restaurant Registration Repository
- * Mirrors Android `RegistrationRepository.kt` for persisting onboarding setup to Firestore.
+ * Mirrors Android `RegistrationRepository.kt` for persisting onboarding setup to Firestore & Storage.
  */
 import { db, firestoreSDK } from "../config/firebase.js";
 import { AppRoleConstants } from "../constants/AppRoleConstants.js";
+import { StorageService } from "../services/StorageService.js";
 import { Logger } from "../utils/Logger.js";
+import { PhoneFormatter } from "../utils/PhoneFormatter.js";
 
 export class RegistrationRepository {
   static async completeRestaurantRegistration(registrationModel) {
@@ -25,21 +27,42 @@ export class RegistrationRepository {
 
     registrationModel.restaurantId = restaurantRef.id;
 
-    // 2. Save Restaurant Document (includes explicit ownerUid for Security Rules)
-    await firestoreSDK.setDoc(restaurantRef, registrationModel.toFirestoreMap(), { merge: true });
+    // 2. Upload 1:1 cropped restaurant logo if a new image file was selected
+    if (registrationModel.logoFile instanceof File) {
+      Logger.info("RegistrationRepo", "Cropping & uploading 1:1 restaurant logo...", {
+        restaurantId: restaurantRef.id,
+      });
+      registrationModel.restaurantLogoUri = await StorageService.uploadRestaurantLogo(
+        restaurantRef.id,
+        registrationModel.logoFile,
+      );
+      Logger.success("RegistrationRepo", "Restaurant logo uploaded!", registrationModel.restaurantLogoUri);
+    }
+
+    // 3. Save Restaurant Document (includes explicit ownerUid for Security Rules)
+    await firestoreSDK.setDoc(
+      restaurantRef,
+      { ...registrationModel.toFirestoreMap(), updatedAtServer: firestoreSDK.serverTimestamp() },
+      { merge: true },
+    );
     Logger.success("RegistrationRepo", "Restaurant document created!", restaurantRef.id);
 
-    // 3. Update User Profile in users/{ownerUid}
+    // 4. Update User Profile in users/{ownerUid}
     const userRef = firestoreSDK.doc(db, "users", registrationModel.ownerUid);
     await firestoreSDK.setDoc(
       userRef,
       {
+        uid: registrationModel.ownerUid,
+        fullName: registrationModel.ownerFullName,
+        mobile: PhoneFormatter.formatWithSpace(registrationModel.ownerMobile),
+        email: registrationModel.ownerEmail,
+        role: AppRoleConstants.ROLE_OWNER_SINGLE,
+        portalType: AppRoleConstants.PORTAL_RESTAURANT,
         restaurantId: restaurantRef.id,
         restaurantIds: [restaurantRef.id],
         restaurantName: registrationModel.restaurantName,
         isSetupComplete: true,
-        role: AppRoleConstants.ROLE_OWNER_SINGLE,
-        portalType: AppRoleConstants.PORTAL_RESTAURANT,
+        isRestaurantSetup: true,
         updatedAt: firestoreSDK.serverTimestamp(),
       },
       { merge: true },

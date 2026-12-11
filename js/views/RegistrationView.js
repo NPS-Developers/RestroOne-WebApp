@@ -1,6 +1,6 @@
 /**
  * Restaurant Registration 5-Step Wizard View (`onboarding.html`)
- * Pure DOM rendering for Steps 1–5 and summary review.
+ * Pure DOM rendering for Steps 1–5 and 4-card summary review with Edit jumps.
  */
 import { RegistrationModel } from "../models/RegistrationModel.js";
 import { Logger } from "../utils/Logger.js";
@@ -8,42 +8,85 @@ import { check, esc, field, select } from "./UIHelper.js";
 
 export const REGISTRATION_STEPS = [
   "Owner & Restaurant Profile",
-  "Operating Details",
-  "Tax & Compliance",
-  "Billing & Receipt Preferences",
-  "Review & Launch",
+  "Location & Contact Details",
+  "Tax & Compliance Configuration",
+  "Branding & Operating Details",
+  "Review, Summary & Submission",
 ];
 
+const BUSINESS_TYPES = [
+  "Restaurant",
+  "Fine Dining",
+  "Fast Food / QSR",
+  "Café & Bakery",
+  "Dhaba / Local Eatery",
+  "Bar & Pub",
+  "Food Court / Kiosk",
+  "Cloud Kitchen",
+  "Other",
+];
+
+const TAX_LABELS = ["GST", "VAT", "Sales Tax"];
+
 export class RegistrationView {
-  static renderSummary(model) {
-    const orderModes = [
-      model.hasDineIn ? "Dine-In" : "",
-      model.hasTakeaway ? "Takeaway" : "",
-      model.hasDelivery ? "Delivery" : "",
-    ]
-      .filter(Boolean)
-      .join(", ");
+  static renderSummary(model, logoPreviewUrl = "") {
+    const logoSrc = logoPreviewUrl || model.restaurantLogoUri || "";
+    const summaryCard = (title, stepNum, rows) => `
+      <article class="card" style="padding:16px">
+        <div class="row" style="margin-bottom:10px">
+          <h3 style="margin:0;font-size:15px">${esc(title)}</h3>
+          <button type="button" class="button small secondary" data-action="onboard-jump" data-id="${stepNum}">Edit</button>
+        </div>
+        ${rows
+          .map(
+            ([label, value]) =>
+              `<div class="review-row"><span>${esc(label)}</span><strong>${esc(value || "—")}</strong></div>`,
+          )
+          .join("")}
+      </article>
+    `;
 
     return `
-      <div id="review-summary-container" class="stack" style="gap:10px">
-        <div class="review-row"><span>Restaurant</span><strong>${esc(model.restaurantName)} (${esc(model.businessType)})</strong></div>
-        <div class="review-row"><span>Legal Name</span><strong>${esc(model.legalName || model.restaurantName)}</strong></div>
-        <div class="review-row"><span>Owner</span><strong>${esc(model.ownerFullName)} · ${esc(model.ownerMobile)}</strong></div>
-        <div class="review-row"><span>Email</span><strong>${esc(model.ownerEmail || "—")}</strong></div>
-        <div class="review-row"><span>Address</span><strong>${esc([model.address, model.city, model.pincode].filter(Boolean).join(", ") || "—")}</strong></div>
-        <div class="review-row"><span>Cuisine &amp; Capacity</span><strong>${esc(model.cuisineType)} · ${model.seatingCapacity} seats</strong></div>
-        <div class="review-row"><span>Hours</span><strong>${esc(model.openingTime)} – ${esc(model.closingTime)}</strong></div>
-        <div class="review-row"><span>Order Modes</span><strong>${esc(orderModes || "Dine-In")}</strong></div>
-        <div class="review-row"><span>GSTIN / FSSAI</span><strong>${esc(model.gstin || "N/A")} · ${esc(model.fssai || "N/A")}</strong></div>
-        <div class="review-row"><span>Tax</span><strong>${model.taxEnabled ? `${model.taxRate}% ${esc(model.taxLabel)}${model.isTaxInclusive ? " (Inclusive)" : ""}` : "Disabled"}</strong></div>
-        <div class="review-row"><span>Receipt &amp; UPI</span><strong>Prefix: ${esc(model.receiptPrefix)} · UPI: ${esc(model.upiId || "N/A")}</strong></div>
-        <div class="review-row"><span>Service Charge</span><strong>${model.serviceChargeEnabled ? `${model.serviceChargePercent}% (${esc(model.serviceChargeLabel)})` : "Disabled"}</strong></div>
+      <div id="review-summary-container" class="stack" style="gap:12px">
+        ${summaryCard("1. Owner & Restaurant", 1, [
+          ["Owner Name", model.ownerFullName],
+          ["Owner Email", model.ownerEmail],
+          ["Owner Mobile", model.ownerMobile],
+          ["Restaurant Name", model.restaurantName],
+          ["Business Type", model.businessType],
+          ["Legal Name", model.legalName || "—"],
+          ["Display Name", model.displayName || model.restaurantName],
+        ])}
+        ${summaryCard("2. Location & Contact", 2, [
+          ["Street Address", model.address],
+          ["Landmark", model.landmark || "—"],
+          ["City / State", `${model.city}, ${model.state}`],
+          ["Country / PIN", `${model.country} - ${model.pinCode}`],
+          ["Outlet Contact", model.contactNumber],
+          ["Contact Email", model.contactEmail || "—"],
+          ["WhatsApp", model.whatsappNumber || "—"],
+        ])}
+        ${summaryCard("3. Tax & Compliance", 3, [
+          ["Charge Tax", model.chargeTaxOnBills ? "Enabled" : "Disabled"],
+          ["Default Tax Rate", `${model.defaultTaxRate}% ${model.taxLabel}${model.priceIncludesTax ? " (Inclusive)" : ""}`],
+          ["GST Number", model.gstNumber || "—"],
+          ["PAN Number", model.panNumber || "—"],
+          ["FSSAI Number", model.fssaiNumber || "—"],
+          ["FSSAI Expiry", model.fssaiExpiryDate || "—"],
+        ])}
+        ${summaryCard("4. Branding & Operating Details", 4, [
+          ["Logo", logoSrc ? "Selected (1:1 Cropped)" : "Default Logo"],
+          ["Show Logo on Receipts", model.showLogoOnReceipts ? "Yes" : "No"],
+          ["Seating Capacity", model.seatingCapacity],
+          ["Open Days", model.openDays],
+          ["Timezone", model.timezone],
+        ])}
       </div>
-      <div class="notice" style="margin-top:16px">Submitting saves your restaurant setup and opens your Manager Workspace.</div>
+      <div class="notice" style="margin-top:16px">Review your details above and click <strong>Save &amp; Update Profile</strong> to launch your workspace.</div>
     `;
   }
 
-  static renderStep(root, step, data) {
+  static renderStep(root, step, data, logoPreviewUrl = "") {
     if (!root) return;
     Logger.info("RegistrationView", `Rendering Step ${step} of 5`, { title: REGISTRATION_STEPS[step - 1] });
 
@@ -51,60 +94,67 @@ export class RegistrationView {
     if (step === 1) {
       fields = `
         <div class="form-grid two">
-          ${field("Owner Full Name *", "ownerName", data.ownerName, "text", 'id="ownerName" required maxlength="100"')}
-          ${field("Owner Email", "ownerEmail", data.ownerEmail, "email", 'id="ownerEmail" maxlength="120"')}
-          ${field("Restaurant / Contact Phone *", "phone", data.phone, "tel", 'id="phone" required pattern="[0-9+ ]{10,15}" placeholder="+91 9876543210"')}
+          ${field("Owner Full Name *", "ownerFullName", data.ownerFullName, "text", 'id="ownerFullName" required maxlength="100"')}
+          ${field("Owner Email *", "ownerEmail", data.ownerEmail, "email", 'id="ownerEmail" required maxlength="120"')}
+          ${field("Owner Mobile (10-digit) *", "ownerMobile", data.ownerMobile, "tel", 'id="ownerMobile" required maxlength="14" placeholder="8888888888"')}
           ${field("Restaurant Name *", "restaurantName", data.restaurantName, "text", 'id="restaurantName" required maxlength="100"')}
-          ${select("Business Type *", "businessType", ["Fine Dine", "QSR", "Cafe", "Bakery", "Restaurant"], data.businessType, 'id="businessType"')}
-          ${field("Legal Business Name", "legalName", data.legalName, "text", 'id="legalName" maxlength="120" placeholder="Optional"')}
-          ${field("City *", "city", data.city, "text", 'id="city" required maxlength="80"')}
-          ${field("Pincode *", "pincode", data.pincode, "text", 'id="pincode" required pattern="[0-9]{6}" maxlength="6" placeholder="492001"')}
+          ${select("Business Type *", "businessType", BUSINESS_TYPES, data.businessType, 'id="businessType" required')}
+          ${field("Legal / Registered Name", "legalName", data.legalName, "text", 'id="legalName" maxlength="120" placeholder="e.g. ABC Hospitality Pvt Ltd"')}
+          ${field("Display Name on Receipts", "displayName", data.displayName, "text", 'id="displayName" maxlength="80" placeholder="e.g. Rasoi"')}
         </div>
-        <label>Restaurant Address *<textarea id="address" name="address" required maxlength="400">${esc(data.address)}</textarea></label>
       `;
     } else if (step === 2) {
       fields = `
+        <label>Street Address *<textarea id="address" name="address" required maxlength="400">${esc(data.address)}</textarea></label>
         <div class="form-grid two">
-          ${field("Cuisine Type *", "cuisineType", data.cuisineType, "text", 'id="cuisineType" required maxlength="80" placeholder="Multi-Cuisine"')}
-          ${field("Seating Capacity *", "seatingCapacity", data.seatingCapacity, "number", 'id="seatingCapacity" required min="1" max="2000"')}
-          ${field("Opening Time *", "openingTime", data.openingTime, "text", 'id="openingTime" required maxlength="20" placeholder="09:00 AM"')}
-          ${field("Closing Time *", "closingTime", data.closingTime, "text", 'id="closingTime" required maxlength="20" placeholder="11:00 PM"')}
-        </div>
-        <div class="stack" style="gap:8px;margin-top:6px">
-          ${check("Dine-In Service", "hasDineIn", data.hasDineIn)}
-          ${check("Takeaway / Counter Pickup", "hasTakeaway", data.hasTakeaway)}
-          ${check("Delivery Orders", "hasDelivery", data.hasDelivery)}
+          ${field("Landmark", "landmark", data.landmark, "text", 'id="landmark" maxlength="120" placeholder="e.g. Near Metro"')}
+          ${field("City *", "city", data.city, "text", 'id="city" required maxlength="80"')}
+          ${field("State *", "state", data.state, "text", 'id="state" required maxlength="80"')}
+          ${field("Country *", "country", data.country, "text", 'id="country" required maxlength="60"')}
+          ${field("PIN Code (6-digit) *", "pinCode", data.pinCode, "text", 'id="pinCode" required pattern="[0-9]{6}" inputmode="numeric" maxlength="6" placeholder="560001"')}
+          ${field("Outlet Contact Number *", "contactNumber", data.contactNumber, "tel", 'id="contactNumber" required maxlength="14" placeholder="10-digit number"')}
+          ${field("Contact Email", "contactEmail", data.contactEmail, "email", 'id="contactEmail" maxlength="120"')}
+          ${field("WhatsApp Number", "whatsappNumber", data.whatsappNumber, "tel", 'id="whatsappNumber" maxlength="14" placeholder="Optional 10-digit"')}
         </div>
       `;
     } else if (step === 3) {
       fields = `
         <div class="form-grid two">
-          ${field("GSTIN (Optional)", "gstin", data.gstin, "text", 'id="gstin" maxlength="15"')}
-          ${field("FSSAI License (Optional)", "fssai", data.fssai, "text", 'id="fssai" maxlength="20"')}
-          ${field("Tax Label", "taxLabel", data.taxLabel, "text", 'id="taxLabel" maxlength="20"')}
-          ${field("Default Tax Rate (%)", "taxRate", data.taxRate, "number", 'id="taxRate" required min="0" max="100" step="0.01"')}
+          ${field("GST Number (15-char)", "gstNumber", data.gstNumber, "text", 'id="gstNumber" maxlength="15" placeholder="22AAAAA0000A1Z5"')}
+          ${field("PAN Number (10-char)", "panNumber", data.panNumber, "text", 'id="panNumber" maxlength="10" placeholder="ABCDE1234F"')}
+          ${select("Tax Label", "taxLabel", TAX_LABELS, data.taxLabel, 'id="taxLabel"')}
+          ${field("Default Tax Rate (%)", "defaultTaxRate", data.defaultTaxRate, "number", 'id="defaultTaxRate" required min="0" max="100" step="any" inputmode="decimal" placeholder="e.g. 2.5, 5.5, 18.0"')}
+          ${field("FSSAI Licence Number (14-digit)", "fssaiNumber", data.fssaiNumber, "text", 'id="fssaiNumber" maxlength="14" inputmode="numeric" placeholder="14-digit number"')}
+          ${field("FSSAI Expiry Date (dd-mm-yyyy)", "fssaiExpiryDate", data.fssaiExpiryDate, "text", 'id="fssaiExpiryDate" maxlength="10" placeholder="31-12-2026"')}
         </div>
         <div class="stack" style="gap:8px;margin-top:6px">
-          ${check("Charge Tax on Bills", "taxEnabled", data.taxEnabled)}
-          ${check("Prices are Tax-Inclusive", "isTaxInclusive", data.isTaxInclusive)}
+          ${check("Charge Tax on Bills", "chargeTaxOnBills", data.chargeTaxOnBills)}
+          ${check("Price Includes Tax", "priceIncludesTax", data.priceIncludesTax)}
         </div>
       `;
     } else if (step === 4) {
+      const preview = logoPreviewUrl || data.restaurantLogoUri || "./assets/images/logo.png";
       fields = `
+        <div class="row-start" style="gap:16px;align-items:center">
+          <img id="onboarding-logo-preview" src="${esc(preview)}" alt="Restaurant logo preview" style="width:72px;height:72px;border-radius:14px;object-fit:cover;border:1px solid var(--line);background:#fff">
+          <label style="flex:1">
+            Restaurant Logo (1:1 Center-Crop)
+            <input id="restaurantLogoFile" name="restaurantLogoFile" type="file" accept="image/png,image/jpeg,image/webp">
+          </label>
+        </div>
         <div class="form-grid two">
-          ${field("Receipt Invoice Prefix *", "receiptPrefix", data.receiptPrefix, "text", 'id="receiptPrefix" required maxlength="12"')}
-          ${field("UPI ID (Optional)", "upiId", data.upiId, "text", 'id="upiId" maxlength="100" placeholder="merchant@upi"')}
-          ${field("Service Charge Label", "serviceChargeLabel", data.serviceChargeLabel, "text", 'id="serviceChargeLabel" maxlength="40"')}
-          ${field("Service Charge (%)", "serviceChargePercent", data.serviceChargePercent, "number", 'id="serviceChargePercent" min="0" max="50" step="0.1"')}
+          ${field("Seating Capacity", "seatingCapacity", data.seatingCapacity, "text", 'id="seatingCapacity" maxlength="10" placeholder="40"')}
+          ${field("Open Days", "openDays", data.openDays, "text", 'id="openDays" maxlength="20" placeholder="7 / 7"')}
+          ${field("Timezone", "timezone", data.timezone, "text", 'id="timezone" maxlength="60" placeholder="Asia/Kolkata"')}
+          ${field("Receipt Invoice Prefix", "receiptPrefix", data.receiptPrefix, "text", 'id="receiptPrefix" maxlength="12" placeholder="RO"')}
         </div>
         <div class="stack" style="gap:8px;margin-top:6px">
-          ${check("Enable Service Charge", "serviceChargeEnabled", data.serviceChargeEnabled)}
-          ${check("Show Logo on Receipts", "showLogo", data.showLogo)}
+          ${check("Show Logo on Receipts", "showLogoOnReceipts", data.showLogoOnReceipts)}
           ${check("Show Customer Details on Receipts", "showCustomer", data.showCustomer)}
         </div>
       `;
     } else {
-      fields = RegistrationView.renderSummary(new RegistrationModel(data));
+      fields = RegistrationView.renderSummary(new RegistrationModel(data), logoPreviewUrl);
     }
 
     root.innerHTML = `
@@ -115,7 +165,7 @@ export class RegistrationView {
         <p class="error-message" data-form-error role="alert"></p>
         <div class="form-actions">
           ${step > 1 ? '<button type="button" class="button secondary" data-action="onboard-back">Back</button>' : '<button type="button" class="button secondary" data-action="onboard-logout">Sign Out</button>'}
-          <button type="submit" id="btn-complete-registration" class="button">${step === 5 ? "Complete Setup & Launch →" : "Continue →"}</button>
+          <button type="submit" id="btn-complete-registration" class="button">${step === 5 ? "Save & Update Profile →" : "Continue →"}</button>
         </div>
       </form>
     `;
