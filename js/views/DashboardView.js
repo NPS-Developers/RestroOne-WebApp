@@ -161,12 +161,35 @@ export class DashboardView {
                ${o ? btn("View Order", "order-detail", o.id, "small secondary") : ""}
                ${status === "FREE" ? btn("Reserve", "reserve", t.id, "small secondary") : ""}
                ${status === "RESERVED" ? btn("Release", "release-table", t.id, "small secondary") : ""}
+               ${["Owner", "Manager", "Waiter"].includes(session.role) ? btn("Table QR", "table-qr", t.id, "small secondary") : ""}
                ${["Owner", "Manager"].includes(session.role) ? btn("Edit", "edit-table", t.id, "small secondary") + (status === "FREE" ? btn("Delete", "delete-table", t.id, "small danger") : "") : ""}
              </div>
            </article>`;
          })
          .join("")}</div>
        ${list.length ? "" : empty("No tables match this filter", "table")}`
+    );
+  }
+
+  static openTableQRModal(table, restaurantId) {
+    const floorId = table.floorId || "default_floor";
+    const floorName = table.floor || "Ground Floor";
+    const relativePath = `customer-order.html?restaurantId=${encodeURIComponent(restaurantId)}&floorId=${encodeURIComponent(floorId)}&tableId=${encodeURIComponent(table.id)}&tableName=${encodeURIComponent(table.name)}&floorName=${encodeURIComponent(floorName)}`;
+    const fullUrl = new URL(relativePath, window.location.href).href;
+    const qrImgSrc = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=10&data=${encodeURIComponent(fullUrl)}`;
+
+    showModal(
+      `Table QR Code · ${table.name}`,
+      `<div style="display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center">
+         <p class="muted" style="margin:0">Table: <strong>${esc(table.name)}</strong> • Floor: <strong>${esc(floorName)}</strong></p>
+         <div style="padding:16px;background:#ffffff;border-radius:16px;display:inline-flex;align-items:center;justify-content:center;margin:0 auto">
+           <img id="table-qr-img" src="${esc(qrImgSrc)}" crossorigin="anonymous" alt="QR code for ${esc(table.name)}" width="220" height="220" style="display:block">
+         </div>
+         <div class="form-actions" style="justify-content:center;width:100%;margin-top:4px">
+           ${btn("Download QR", "download-table-qr", table.id, "secondary", "export")}
+           <a class="button" href="${esc(relativePath)}" target="_blank" rel="noopener" data-action="preview-table-qr">👁️ Preview Customer View</a>
+         </div>
+       </div>`,
     );
   }
 

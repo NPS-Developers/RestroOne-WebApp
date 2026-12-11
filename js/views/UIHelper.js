@@ -6,6 +6,7 @@ import { OrderModel } from "../models/OrderModel.js";
 import { getLandingPageForRole, isPageAllowedForRole } from "../services/AuthService.js";
 import { ErrorHandler } from "../utils/ErrorHandler.js";
 import { Logger } from "../utils/Logger.js";
+import { openQRScannerModal, stopQRScanner } from "../utils/QRScannerHelper.js";
 
 /**
  * Converts any string into a deterministic 4-digit number (1000 - 9999).
@@ -159,25 +160,37 @@ export const tableName = (o, w) =>
 
 export const notify = (msg) => ErrorHandler.showToast(msg);
 
-export function showModal(title, content, printing = false) {
+export function showModal(title, content, printing = false, closable = true) {
   const modal = modalEl();
   if (!modal) return;
   if (modal.open) modal.close();
   modal.classList.toggle("printing", printing);
-  modal.innerHTML = `<div class="modal-header"><h2 id="modal-title">${esc(title)}</h2><button type="button" class="icon-button" data-action="close" aria-label="Close dialog">×</button></div><div class="modal-body">${content}</div>`;
+  modal.dataset.locked = closable ? "" : "1";
+  const closeBtn = closable
+    ? '<button type="button" class="icon-button" data-action="close" aria-label="Close dialog">×</button>'
+    : "";
+  modal.innerHTML = `<div class="modal-header"><h2 id="modal-title">${esc(title)}</h2>${closeBtn}</div><div class="modal-body">${content}</div>`;
   modal.showModal();
   document.body.classList.add("modal-open");
 }
 
 export function closeModal() {
+  stopQRScanner();
   const modal = modalEl();
   if (!modal) return;
+  modal.dataset.locked = "";
   if (modal.open) modal.close();
   document.body.classList.remove("modal-open");
   modal.classList.remove("printing");
 }
 
-modalEl()?.addEventListener("close", () => document.body.classList.remove("modal-open"));
+modalEl()?.addEventListener("cancel", (event) => {
+  if (modalEl()?.dataset.locked === "1") event.preventDefault();
+});
+modalEl()?.addEventListener("close", () => {
+  stopQRScanner();
+  document.body.classList.remove("modal-open");
+});
 
 export function confirmAction(title, text, action, id) {
   showModal(
@@ -520,6 +533,7 @@ export function renderShell(activeSession, snapshot, workspace, activeView, allo
           <div class="topbar-title">${VIEW_META[activeView][0]}<small>Restaurant operations</small></div>
         </div>
         <div class="topbar-right">
+          ${["Owner", "Manager", "Waiter", "Cashier"].includes(activeSession.role) ? '<button type="button" class="button small secondary" data-action="scan-qr" title="Scan Table QR">📷 Scan Table QR</button>' : ""}
           <small class="date-label muted">${new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}</small>
           <select class="workspace-select" id="workspace-select" aria-label="Restaurant workspace">
             ${snapshot.restaurants
@@ -635,6 +649,10 @@ export function bindSharedShellEvents({
       }
       if (a === "close-nav") {
         setNavOpen(false);
+        return;
+      }
+      if (a === "scan-qr") {
+        await openQRScannerModal();
         return;
       }
       if (a === "print") {

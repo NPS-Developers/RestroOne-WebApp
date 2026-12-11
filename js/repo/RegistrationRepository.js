@@ -8,9 +8,16 @@ import { Logger } from "../utils/Logger.js";
 
 export class RegistrationRepository {
   static async completeRestaurantRegistration(registrationModel) {
-    Logger.info("RegistrationRepo", "Submitting registration payload...", registrationModel);
+    Logger.info("RegistrationRepo", "Saving restaurant registration payload...", {
+      ownerUid: registrationModel.ownerUid,
+      restaurantName: registrationModel.restaurantName,
+    });
 
-    // 1. Generate new restaurant document ID or use existing
+    if (!registrationModel.ownerUid) {
+      throw new Error("Owner UID is required to complete registration.");
+    }
+
+    // 1. Generate new restaurant document ID if not present
     const resCollectionRef = firestoreSDK.collection(db, "restaurants");
     const restaurantRef = registrationModel.restaurantId
       ? firestoreSDK.doc(db, "restaurants", registrationModel.restaurantId)
@@ -18,9 +25,9 @@ export class RegistrationRepository {
 
     registrationModel.restaurantId = restaurantRef.id;
 
-    // 2. Save Restaurant Document (with explicit ownerUid)
+    // 2. Save Restaurant Document (includes explicit ownerUid for Security Rules)
     await firestoreSDK.setDoc(restaurantRef, registrationModel.toFirestoreMap(), { merge: true });
-    Logger.success("RegistrationRepo", "Restaurant created in Firestore!", restaurantRef.id);
+    Logger.success("RegistrationRepo", "Restaurant document created!", restaurantRef.id);
 
     // 3. Update User Profile in users/{ownerUid}
     const userRef = firestoreSDK.doc(db, "users", registrationModel.ownerUid);
@@ -38,7 +45,7 @@ export class RegistrationRepository {
       { merge: true },
     );
 
-    Logger.success("RegistrationRepo", "User profile updated successfully!", registrationModel.ownerUid);
+    Logger.success("RegistrationRepo", "User profile updated with setup status!", registrationModel.ownerUid);
 
     return restaurantRef.id;
   }
