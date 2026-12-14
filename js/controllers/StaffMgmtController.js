@@ -13,6 +13,7 @@ import {
   bindSharedShellEvents,
   closeModal,
   confirmAction,
+  getInitialSearchQuery,
   mountWorkspaceShell,
   notify,
   renderWithSearchFocus,
@@ -20,7 +21,7 @@ import {
 import { WorkspaceCoordinator } from "../services/WorkspaceService.js";
 
 let session = null;
-let query = "";
+let query = getInitialSearchQuery();
 
 function renderPage() {
   if (!session) return;
@@ -39,6 +40,7 @@ function initStaffPage() {
   bindSharedShellEvents({
     page: "staff",
     getSession: () => session,
+    getSnapshot: () => WorkspaceCoordinator.getSnapshot(),
     getWorkspace: () => WorkspaceCoordinator.getWorkspace(),
     onSignOut: async () => {
       await AuthRepository.signOut();

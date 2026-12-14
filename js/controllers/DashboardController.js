@@ -24,6 +24,7 @@ import {
   closeModal,
   confirmAction,
   downloadCSV,
+  getInitialSearchQuery,
   mountWorkspaceShell,
   notify,
   renderWithSearchFocus,
@@ -37,7 +38,7 @@ const root = document.querySelector("#root");
 let session = null;
 
 let view = "dashboard";
-let query = "";
+let query = getInitialSearchQuery();
 let filter = "All";
 let typeFilter = "All";
 let floor = "All";
@@ -158,6 +159,7 @@ function initDashboardPage() {
       window.location.href = routes[v];
       return;
     }
+    WorkspaceCoordinator.setDashboardView(v);
     view = v;
     query = "";
     filter = "All";
@@ -170,6 +172,7 @@ function initDashboardPage() {
   bindSharedShellEvents({
     page,
     getSession: () => session,
+    getSnapshot: () => WorkspaceCoordinator.getSnapshot(),
     getWorkspace: () => WorkspaceCoordinator.getWorkspace(),
     onSignOut: async () => {
       await AuthRepository.signOut();
@@ -433,6 +436,7 @@ function initDashboardPage() {
               available: checked("available"),
               variants: parseOptions(val("variants")),
               addons: parseOptions(val("addons")),
+              replaceAddons: true,
             },
             existing,
           );
@@ -558,6 +562,7 @@ function initDashboardPage() {
   window.addEventListener("hashchange", () => {
     const target = location.hash.slice(1);
     if (session && ROLE_VIEWS[session.role].includes(target) && view !== target) {
+      WorkspaceCoordinator.setDashboardView(target);
       view = target;
       query = "";
       filter = "All";

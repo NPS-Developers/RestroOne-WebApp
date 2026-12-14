@@ -6,12 +6,13 @@
 import { ROLE_VIEWS } from "../models/UserModel.js";
 import { AuthRepository } from "../repo/AuthRepository.js";
 import { MenuRepository } from "../repo/MenuRepository.js";
+import { StorageService } from "../services/StorageService.js";
 import { ErrorHandler } from "../utils/ErrorHandler.js";
 import { MenuView } from "../views/MenuView.js";
 import {
   bindSharedShellEvents,
   closeModal,
-  confirmAction,
+  getInitialSearchQuery,
   mountWorkspaceShell,
   notify,
   renderWithSearchFocus,
@@ -20,7 +21,7 @@ import { WorkspaceCoordinator } from "../services/WorkspaceService.js";
 
 let session = null;
 let category = "All";
-let query = "";
+let query = getInitialSearchQuery();
 
 function parseVariants(text) {
   if (!text || !text.trim()) return [];
@@ -33,6 +34,22 @@ function parseVariants(text) {
       const price = Number(String(amount || "").trim());
       if (!name?.trim() || amount === undefined || rest.length || !Number.isFinite(price) || price < 0) {
         throw new Error("Use name | price for each variant (e.g. Regular | 149)");
+      }
+      return { name: name.trim(), price };
+    });
+}
+
+function parseOptions(text) {
+  if (!text || !text.trim()) return [];
+  return text
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const [name, amount, ...rest] = line.split("|");
+      const price = Number(String(amount || "").trim());
+      if (!name?.trim() || amount === undefined || rest.length || !Number.isFinite(price) || price < 0) {
+        throw new Error("Use name | price for each add-on (e.g. Extra cheese | 30)");
       }
       return { name: name.trim(), price };
     });
@@ -54,6 +71,7 @@ function initMenuPage() {
   bindSharedShellEvents({
     page: "menu",
     getSession: () => session,
+    getSnapshot: () => WorkspaceCoordinator.getSnapshot(),
     getWorkspace: () => WorkspaceCoordinator.getWorkspace(),
     onSignOut: async () => {
       await AuthRepository.signOut();
@@ -93,7 +111,9 @@ function initMenuPage() {
 
       if (a === "edit-menu") {
         WorkspaceCoordinator.roleGuard(["Owner", "Manager"]);
-        MenuView.openItemModal(id, w);
+        const item = w.menu.find((i) => i.id === id) || {};
+        if (item.cloudPath) item.addons = await WorkspaceCoordinator.loadAddons(item.id);
+        MenuView.openModal(item, w);
         return;
       }
 
@@ -157,6 +177,11 @@ function initMenuPage() {
         const existing = w.menu.find((r) => r.id === id);
         if (existing && existing.categoryId !== cat.id) throw new Error("Cannot change live item category — delete and re-add");
         if (!Number.isFinite(numVal("price")) || numVal("price") < 0) throw new Error("Enter a valid price");
+        let imageUrl = val("imageUrl");
+        const imageFile = fd.get("imageFile");
+        if (imageFile instanceof File && imageFile.size > 0) {
+          imageUrl = await StorageService.uploadMenuImage(rid, imageFile);
+        }
         await MenuRepository.saveMenuItem(
           rid,
           cat,
@@ -166,12 +191,13 @@ function initMenuPage() {
             name: val("name"),
             category: cat.name,
             price: numVal("price"),
-            imageUrl: val("imageUrl"),
+            imageUrl,
             description: val("description"),
             veg: checked("veg"),
             available: checked("available"),
             variants: parseVariants(val("variants")),
-            addons: [],
+            addons: parseOptions(val("addons")),
+            replaceAddons: true,
           },
           existing,
         );

@@ -26,49 +26,61 @@ export class TableRepository {
   static watchFloorsAndTables(rid, { onFloors, onTables }, onError) {
     const f = firestoreSDK;
     let active = true;
-    let tableUnsubs = [];
-    const floorTables = new Map();
-
-    const stopTables = () => {
-      tableUnsubs.splice(0).forEach((fn) => fn());
+    const floors = new Map();
+    const tableUnsubs = new Map();
+    const tableSnapshots = new Map();
+    const emitTables = () => {
+      const orderedFloors = [...floors.values()].sort((a, b) => a.display - b.display);
+      onTables(
+        orderedFloors.flatMap((floor) =>
+          (tableSnapshots.get(floor.id) || []).map((docSnap) =>
+            TableModel.fromFirestore(docSnap, floor.id, floor.name),
+          ),
+        ),
+      );
     };
 
     const stopFloors = f.onSnapshot(
       f.collection(db, `restaurants/${segment(rid)}/res_floors`),
       (snap) => {
         if (!active) return;
-        stopTables();
-        floorTables.clear();
-        const floorRecords = snap.docs
-          .map((docSnap) => ({
+        const nextFloors = snap.docs.map((docSnap) => ({
             id: docSnap.id,
             name: docSnap.data().floorName || docSnap.data().name || "Floor",
             display: docSnap.data().displayFloor || 0,
-          }))
-          .sort((a, b) => a.display - b.display);
+          }));
+        const nextIds = new Set(nextFloors.map((floor) => floor.id));
+        for (const [floorId, stop] of tableUnsubs) {
+          if (!nextIds.has(floorId)) {
+            stop();
+            tableUnsubs.delete(floorId);
+            tableSnapshots.delete(floorId);
+          }
+        }
+        floors.clear();
+        nextFloors.forEach((floor) => floors.set(floor.id, floor));
+        const floorRecords = [...floors.values()].sort((a, b) => a.display - b.display);
         onFloors(floorRecords);
+        emitTables();
 
         if (!floorRecords.length) {
-          onTables([]);
           return;
         }
 
         for (const fl of floorRecords) {
+          if (tableUnsubs.has(fl.id)) continue;
           const stopFloorTables = f.onSnapshot(
             f.collection(db, TableRepository.floorPath(rid, fl.id) + "/floor_tables"),
             (tableSnap) => {
-              if (!active) return;
-              floorTables.set(
-                fl.id,
-                tableSnap.docs.map((docSnap) => TableModel.fromFirestore(docSnap, fl.id, fl.name)),
-              );
-              onTables([...floorTables.values()].flat());
+              if (!active || !floors.has(fl.id)) return;
+              tableSnapshots.set(fl.id, tableSnap.docs);
+              emitTables();
             },
             (err) => {
               if (active && onError) onError(err);
             },
           );
-          tableUnsubs.push(stopFloorTables);
+          tableUnsubs.set(fl.id, stopFloorTables);
         }
       },
       (err) => {
@@ -78,7 +90,9 @@ export class TableRepository {
 
     return () => {
       active = false;
-      stopTables();
+      tableUnsubs.forEach((stop) => stop());
+      tableUnsubs.clear();
+      tableSnapshots.clear();
       stopFloors();
     };
   }

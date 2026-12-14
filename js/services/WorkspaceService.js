@@ -19,8 +19,17 @@ let session = null;
 let state = null;
 let unsubs = [];
 let subscriberCallbacks = new Set();
+let updateScheduled = false;
+let settingsOnlyDashboardWatch = false;
 
-const emitUpdate = () => subscriberCallbacks.forEach((cb) => cb());
+const emitUpdate = () => {
+  if (updateScheduled) return;
+  updateScheduled = true;
+  requestAnimationFrame(() => {
+    updateScheduled = false;
+    subscriberCallbacks.forEach((cb) => cb());
+  });
+};
 
 export const WorkspaceCoordinator = {
   id: genId,
@@ -77,23 +86,42 @@ export const WorkspaceCoordinator = {
   stopListeners() {
     unsubs.splice(0).forEach((fn) => fn());
   },
+  suspend() {
+    WorkspaceCoordinator.stopListeners();
+  },
+  resume() {
+    if (!state || !session) return;
+    WorkspaceCoordinator.watchRestaurant(state.activeRestaurantId);
+    emitUpdate();
+  },
   disconnect() {
     WorkspaceCoordinator.stopListeners();
     session = null;
     state = null;
   },
-  async watchRestaurant(rid) {
+  async watchRestaurant(rid, options = {}) {
     WorkspaceCoordinator.stopListeners();
     const w = state.workspaces[rid];
-    const activeGroup = new Map();
     const activeRoot = new Map();
     const tableActive = new Map();
     const completed = new Map();
-    let tableOrderUnsubs = [];
+    const tableOrderUnsubs = new Map();
+    const page = typeof document !== "undefined" ? document.body?.dataset.page || "" : "";
+    const settingsOnly = page === "dashboard" && (options.settingsOnly ?? location.hash.slice(1) === "settings");
+    settingsOnlyDashboardWatch = settingsOnly;
+    const needsDashboardData = page === "dashboard" && !settingsOnly;
+    const needsOrders = !page || needsDashboardData || ["pos", "kds", "billing"].includes(page);
+    const needsCompleted = !page || needsDashboardData || page === "billing";
+    const needsMenu = !page || needsDashboardData || ["pos", "menu"].includes(page);
+    const needsTables = needsOrders;
+    const needsInventory = !page || needsDashboardData || page === "inventory";
+    const needsStaff = !page || needsDashboardData || page === "staff";
+    const needsCustomers = !page || needsDashboardData || page === "customers";
+    const needsLogs = !page || needsDashboardData;
 
     const combineOrders = () => {
       const map = new Map(
-        [...activeRoot.values(), ...tableActive.values(), ...activeGroup.values(), ...completed.values()].map((o) => [
+        [...activeRoot.values(), ...tableActive.values(), ...completed.values()].map((o) => [
           o.id,
           o,
         ]),
@@ -105,7 +133,7 @@ export const WorkspaceCoordinator = {
     const onError = (err) => notify(ErrorHandler.format(err));
 
     unsubs.push(
-      () => tableOrderUnsubs.splice(0).forEach((fn) => fn()),
+      () => tableOrderUnsubs.forEach((stop) => stop()),
       OrderRepository.watchRestaurantData(
         rid,
         {
@@ -115,33 +143,31 @@ export const WorkspaceCoordinator = {
             if (res) res.status = settings.operationalStatus;
             emitUpdate();
           },
-          onActiveRoot: (list) => {
+          onActiveRoot: needsOrders ? (list) => {
             activeRoot.clear();
             for (const o of list) activeRoot.set(o.cloudPath, o);
             combineOrders();
-          },
-          onActiveGroup: (list) => {
-            activeGroup.clear();
-            for (const o of list) activeGroup.set(o.cloudPath, o);
-            combineOrders();
-          },
-          onCompleted: (list) => {
+          } : undefined,
+          onCompleted: needsCompleted ? (list) => {
             completed.clear();
             for (const o of list) completed.set(o.cloudPath, o);
             combineOrders();
-          },
-          onCustomers: (list) => {
+          } : undefined,
+          onCustomers: needsCustomers ? (list) => {
             w.customers = list;
             emitUpdate();
-          },
-          onLogs: (list) => {
+          } : undefined,
+          onLogs: needsLogs ? (list) => {
             state.logs = list;
             emitUpdate();
-          },
+          } : undefined,
         },
         onError,
       ),
-      MenuRepository.watchCategoriesAndItems(
+    );
+
+    if (needsMenu) {
+      unsubs.push(MenuRepository.watchCategoriesAndItems(
         rid,
         {
           onCategories: (records) => {
@@ -155,8 +181,11 @@ export const WorkspaceCoordinator = {
           },
         },
         onError,
-      ),
-      TableRepository.watchFloorsAndTables(
+      ));
+    }
+
+    if (needsTables) {
+      unsubs.push(TableRepository.watchFloorsAndTables(
         rid,
         {
           onFloors: (records) => {
@@ -166,46 +195,71 @@ export const WorkspaceCoordinator = {
           },
           onTables: (tables) => {
             w.tables = tables;
-            tableOrderUnsubs.splice(0).forEach((fn) => fn());
-            tableActive.clear();
+            const nextPaths = new Set(tables.map((table) => table.cloudPath));
+            let removedOrders = false;
+            for (const [path, stop] of tableOrderUnsubs) {
+              if (!nextPaths.has(path)) {
+                stop();
+                tableOrderUnsubs.delete(path);
+                for (const orderPath of [...tableActive.keys()]) {
+                  if (orderPath.startsWith(path + "/")) {
+                    tableActive.delete(orderPath);
+                    removedOrders = true;
+                  }
+                }
+              }
+            }
             for (const t of tables) {
-              tableOrderUnsubs.push(
+              if (tableOrderUnsubs.has(t.cloudPath)) continue;
+              tableOrderUnsubs.set(
+                t.cloudPath,
                 OrderRepository.watchTableOrders(t.cloudPath, (orders) => {
                   for (const p of [...tableActive.keys()]) {
                     if (p.startsWith(t.cloudPath + "/")) tableActive.delete(p);
                   }
                   for (const o of orders) tableActive.set(o.cloudPath, o);
                   combineOrders();
-                }),
+                }, onError),
               );
             }
+            if (removedOrders) combineOrders();
             emitUpdate();
           },
         },
         onError,
-      ),
-      InventoryRepository.watchInventory(
+      ));
+    }
+
+    if (needsInventory) {
+      unsubs.push(InventoryRepository.watchInventory(
         rid,
         (items) => {
           w.inventory = items;
           emitUpdate();
         },
         onError,
-      ),
-      StaffRepository.subscribe(
+      ));
+    }
+
+    if (needsStaff) {
+      unsubs.push(StaffRepository.subscribe(
         rid,
         (roster) => {
           w.staff = roster;
           emitUpdate();
         },
         onError,
-      ),
-    );
+      ));
+    }
   },
   async switchRestaurant(id) {
     if (!state?.workspaces?.[id]) throw new Error("Restaurant not linked to this session");
     state.activeRestaurantId = id;
     await WorkspaceCoordinator.watchRestaurant(id);
+  },
+  async setDashboardView(view) {
+    if (view === "settings" || !settingsOnlyDashboardWatch || !state) return;
+    await WorkspaceCoordinator.watchRestaurant(state.activeRestaurantId, { settingsOnly: false });
   },
   async transitionOrder(orderId, status, reason = "") {
     WorkspaceCoordinator.roleGuard(
@@ -488,5 +542,11 @@ export const WorkspaceCoordinator = {
 };
 
 if (typeof window !== "undefined") {
-  window.addEventListener("pagehide", () => WorkspaceCoordinator.disconnect());
+  window.addEventListener("pagehide", (event) => {
+    if (event.persisted) WorkspaceCoordinator.suspend();
+    else WorkspaceCoordinator.disconnect();
+  });
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) WorkspaceCoordinator.resume();
+  });
 }

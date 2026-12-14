@@ -27,46 +27,59 @@ export class MenuRepository {
   static watchCategoriesAndItems(rid, { onCategories, onMenu }, onError) {
     const f = firestoreSDK;
     let active = true;
-    let itemUnsubs = [];
-    const categoryItems = new Map();
-
-    const stopItems = () => {
-      itemUnsubs.splice(0).forEach((fn) => fn());
+    const categories = new Map();
+    const itemUnsubs = new Map();
+    const itemSnapshots = new Map();
+    const emitMenu = () => {
+      onMenu(
+        [...categories.values()].flatMap((category) =>
+          (itemSnapshots.get(category.id) || []).map((docSnap) =>
+            MenuItemModel.fromFirestore(docSnap, category.id, category.name),
+          ),
+        ),
+      );
     };
 
     const stopCategories = f.onSnapshot(
       f.collection(db, `restaurants/${segment(rid)}/menu_categories`),
       (snap) => {
         if (!active) return;
-        stopItems();
-        categoryItems.clear();
-        const categoryRecords = snap.docs.map((docSnap) => ({
+        const nextCategories = snap.docs.map((docSnap) => ({
           id: docSnap.id,
           name: docSnap.data().menuCategoryName || docSnap.data().name || "Category",
         }));
+        const nextIds = new Set(nextCategories.map((category) => category.id));
+        for (const [categoryId, stop] of itemUnsubs) {
+          if (!nextIds.has(categoryId)) {
+            stop();
+            itemUnsubs.delete(categoryId);
+            itemSnapshots.delete(categoryId);
+          }
+        }
+        categories.clear();
+        nextCategories.forEach((category) => categories.set(category.id, category));
+        const categoryRecords = [...categories.values()];
         onCategories(categoryRecords);
+        emitMenu();
 
         if (!categoryRecords.length) {
-          onMenu([]);
           return;
         }
 
         for (const cat of categoryRecords) {
+          if (itemUnsubs.has(cat.id)) continue;
           const stopFood = f.onSnapshot(
             f.collection(db, MenuRepository.categoryPath(rid, cat.id) + "/menu_food_items"),
             (foods) => {
-              if (!active) return;
-              categoryItems.set(
-                cat.id,
-                foods.docs.map((docSnap) => MenuItemModel.fromFirestore(docSnap, cat.id, cat.name)),
-              );
-              onMenu([...categoryItems.values()].flat());
+              if (!active || !categories.has(cat.id)) return;
+              itemSnapshots.set(cat.id, foods.docs);
+              emitMenu();
             },
             (err) => {
               if (active && onError) onError(err);
             },
           );
-          itemUnsubs.push(stopFood);
+          itemUnsubs.set(cat.id, stopFood);
         }
       },
       (err) => {
@@ -76,7 +89,9 @@ export class MenuRepository {
 
     return () => {
       active = false;
-      stopItems();
+      itemUnsubs.forEach((stop) => stop());
+      itemUnsubs.clear();
+      itemSnapshots.clear();
       stopCategories();
     };
   }
@@ -113,11 +128,16 @@ export class MenuRepository {
     });
     const payload = model.toFirestorePayload(categoryRecord.name);
 
-    const previousAddons = await f.getDocs(f.collection(db, path + "/addons"));
-    const addonRefs = (entity.addons || []).map((a) => ({
-      ref: f.doc(f.collection(db, path + "/addons")),
-      data: { name: a.name, price: a.price },
-    }));
+    const replaceAddons = entity.replaceAddons === true;
+    const previousAddons = replaceAddons
+      ? await f.getDocs(f.collection(db, path + "/addons"))
+      : { docs: [], size: 0 };
+    const addonRefs = replaceAddons
+      ? (entity.addons || []).map((a) => ({
+          ref: f.doc(f.collection(db, path + "/addons")),
+          data: { name: a.name, price: a.price },
+        }))
+      : [];
     if (addonRefs.length + previousAddons.size > 400) {
       throw new Error("Too many add-ons for a single edit");
     }
@@ -130,8 +150,10 @@ export class MenuRepository {
       if (!old.exists()) {
         tx.update(parentRef, { itemCount: num(parentDoc.data()?.itemCount) + 1 });
       }
-      for (const d of previousAddons.docs) tx.delete(d.ref);
-      for (const addon of addonRefs) tx.set(addon.ref, addon.data);
+      if (replaceAddons) {
+        for (const d of previousAddons.docs) tx.delete(d.ref);
+        for (const addon of addonRefs) tx.set(addon.ref, addon.data);
+      }
     });
 
     return model;

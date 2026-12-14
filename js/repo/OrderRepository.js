@@ -110,7 +110,7 @@ export class OrderRepository {
 
   static watchRestaurantData(
     rid,
-    { onSettings, onActiveRoot, onActiveGroup, onCompleted, onCustomers, onLogs },
+    { onSettings, onActiveRoot, onCompleted, onCustomers, onLogs },
     onError,
   ) {
     const f = firestoreSDK;
@@ -123,27 +123,28 @@ export class OrderRepository {
         },
         onError,
       ),
-      f.onSnapshot(
-        f.query(f.collectionGroup(db, "active_orders"), f.where("restaurantId", "==", rid)),
-        (snap) => {
-          const items = snap.docs
-            .filter((d) => d.ref.path.startsWith(base + "/"))
-            .map((d) => OrderModel.fromFirestore(d));
-          onActiveGroup(items);
-        },
-        () => { },
-      ),
-      f.onSnapshot(
-        f.collection(db, `${base}/active_orders`),
-        (snap) => onActiveRoot(snap.docs.map((d) => OrderModel.fromFirestore(d))),
-        () => { },
-      ),
-      f.onSnapshot(
+    ];
+
+    if (onActiveRoot) {
+      unsubs.push(
+        f.onSnapshot(
+          f.collection(db, `${base}/active_orders`),
+          (snap) => onActiveRoot(snap.docs.map((d) => OrderModel.fromFirestore(d))),
+          onError,
+        ),
+      );
+    }
+
+    if (onCompleted) {
+      unsubs.push(f.onSnapshot(
         f.collection(db, `${base}/completed_orders`),
         (snap) => onCompleted(snap.docs.map((d) => OrderModel.fromFirestore(d))),
         onError,
-      ),
-      f.onSnapshot(
+      ));
+    }
+
+    if (onCustomers) {
+      unsubs.push(f.onSnapshot(
         f.collection(db, `${base}/customers`),
         (snap) =>
           onCustomers(
@@ -159,8 +160,11 @@ export class OrderRepository {
             }),
           ),
         onError,
-      ),
-      f.onSnapshot(
+      ));
+    }
+
+    if (onLogs) {
+      unsubs.push(f.onSnapshot(
         f.collection(db, `${base}/logs`),
         (snap) =>
           onLogs(
@@ -178,19 +182,19 @@ export class OrderRepository {
               .sort((a, b) => b.createdAt - a.createdAt)
               .slice(0, 200),
           ),
-        () => { },
-      ),
-    ];
+        onError,
+      ));
+    }
 
     return () => unsubs.forEach((stop) => stop());
   }
 
-  static watchTableOrders(tableCloudPath, onUpdate) {
+  static watchTableOrders(tableCloudPath, onUpdate, onError) {
     const f = firestoreSDK;
     return f.onSnapshot(
       f.collection(db, `${tableCloudPath}/active_orders`),
       (snap) => onUpdate(snap.docs.map((d) => OrderModel.fromFirestore(d))),
-      () => { },
+      onError,
     );
   }
 
@@ -207,17 +211,14 @@ export class OrderRepository {
   static async fetchAllOrders(rid, tableCloudPaths = []) {
     const f = firestoreSDK;
     const base = OrderRepositoryPaths.restaurant(rid);
-    const [groupSnap, rootSnap, completedSnap] = await Promise.all([
-      f.getDocs(f.query(f.collectionGroup(db, "active_orders"), f.where("restaurantId", "==", rid))).catch(() => ({
-        docs: [],
-      })),
-      f.getDocs(f.collection(db, `${base}/active_orders`)).catch(() => ({ docs: [] })),
-      f.getDocs(f.collection(db, `${base}/completed_orders`)).catch(() => ({ docs: [] })),
+    const [rootSnap, completedSnap] = await Promise.all([
+      f.getDocs(f.collection(db, `${base}/active_orders`)),
+      f.getDocs(f.collection(db, `${base}/completed_orders`)),
     ]);
     const tableSnaps = await Promise.all(
-      tableCloudPaths.map((p) => f.getDocs(f.collection(db, `${p}/active_orders`)).catch(() => ({ docs: [] }))),
+      tableCloudPaths.map((p) => f.getDocs(f.collection(db, `${p}/active_orders`))),
     );
-    const allActive = [...rootSnap.docs, ...tableSnaps.flatMap((s) => s.docs), ...groupSnap.docs].filter((d) =>
+    const allActive = [...rootSnap.docs, ...tableSnaps.flatMap((s) => s.docs)].filter((d) =>
       d.ref.path.startsWith(base + "/"),
     );
     return [

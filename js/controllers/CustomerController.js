@@ -9,6 +9,7 @@ import { ErrorHandler } from "../utils/ErrorHandler.js";
 import { CustomerView } from "../views/CustomerView.js";
 import {
   bindSharedShellEvents,
+  getInitialSearchQuery,
   mountWorkspaceShell,
   notify,
   renderWithSearchFocus,
@@ -16,7 +17,7 @@ import {
 import { WorkspaceCoordinator } from "../services/WorkspaceService.js";
 
 let session = null;
-let query = "";
+let query = getInitialSearchQuery();
 
 function renderPage() {
   if (!session) return;
@@ -34,6 +35,7 @@ function initCustomerPage() {
   bindSharedShellEvents({
     page: "customers",
     getSession: () => session,
+    getSnapshot: () => WorkspaceCoordinator.getSnapshot(),
     getWorkspace: () => WorkspaceCoordinator.getWorkspace(),
     onSignOut: async () => {
       await AuthRepository.signOut();

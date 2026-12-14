@@ -6,7 +6,7 @@
 .legal-page {
   color-scheme: light;
   min-height: 100vh;
-  background: #f8efdf url("../assets/images/app-background.png") center/cover fixed;
+  background: #f8efdf url("../assets/images/app-background.jpg") center/cover fixed;
   color: #2d2825;
   display: flex;
   flex-direction: column;
@@ -71,7 +71,7 @@
 }
 
 .legal-nav a.active {
-  background: #6750a4;
+  background: #9b5f3e;
   color: #ffffff;
 }
 
@@ -103,8 +103,8 @@
   display: inline-block;
   padding: 6px 12px;
   border-radius: 999px;
-  background: #f3e9f4;
-  color: #6750a4;
+  background: #f3e7da;
+  color: #805037;
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.03em;
@@ -230,8 +230,8 @@
 .legal-form select:focus,
 .legal-form textarea:focus {
   outline: none;
-  border-color: #6750a4;
-  box-shadow: 0 0 0 3px #6750a422;
+  border-color: #9b5f3e;
+  box-shadow: 0 0 0 3px #9b5f3e22;
 }
 
 .legal-form .error-message {
@@ -259,7 +259,7 @@
 }
 
 .legal-footer a {
-  color: #6750a4;
+  color: #89583f;
   text-decoration: none;
   font-weight: 600;
 }

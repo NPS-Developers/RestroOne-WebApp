@@ -30,11 +30,13 @@ export class AuthRepository {
 
   static async resolveSession(user, hints = {}) {
     const f = firestoreSDK;
-    const token = await user.getIdTokenResult();
+    const [token, userDoc] = await Promise.all([
+      user.getIdTokenResult(),
+      f.getDoc(f.doc(db, "users", user.uid)).catch(() => null),
+    ]);
     let profile = null;
     let staffDocId = "";
 
-    const userDoc = await f.getDoc(f.doc(db, "users", user.uid)).catch(() => null);
     if (userDoc?.exists()) profile = userDoc.data();
 
     if (!profile) {
@@ -124,8 +126,12 @@ export class AuthRepository {
     ];
 
     const memberships = [];
-    for (const restaurantId of candidateRestaurantIds) {
-      const member = await f.getDoc(f.doc(db, "restaurants", restaurantId, "members", user.uid)).catch(() => null);
+    const memberDocs = await Promise.all(candidateRestaurantIds.map((restaurantId) =>
+      f.getDoc(f.doc(db, "restaurants", restaurantId, "members", user.uid)).catch(() => null),
+    ));
+    for (let i = 0; i < candidateRestaurantIds.length; i++) {
+      const restaurantId = candidateRestaurantIds[i];
+      const member = memberDocs[i];
       if (member?.exists() && member.data().active !== false) {
         const data = member.data();
         if (typeof data.role === "string") {

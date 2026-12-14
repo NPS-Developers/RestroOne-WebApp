@@ -8,10 +8,24 @@
   display: inline-block;
   flex-shrink: 0;
   vertical-align: middle;
-  fill: currentColor;
-  background: currentColor;
-  mask: var(--icon) center/contain no-repeat;
-  -webkit-mask: var(--icon) center/contain no-repeat;
+  object-fit: contain;
+}
+
+.icon-tile .icon {
+  filter: brightness(0) saturate(100%) invert(37%) sepia(15%) saturate(1220%) hue-rotate(342deg) brightness(91%) contrast(87%);
+}
+
+.icon-tile.green .icon,
+.success-icon .icon {
+  filter: brightness(0) saturate(100%) invert(54%) sepia(65%) saturate(518%) hue-rotate(107deg) brightness(94%) contrast(88%);
+}
+
+.icon-tile.orange .icon {
+  filter: brightness(0) saturate(100%) invert(68%) sepia(88%) saturate(837%) hue-rotate(2deg) brightness(103%) contrast(96%);
+}
+
+.button:not(.secondary):not(.danger) .icon {
+  filter: brightness(0) invert(1);
 }
 
 .button {
@@ -23,7 +37,7 @@
   border: 1px solid transparent;
   border-radius: 10px;
   padding: 11px 17px;
-  background: linear-gradient(120deg, var(--purple), #4f46e5);
+  background: linear-gradient(120deg, #89583f, #b77950);
   color: #fff;
   font-weight: 600;
   font-size: 13px;
@@ -35,15 +49,15 @@
 }
 
 .button.secondary {
-  background: #242733;
-  border-color: #35394a;
-  color: #d4d7e4;
+  background: #f4eadc;
+  border-color: #dfcfbc;
+  color: #514236;
 }
 
 .button.danger {
-  background: #ef44441c;
-  border-color: #ef44443a;
-  color: #fca5a5;
+  background: #fff0ed;
+  border-color: #edc8c1;
+  color: #a53c31;
 }
 
 .button.small {
@@ -65,13 +79,13 @@
   border: 1px solid var(--line);
   border-radius: 10px;
   background: transparent;
-  color: #a3a7ba;
+  color: #806d5d;
 }
 
 .inline-link {
   border: 0;
   background: transparent;
-  color: #a78bfa;
+  color: #9b5f3e;
   font-size: 12px;
   padding: 0;
   text-decoration: none;
@@ -113,9 +127,9 @@
 }
 
 .chip.active {
-  border-color: #5b67ff60;
-  background: #5b67ff20;
-  color: #b6beff;
+  border-color: #9b5f3e60;
+  background: #9b5f3e20;
+  color: #7d4e34;
 }
 
 .form-grid {

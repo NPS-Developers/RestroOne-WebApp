@@ -3,6 +3,7 @@
  * Pure View / DOM manipulation layer — NO Firebase calls or repository imports.
  */
 import { OrderModel } from "../models/OrderModel.js";
+import { ROLE_VIEWS } from "../models/UserModel.js";
 import { getLandingPageForRole, isPageAllowedForRole } from "../services/AuthService.js";
 import { ErrorHandler } from "../utils/ErrorHandler.js";
 import { Logger } from "../utils/Logger.js";
@@ -88,7 +89,44 @@ export const dateStr = (t) =>
 
 export const ago = (t) => `${Math.max(0, Math.floor((Date.now() - t) / 60000))} min ago`;
 
-export const icon = (n) => `<span class="icon" style="--icon:url('./assets/svg/${n}.svg')" aria-hidden="true"></span>`;
+export const icon = (n) => {
+  const src = new URL(`../assets/svg/${encodeURIComponent(n)}.svg`, import.meta.url).href;
+  return `<img class="icon" src="${esc(src)}" alt="" aria-hidden="true" decoding="async">`;
+};
+const navIcon = (n) => `<img class="nav-icon" src="./assets/svg/${esc(n)}.svg" alt="" aria-hidden="true">`;
+const topbarIcon = (n, className = "topbar-svg") =>
+  `<img class="${className}" src="./assets/svg/${esc(n)}.svg" alt="" aria-hidden="true">`;
+
+function renderUniversalSearchResults(query, activeSession, snapshot, workspace) {
+  const normalizedQuery = String(query || "").trim().toLowerCase();
+  const allowedViews = ROLE_VIEWS[activeSession.role] || [];
+  const sections = allowedViews
+    .filter((view) => !normalizedQuery || VIEW_META[view]?.[0].toLowerCase().includes(normalizedQuery))
+    .map((view) => ({ view, label: VIEW_META[view][0], detail: "Workspace page", icon: VIEW_META[view][1], query: "" }));
+  const records = [];
+  const addRecords = (items, view, type, getLabel, getDetail, getTerms) => {
+    if (!normalizedQuery || !allowedViews.includes(view)) return;
+    for (const item of items || []) {
+      if (!getTerms(item).toLowerCase().includes(normalizedQuery)) continue;
+      records.push({ view, label: getLabel(item), detail: type + (getDetail(item) ? ` · ${getDetail(item)}` : ""), icon: VIEW_META[view][1], query: getLabel(item) });
+      if (records.length >= 10) return;
+    }
+  };
+
+  addRecords(snapshot.restaurants, "restaurants", "Restaurant", (item) => item.name, (item) => item.status, (item) => `${item.name} ${item.owner} ${item.status}`);
+  addRecords(workspace.tables, "tables", "Table", (item) => item.name, (item) => item.floor, (item) => `${item.name} ${item.floor} ${item.type} ${item.status}`);
+  addRecords(workspace.orders, "orders", "Order", (item) => formatOrderId(item), (item) => `${item.status} · ${tableName(item, workspace)}`, (item) => `${formatOrderId(item)} ${item.customerName} ${item.status} ${tableName(item, workspace)}`);
+  addRecords(workspace.menu, "menu", "Menu item", (item) => item.name, (item) => item.category, (item) => `${item.name} ${item.category}`);
+  addRecords(workspace.staff, "staff", "Staff member", (item) => item.name, (item) => item.role, (item) => `${item.name} ${item.role} ${item.staffId} ${item.mobile}`);
+  addRecords(workspace.inventory, "inventory", "Inventory item", (item) => item.name, (item) => item.unit, (item) => `${item.name} ${item.unit}`);
+  addRecords(workspace.customers, "customers", "Customer", (item) => item.name || item.phone, (item) => item.phone, (item) => `${item.name} ${item.phone}`);
+
+  const results = [...sections.slice(0, normalizedQuery ? 4 : 8), ...records].slice(0, 12);
+  if (!results.length) return `<div class="universal-search-empty">No matching pages or loaded records.</div>`;
+  return results.map((result) =>
+    `<button type="button" class="universal-search-result" role="option" data-search-view="${esc(result.view)}" data-search-query="${esc(result.query)}"><span class="universal-search-result-icon">${topbarIcon(result.icon)}</span><span class="universal-search-result-copy"><strong>${esc(result.label)}</strong><small>${esc(result.detail)}</small></span></button>`,
+  ).join("");
+}
 
 export const badge = (t, c = String(t || "").toLowerCase()) =>
   `<span class="badge ${esc(c)}">${esc(String(t || "").replaceAll("_", " "))}</span>`;
@@ -96,8 +134,8 @@ export const badge = (t, c = String(t || "").toLowerCase()) =>
 export const btn = (label, action, id = "", style = "", i = "") =>
   `<button type="button" class="button ${style}" data-action="${action}" data-id="${esc(id)}">${i ? icon(i) : ""}${esc(label)}</button>`;
 
-export const heading = (title, sub, action = "") =>
-  `<header class="page-heading"><div><h1>${esc(title)}</h1><p>${esc(sub)}</p></div>${action}</header>`;
+export const heading = (_title, _sub, action = "") =>
+  action ? `<header class="page-heading page-actions">${action}</header>` : "";
 
 export const empty = (text, i = "menu") => `<div class="empty">${icon(i)}<p>${esc(text)}</p></div>`;
 
@@ -121,6 +159,8 @@ export const formActions = (label = "Save changes") =>
 
 export const searchBar = (placeholder, queryValue = "") =>
   `<input id="view-search" class="search-input" type="search" value="${esc(queryValue)}" placeholder="${esc(placeholder)}" aria-label="${esc(placeholder)}">`;
+
+export const getInitialSearchQuery = () => new URLSearchParams(window.location.search).get("q") || "";
 
 export const matches = (q, ...parts) => parts.join(" ").toLowerCase().includes(String(q || "").toLowerCase());
 
@@ -395,7 +435,7 @@ export function showReceiptModal(o, w) {
     `<article class="receipt thermal-receipt" id="thermal-receipt">
       <!-- ── RESTAURANT HEADER ── -->
       <header class="receipt-header">
-        ${s.showLogo ? '<img src="./assets/images/logo.png" alt="Logo" class="receipt-logo">' : ""}
+        ${s.showLogo ? '<img src="./assets/images/logo-256.png" alt="Logo" class="receipt-logo">' : ""}
         <h2 class="receipt-restaurant-name">${esc(s.restaurantName)}</h2>
         ${s.address ? `<p class="receipt-address">${esc(s.address)}</p>` : ""}
         ${s.phone ? `<p class="receipt-phone">Tel: ${esc(s.phone)}</p>` : ""}
@@ -497,7 +537,7 @@ export function renderShell(activeSession, snapshot, workspace, activeView, allo
     <button type="button" class="nav-backdrop" data-action="close-nav" aria-label="Close navigation" tabindex="-1"></button>
     <aside class="sidebar" id="workspace-sidebar">
       <div class="brand">
-        <img src="./assets/images/logo.png" alt="RestroOne">
+        <img src="./assets/images/logo-256.png" alt="RestroOne">
         <div><strong>RestroOne</strong><small>RESTAURANT WORKSPACE</small></div>
       </div>
       <div class="sidebar-scroll">
@@ -507,7 +547,7 @@ export function renderShell(activeSession, snapshot, workspace, activeView, allo
             .filter((v) => !["profile", "subscription", "help"].includes(v))
             .map(
               (v) =>
-                `<button type="button" class="nav-item ${v === activeView ? "active" : ""}" data-view="${v}" ${v === activeView ? 'aria-current="page"' : ""}>${icon(VIEW_META[v][1])}${VIEW_META[v][0]}</button>`,
+                `<button type="button" class="nav-item ${v === activeView ? "active" : ""}" data-view="${v}" ${v === activeView ? 'aria-current="page"' : ""}>${navIcon(VIEW_META[v][1])}${VIEW_META[v][0]}</button>`,
             )
             .join("")}
         </nav>
@@ -517,8 +557,8 @@ export function renderShell(activeSession, snapshot, workspace, activeView, allo
               ? `<div class="trial-card"><strong>${esc(workspace.plan)}</strong><p>Restaurant subscription</p><button class="inline-link" data-view="subscription">View subscription plans →</button></div>`
               : ""
           }
-          <button class="nav-item" data-view="help">${icon("lock")}Help &amp; Support</button>
-          <button class="nav-item" data-action="logout">${icon("logout")}Sign Out</button>
+          <button class="nav-item" data-view="help">${navIcon("lock")}Help &amp; Support</button>
+          <button class="nav-item" data-action="logout">${navIcon("logout")}Sign Out</button>
           <button class="nav-item profile-row" data-view="profile">
             <span class="avatar">${esc(activeSession.role.slice(0, 2).toUpperCase())}</span>
             <span><strong>${esc(activeSession.name)}</strong><small>${esc(activeSession.role)} · Connected</small></span>
@@ -530,12 +570,12 @@ export function renderShell(activeSession, snapshot, workspace, activeView, allo
       <header class="topbar">
         <div class="topbar-left">
           <button class="icon-button mobile-menu" data-action="toggle-nav" aria-label="Open navigation" aria-controls="workspace-sidebar" aria-expanded="false"><span class="hamburger-icon" aria-hidden="true"><span></span><span></span><span></span></span></button>
-          <div class="topbar-title">${VIEW_META[activeView][0]}<small>Restaurant operations</small></div>
+          <div class="topbar-title"><span class="topbar-title-main">${topbarIcon(VIEW_META[activeView][1], "topbar-title-icon")}${VIEW_META[activeView][0]}</span><small>Restaurant operations</small></div>
         </div>
         <div class="topbar-right">
           ${["Owner", "Manager", "Waiter", "Cashier"].includes(activeSession.role) ? '<button type="button" class="button small secondary" data-action="scan-qr" title="Scan Table QR">📷 Scan Table QR</button>' : ""}
-          <small class="date-label muted">${new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}</small>
-          <select class="workspace-select" id="workspace-select" aria-label="Restaurant workspace">
+          <span class="date-label muted"><img class="topbar-svg" src="./assets/svg/calendar.svg" alt="" aria-hidden="true"><small>${new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}</small></span>
+          <label class="workspace-picker"><img class="topbar-svg" src="./assets/svg/restaurant.svg" alt="" aria-hidden="true"><select class="workspace-select" id="workspace-select" aria-label="Restaurant workspace">
             ${snapshot.restaurants
               .filter((r) => !["DISABLED", "DELETED", "SUSPENDED"].includes(r.status))
               .map(
@@ -543,8 +583,16 @@ export function renderShell(activeSession, snapshot, workspace, activeView, allo
                   `<option value="${esc(r.id)}" ${snapshot.activeRestaurantId === r.id ? "selected" : ""}>${esc(r.name)}</option>`,
               )
               .join("")}
-          </select>
-          <button class="icon-button notification-dot" data-action="notifications" aria-label="Notifications">${icon("logs")}</button>
+          </select></label>
+          <button class="icon-button notification-dot" data-action="notifications" aria-label="Notifications" title="Notifications">${topbarIcon("bell")}</button>
+          <div class="global-search">
+            <button class="icon-button" data-action="toggle-search" aria-label="Open universal search" aria-expanded="false" aria-controls="universal-search-panel" title="Search (Ctrl+K)">${topbarIcon("search")}</button>
+            <div class="global-search-panel" id="universal-search-panel" hidden>
+              <label class="global-search-field"><span class="sr-only">Search workspace</span><img class="topbar-svg" src="./assets/svg/search.svg" alt="" aria-hidden="true"><input id="universal-search" type="search" autocomplete="off" placeholder="Search pages and workspace records…"><button type="button" class="global-search-close" data-action="close-search" aria-label="Close search">${topbarIcon("close")}</button></label>
+              <div class="global-search-results" id="universal-search-results" role="listbox" aria-label="Search results"></div>
+              <small class="global-search-hint">Search pages and records available in this workspace view</small>
+            </div>
+          </div>
         </div>
       </header>
       <section class="content">
@@ -563,6 +611,7 @@ export function mountWorkspaceShell(activeSession, snapshot, workspace, activeVi
 export function bindSharedShellEvents({
   page,
   getSession,
+  getSnapshot,
   getWorkspace,
   onSignOut,
   onSwitchRestaurant,
@@ -589,10 +638,74 @@ export function bindSharedShellEvents({
     }
   };
 
+  const closeUniversalSearch = () => {
+    const panel = document.querySelector("#universal-search-panel");
+    const toggle = document.querySelector('[data-action="toggle-search"]');
+    if (panel) panel.hidden = true;
+    toggle?.setAttribute("aria-expanded", "false");
+  };
+
+  const renderUniversalSearch = () => {
+    const results = document.querySelector("#universal-search-results");
+    if (!results) return;
+    results.innerHTML = renderUniversalSearchResults(
+      document.querySelector("#universal-search")?.value || "",
+      getSession(),
+      getSnapshot?.() || { restaurants: [] },
+      getWorkspace(),
+    );
+  };
+
+  const openUniversalSearch = () => {
+    const panel = document.querySelector("#universal-search-panel");
+    const toggle = document.querySelector('[data-action="toggle-search"]');
+    if (!panel) return;
+    panel.hidden = false;
+    toggle?.setAttribute("aria-expanded", "true");
+    renderUniversalSearch();
+    requestAnimationFrame(() => document.querySelector("#universal-search")?.focus());
+  };
+
+  const applyPageSearch = (value) => {
+    const input = document.querySelector("#view-search");
+    if (!input) return;
+    input.value = value;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  };
+
+  const navigateToSearchResult = (targetView, searchQuery) => {
+    closeUniversalSearch();
+    const route = PAGE_ROUTES[targetView];
+    const currentFile = window.location.pathname.split("/").pop();
+    if (route && currentFile === route) {
+      if (searchQuery) applyPageSearch(searchQuery);
+      return;
+    }
+    if (!route && page === "dashboard" && onNavigateLocal) {
+      onNavigateLocal(targetView);
+      if (searchQuery) requestAnimationFrame(() => applyPageSearch(searchQuery));
+      return;
+    }
+    const query = searchQuery ? `?q=${encodeURIComponent(searchQuery)}` : "";
+    if (route) {
+      window.location.href = `${route}${query}`;
+      return;
+    }
+    window.location.href = `dashboard.html${query}#${targetView}`;
+  };
+
   setNavOpen(false);
 
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && mobileNavigation) setNavOpen(false);
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+      event.preventDefault();
+      openUniversalSearch();
+      return;
+    }
+    if (event.key === "Escape") {
+      closeUniversalSearch();
+      if (mobileNavigation) setNavOpen(false);
+    }
   });
   window.addEventListener("resize", () => {
     const nextMobileNavigation = window.innerWidth <= 850;
@@ -602,10 +715,16 @@ export function bindSharedShellEvents({
   });
 
   document.addEventListener("click", async (event) => {
-    const el = event.target.closest("[data-view],[data-action]");
+    if (!event.target.closest(".global-search")) closeUniversalSearch();
+    const el = event.target.closest("[data-view],[data-action],[data-search-view]");
     if (!el) return;
     const activeSession = getSession();
     if (!activeSession) return;
+
+    if (el.dataset.searchView) {
+      navigateToSearchResult(el.dataset.searchView, el.dataset.searchQuery || "");
+      return;
+    }
 
     if (el.dataset.view) {
       if (mobileNavigation) setNavOpen(false);
@@ -647,6 +766,16 @@ export function bindSharedShellEvents({
         setNavOpen(!isOpen);
         return;
       }
+      if (a === "toggle-search") {
+        const panel = document.querySelector("#universal-search-panel");
+        if (panel?.hidden) openUniversalSearch();
+        else closeUniversalSearch();
+        return;
+      }
+      if (a === "close-search") {
+        closeUniversalSearch();
+        return;
+      }
       if (a === "close-nav") {
         setNavOpen(false);
         return;
@@ -673,6 +802,10 @@ export function bindSharedShellEvents({
     } catch (err) {
       notify(ErrorHandler.format(err));
     }
+  });
+
+  document.addEventListener("input", (event) => {
+    if (event.target.id === "universal-search") renderUniversalSearch();
   });
 
   document.addEventListener("change", async (event) => {

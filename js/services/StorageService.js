@@ -2,7 +2,7 @@
  * Firebase Storage Service (`restaurants/{restaurantId}/menu_images/{fileName}`)
  * Uploads menu item photos and returns their public download URLs.
  */
-import { storage, storageSDK } from "../config/firebase.js";
+import { app } from "../config/firebase.js";
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
@@ -21,11 +21,15 @@ export class StorageService {
 
     const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
     const objectPath = `restaurants/${restaurantId}/menu_images/${Date.now()}_${safeName}`;
-    const storageRef = storageSDK.ref(storage, objectPath);
-    const snapshot = await storageSDK.uploadBytes(storageRef, file, {
+    const { getStorage, ref, uploadBytes, getDownloadURL } = await import(
+      "https://www.gstatic.com/firebasejs/10.8.0/firebase-storage.js"
+    );
+    const storage = getStorage(app);
+    const storageRef = ref(storage, objectPath);
+    const snapshot = await uploadBytes(storageRef, file, {
       contentType: file.type,
     });
-    return await storageSDK.getDownloadURL(snapshot.ref);
+    return await getDownloadURL(snapshot.ref);
   }
 
   /**

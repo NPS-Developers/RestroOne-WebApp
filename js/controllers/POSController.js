@@ -12,6 +12,7 @@ import {
   bindSharedShellEvents,
   closeModal,
   confirmAction,
+  getInitialSearchQuery,
   mountWorkspaceShell,
   notify,
   renderWithSearchFocus,
@@ -24,7 +25,7 @@ const root = document.querySelector("#root");
 
 let session = null;
 let category = "All";
-let query = "";
+let query = getInitialSearchQuery();
 let cart = { restaurantId: "", items: [], orderType: "Dine In", tableId: "", customerName: "", customerPhone: "", note: "" };
 
 function blankCart() {
@@ -106,6 +107,7 @@ function initPOSPage() {
   bindSharedShellEvents({
     page: "pos",
     getSession: () => session,
+    getSnapshot: () => WorkspaceCoordinator.getSnapshot(),
     getWorkspace: () => WorkspaceCoordinator.getWorkspace(),
     onSignOut: async () => {
       await AuthRepository.signOut();

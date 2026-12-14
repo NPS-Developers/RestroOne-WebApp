@@ -20,7 +20,7 @@
   height: 54px;
   display: grid;
   place-items: center;
-  background: #272a37;
+  background: #f4eadc;
   border-radius: 14px;
   font-size: 27px;
 }
@@ -30,7 +30,7 @@
   height: 145px;
   object-fit: cover;
   border-radius: 12px;
-  background: #232633;
+  background: #f4eadc;
   margin-bottom: 10px;
 }
 
@@ -87,7 +87,7 @@
 .stepper button {
   border: 0;
   background: transparent;
-  color: #d8dcf0;
+  color: #514236;
   padding: 5px 9px;
 }
 

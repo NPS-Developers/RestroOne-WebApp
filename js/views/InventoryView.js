@@ -42,7 +42,14 @@ export class InventoryView {
     `;
     showModal(
       `${id ? "Edit" : "Add"} Inventory Item`,
-      `<form data-form="entity" data-kind="inventory" data-id="${esc(id)}"><div class="form-grid two">${fields}</div>${formActions(id ? "Save Changes" : "Add Inventory Item")}</form>`,
+      `<form data-form="inventory-entity" data-id="${esc(id)}"><div class="form-grid two">${fields}</div>${formActions(id ? "Save Changes" : "Add Inventory Item")}</form>`,
+    );
+  }
+
+  static openDeleteConfirm(id, name) {
+    showModal(
+      "Delete Stock Item",
+      `<p>Delete <strong>${esc(name)}</strong> from inventory?</p><div class="modal-actions"><button type="button" class="button danger" data-action="confirm-delete-inventory" data-id="${esc(id)}">Delete Item</button><button type="button" class="button secondary" data-action="close">Keep Item</button></div>`,
     );
   }
 }

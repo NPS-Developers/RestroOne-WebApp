@@ -13,6 +13,7 @@ import {
   closeModal,
   confirmAction,
   fmt,
+  getInitialSearchQuery,
   notify,
   showOrderDetailModal,
   showReceiptModal,
@@ -21,7 +22,7 @@ import { WorkspaceCoordinator } from "../services/WorkspaceService.js";
 
 let session = null;
 let filter = "Active Bills";
-let query = "";
+let query = getInitialSearchQuery();
 
 function openSettlementForOrder(id) {
   WorkspaceCoordinator.roleGuard(["Owner", "Manager", "Cashier"]);
@@ -52,6 +53,7 @@ function initBillingPage() {
   bindSharedShellEvents({
     page: "billing",
     getSession: () => session,
+    getSnapshot: () => WorkspaceCoordinator.getSnapshot(),
     getWorkspace: () => WorkspaceCoordinator.getWorkspace(),
     onSignOut: async () => {
       await AuthRepository.signOut();

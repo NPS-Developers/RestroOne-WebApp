@@ -7,13 +7,13 @@ import { AuthRepository } from "../repo/AuthRepository.js";
 import { ErrorHandler } from "../utils/ErrorHandler.js";
 import { Logger } from "../utils/Logger.js";
 import { KDSView } from "../views/KDSView.js";
-import { bindSharedShellEvents, closeModal, notify, showOrderDetailModal, showReceiptModal } from "../views/UIHelper.js";
+import { bindSharedShellEvents, closeModal, getInitialSearchQuery, notify, showOrderDetailModal, showReceiptModal } from "../views/UIHelper.js";
 import { WorkspaceCoordinator } from "../services/WorkspaceService.js";
 
 let session = null;
 let filter = "All";
 let typeFilter = "All";
-let query = "";
+let query = getInitialSearchQuery();
 
 function renderKDSPage() {
   if (!session) return;
@@ -34,6 +34,7 @@ function initKDSPage() {
   bindSharedShellEvents({
     page: "kds",
     getSession: () => session,
+    getSnapshot: () => WorkspaceCoordinator.getSnapshot(),
     getWorkspace: () => WorkspaceCoordinator.getWorkspace(),
     onSignOut: async () => {
       await AuthRepository.signOut();

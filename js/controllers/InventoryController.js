@@ -12,6 +12,7 @@ import { InventoryView } from "../views/InventoryView.js";
 import {
   bindSharedShellEvents,
   closeModal,
+  getInitialSearchQuery,
   mountWorkspaceShell,
   notify,
   renderWithSearchFocus,
@@ -20,7 +21,7 @@ import { WorkspaceCoordinator } from "../services/WorkspaceService.js";
 
 let session = null;
 let filter = "All";
-let query = "";
+let query = getInitialSearchQuery();
 
 function renderPage() {
   if (!session) return;
@@ -38,6 +39,7 @@ function initInventoryPage() {
   bindSharedShellEvents({
     page: "inventory",
     getSession: () => session,
+    getSnapshot: () => WorkspaceCoordinator.getSnapshot(),
     getWorkspace: () => WorkspaceCoordinator.getWorkspace(),
     onSignOut: async () => {
       await AuthRepository.signOut();
@@ -76,7 +78,7 @@ function initInventoryPage() {
 
       if (a === "edit-inventory") {
         WorkspaceCoordinator.roleGuard(["Owner", "Manager", "Kitchen"]);
-        InventoryView.openItemModal(id, w);
+        InventoryView.openModal(w.inventory.find((item) => item.id === id) || {});
         return;
       }
 

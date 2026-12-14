@@ -53,11 +53,12 @@
 }
 
 .ticket-note {
-  background: #f59e0b0b;
+  background: #fff5df;
+  border: 1px solid #f0dfb8;
   border-radius: 8px;
   padding: 10px;
   font-size: 11px;
-  color: #d0b07c;
+  color: #72551e;
 }
 
 .item-progress-row {

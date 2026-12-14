@@ -57,7 +57,21 @@ export class MenuView {
     `;
     showModal(
       `${id ? "Edit" : "Add"} Menu Item`,
-      `<form data-form="entity" data-kind="menu" data-id="${esc(id)}"><div class="form-grid two">${fields}</div>${formActions(id ? "Save Changes" : "Add Menu Item")}</form>`,
+      `<form data-form="menu-item" data-id="${esc(id)}"><div class="form-grid two">${fields}</div>${formActions(id ? "Save Changes" : "Add Menu Item")}</form>`,
+    );
+  }
+
+  static openAddCategoryModal() {
+    showModal(
+      "Add Menu Category",
+      `<form data-form="add-category"><div class="form-grid">${field("Category Name *", "name", "", "text", 'required maxlength="60"')}<p class="error-message" data-form-error></p></div>${formActions("Add Category")}</form>`,
+    );
+  }
+
+  static openDeleteConfirm(id, name) {
+    showModal(
+      "Delete Menu Item",
+      `<p>Delete <strong>${esc(name)}</strong> from this restaurant's menu?</p><p class="error-message" data-form-error></p><div class="modal-actions"><button type="button" class="button danger" data-action="confirm-delete-menu" data-id="${esc(id)}">Delete Item</button><button type="button" class="button secondary" data-action="close">Keep Item</button></div>`,
     );
   }
 }
