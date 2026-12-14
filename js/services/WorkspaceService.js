@@ -101,6 +101,10 @@ export const WorkspaceCoordinator = {
   },
   async watchRestaurant(rid, options = {}) {
     WorkspaceCoordinator.stopListeners();
+    if (!rid || typeof rid !== "string" || !state?.workspaces?.[rid]) {
+      Logger.warn("Workspace", "Skipping listeners: invalid or missing activeRestaurantId", { rid });
+      return;
+    }
     const w = state.workspaces[rid];
     const activeRoot = new Map();
     const tableActive = new Map();
@@ -144,10 +148,15 @@ export const WorkspaceCoordinator = {
       emitUpdate();
     };
 
-    const onError = (err) => {
-      Logger.error("Workspace", "Firestore listener error", err);
+    const handleListenerError = (err, tag = "workspace") => {
+      if (err?.code === "permission-denied") {
+        Logger.warn("Workspace", `Optional ${tag} listener unpermitted; skipping...`);
+        return;
+      }
+      Logger.error("Workspace", `${tag} listener error`, err);
       notify(ErrorHandler.format(err));
     };
+    const onSourceError = (tag) => (err) => handleListenerError(err, tag);
 
     unsubs.push(
       () => tableOrderUnsubs.forEach((stop) => stop()),
@@ -179,7 +188,7 @@ export const WorkspaceCoordinator = {
             emitUpdate();
           } : undefined,
         },
-        onError,
+        handleListenerError,
       ),
     );
 
@@ -197,7 +206,7 @@ export const WorkspaceCoordinator = {
             emitUpdate();
           },
         },
-        onError,
+        onSourceError("menu"),
       ));
     }
 
@@ -236,14 +245,14 @@ export const WorkspaceCoordinator = {
                   }
                   for (const o of orders) tableActive.set(o.cloudPath, o);
                   combineOrders();
-                }, onError),
+                }, onSourceError("table_orders")),
               );
             }
             if (removedOrders) combineOrders();
             emitUpdate();
           },
         },
-        onError,
+        onSourceError("res_floors"),
       ));
     }
 
@@ -254,7 +263,7 @@ export const WorkspaceCoordinator = {
           w.inventory = items;
           emitUpdate();
         },
-        onError,
+        onSourceError("inventory"),
       ));
     }
 
@@ -265,7 +274,7 @@ export const WorkspaceCoordinator = {
           w.staff = roster;
           emitUpdate();
         },
-        onError,
+        onSourceError("staff"),
       ));
     }
   },

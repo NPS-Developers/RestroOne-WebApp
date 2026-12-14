@@ -2,7 +2,7 @@
  * Staff Login Portal Controller (`staff-login.html`)
  */
 import { AuthRepository } from "../repo/AuthRepository.js";
-import { getLandingPageForRole } from "../services/AuthService.js";
+import { redirectToRoleWorkspace } from "../services/AuthService.js";
 import { ErrorHandler } from "../utils/ErrorHandler.js";
 import { Logger } from "../utils/Logger.js";
 import { setAuthLoading, setFormBusy } from "../views/UIHelper.js";
@@ -71,10 +71,8 @@ function initStaffLoginPage() {
       localStorage.setItem("restroone_staff_permissions", JSON.stringify(session.permissions || []));
       form.querySelector('[name="password"]').value = "";
 
-      const landingPage = getLandingPageForRole(staffRole);
-      Logger.info("StaffAuth", "Redirecting staff to workspace", { role: staffRole, page: landingPage });
       navigating = true;
-      window.location.href = landingPage;
+      redirectToRoleWorkspace({ sourceRole: staffRole, role: session.role }, "StaffAuth");
     } catch (err) {
       setAuthLoading(false);
       Logger.error("StaffAuth", "Staff sign-in failed", err);

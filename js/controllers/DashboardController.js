@@ -115,6 +115,10 @@ function renderDashboardPage() {
   renderWithSearchFocus(() => {
     const w = WorkspaceCoordinator.getWorkspace();
     const s = WorkspaceCoordinator.getSnapshot();
+    if (!s.activeRestaurantId && session.role !== "Admin") {
+      Logger.warn("Dashboard", "Skipping render: missing activeRestaurantId");
+      return;
+    }
     let content = "";
     if (view === "dashboard") {
       content = DashboardView.renderOverview({ session, snapshot: s, workspace: w, ...computeOverviewData(w) });

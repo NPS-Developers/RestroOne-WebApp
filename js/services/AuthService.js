@@ -3,6 +3,7 @@
  * Maps staff/owner roles to dedicated HTML workspaces and enforces RBAC page access.
  */
 import { AppRoleConstants } from "../constants/AppRoleConstants.js";
+import { Logger } from "../utils/Logger.js";
 
 const PAGE_ALLOWED_ROLES = {
   dashboard: [
@@ -109,6 +110,20 @@ export function getLandingPageForRole(role) {
     default:
       return AppRoleConstants.ROLE_WORKSPACE_MAP[normalizedRole] || "pos.html";
   }
+}
+
+/**
+ * Redirects directly to the role's assigned workspace HTML page.
+ * @param {object} profile - Session or staff profile containing `sourceRole` or `role`.
+ * @param {string} [logTag="StaffAuth"]
+ * @returns {string} The target workspace URL.
+ */
+export function redirectToRoleWorkspace(profile, logTag = "StaffAuth") {
+  const role = String(profile?.sourceRole || profile?.role || "").trim().toLowerCase();
+  const targetPage = getLandingPageForRole(role);
+  Logger.info(logTag, `Direct redirect for role '${role}' -> ${targetPage}`);
+  window.location.href = targetPage;
+  return targetPage;
 }
 
 /**

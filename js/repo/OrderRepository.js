@@ -115,13 +115,16 @@ export class OrderRepository {
   ) {
     const f = firestoreSDK;
     const base = OrderRepositoryPaths.restaurant(rid);
+    const wrapErr = (label) => (err) => {
+      if (onError) onError(err, label);
+    };
     const unsubs = [
       f.onSnapshot(
         f.doc(db, base),
         (snap) => {
           if (snap.exists()) onSettings(settingsFromSource(snap.data()), snap.data());
         },
-        onError,
+        wrapErr("restaurant_settings"),
       ),
     ];
 
@@ -130,7 +133,7 @@ export class OrderRepository {
         f.onSnapshot(
           f.collection(db, `${base}/active_orders`),
           (snap) => onActiveRoot(snap.docs.map((d) => OrderModel.fromFirestore(d))),
-          onError,
+          wrapErr("active_orders"),
         ),
       );
     }
@@ -139,7 +142,7 @@ export class OrderRepository {
       unsubs.push(f.onSnapshot(
         f.collection(db, `${base}/completed_orders`),
         (snap) => onCompleted(snap.docs.map((d) => OrderModel.fromFirestore(d))),
-        onError,
+        wrapErr("completed_orders"),
       ));
     }
 
@@ -159,7 +162,7 @@ export class OrderRepository {
               };
             }),
           ),
-        onError,
+        wrapErr("customers"),
       ));
     }
 
@@ -182,7 +185,7 @@ export class OrderRepository {
               .sort((a, b) => b.createdAt - a.createdAt)
               .slice(0, 200),
           ),
-        onError,
+        wrapErr("logs"),
       ));
     }
 
