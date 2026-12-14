@@ -17,6 +17,10 @@ function initStaffLoginPage() {
   const ridInput = document.querySelector('#staff-login-form [name="restaurantId"]');
   const savedRid = localStorage.getItem("restroone_restaurant_id") || "";
   if (ridInput && !ridInput.value && savedRid) ridInput.value = savedRid;
+  Logger.debug("StaffAuth", "Staff login form ready", {
+    hasSavedRestaurantId: Boolean(savedRid),
+    savedRestaurantId: savedRid || undefined,
+  });
 
   document.addEventListener("submit", async (event) => {
     const form = event.target;
@@ -37,7 +41,10 @@ function initStaffLoginPage() {
       if (!password) throw new Error("Enter your password");
 
       localStorage.setItem("restroone-last-portal", "staff");
-      Logger.info("Auth", "Staff sign-in attempt", { staffId });
+      Logger.info("StaffAuth", "Staff sign-in attempt", {
+        staffId,
+        restaurantId: restaurantId || "(auto)",
+      });
       const { session, staffProfile } = await AuthRepository.loginStaff(staffId, password, restaurantId);
       const staffRole = session.sourceRole || staffProfile?.role || session.role;
       const resolvedStaffId = staffProfile?.staffId || session.staffDocId || staffId;
@@ -45,9 +52,14 @@ function initStaffLoginPage() {
       const resolvedRestaurantId = session.restaurantId || restaurantId || "";
 
       Logger.success("StaffAuth", "Staff signed in", {
+        uid: session.uid,
         staffName: resolvedStaffName || "Staff",
         staffId: resolvedStaffId,
+        staffDocId: session.staffDocId || undefined,
         role: staffRole,
+        normalizedRole: session.role,
+        restaurantId: resolvedRestaurantId,
+        permissionsCount: Array.isArray(session.permissions) ? session.permissions.length : 0,
       });
       localStorage.setItem("role", staffRole);
       localStorage.setItem("staffId", resolvedStaffId);

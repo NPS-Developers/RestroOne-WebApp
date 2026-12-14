@@ -6,6 +6,7 @@ import { auth, db, authSDK, firestoreSDK, callFunction, FirebaseFlags } from "..
 import { AppRoleConstants } from "../constants/AppRoleConstants.js";
 import { UserModel } from "../models/UserModel.js";
 import { DEFAULT_ROLE_MAP } from "../models/StaffModel.js";
+import { Logger } from "../utils/Logger.js";
 
 function isFnMissing(err) {
   return err?.code === "functions/not-found" || String(err?.message || "").includes("not-found");
@@ -17,11 +18,15 @@ export class AuthRepository {
   }
 
   static observeAuthState() {
-    if (!FirebaseFlags.enabled) return Promise.resolve(null);
+    if (!FirebaseFlags.enabled) {
+      Logger.debug("AuthRepo", "Firebase disabled; skipping observeAuthState");
+      return Promise.resolve(null);
+    }
     return new Promise((resolve) => {
       const stop = authSDK.onAuthStateChanged(auth, (user) => {
         queueMicrotask(() => {
           stop();
+          Logger.debug("AuthRepo", "Auth state observed", user ? { uid: user.uid, isAnonymous: user.isAnonymous } : { user: null });
           resolve(user || null);
         });
       });
@@ -29,66 +34,110 @@ export class AuthRepository {
   }
 
   static async resolveSession(user, hints = {}) {
+    Logger.debug("AuthRepo", "Resolving session", {
+      uid: user?.uid,
+      hintRestaurantId: hints.restaurantId || "",
+      hintRole: hints.role || "",
+      hasStaffProfileHint: Boolean(hints.staffProfile),
+    });
     const f = firestoreSDK;
     const [token, userDoc] = await Promise.all([
       user.getIdTokenResult(),
-      f.getDoc(f.doc(db, "users", user.uid)).catch(() => null),
+      f.getDoc(f.doc(db, "users", user.uid)).catch((err) => {
+        Logger.warn("AuthRepo", "Failed to read users/{uid} doc", { uid: user.uid, code: err?.code, message: err?.message });
+        return null;
+      }),
     ]);
     let profile = null;
     let staffDocId = "";
 
-    if (userDoc?.exists()) profile = userDoc.data();
+    if (userDoc?.exists()) {
+      profile = userDoc.data();
+      Logger.debug("AuthRepo", "Loaded users/{uid} profile", {
+        uid: user.uid,
+        role: profile.role || "",
+        portalType: profile.portalType || "",
+        restaurantId: profile.restaurantId || "",
+        status: profile.status || "Active",
+        isSetupComplete: profile.isSetupComplete,
+      });
+    } else {
+      Logger.debug("AuthRepo", "No users/{uid} doc; checking staff collections", { uid: user.uid });
+    }
 
     if (!profile) {
-      const staffSnap = await f
-        .getDocs(f.query(f.collectionGroup(db, "staff"), f.where("authUid", "==", user.uid)))
-        .catch(() => ({ size: 0, docs: [] }));
+      const savedRid =
+        typeof localStorage !== "undefined"
+          ? localStorage.getItem("restroone_restaurant_id") || localStorage.getItem("restaurantId") || ""
+          : "";
+      const savedStaffId = typeof localStorage !== "undefined" ? localStorage.getItem("staffId") || "" : "";
+      const rid = String(
+        hints.restaurantId ||
+          token.claims.restaurantId ||
+          (Array.isArray(token.claims.restaurantIds) ? token.claims.restaurantIds[0] : "") ||
+          savedRid ||
+          "",
+      ).trim();
+      const hintStaffDocId = String(
+        hints.staffProfile?.staffDocId || hints.staffProfile?.id || token.claims.staffDocId || "",
+      ).trim();
 
-      if (staffSnap.size === 1) {
-        const docSnap = staffSnap.docs[0];
-        const parts = docSnap.ref.path.split("/");
-        if (parts[0] !== "restaurants" || parts.length !== 4) {
-          throw new Error("Invalid staff account path");
-        }
-        profile = {
-          ...docSnap.data(),
-          restaurantId: parts[1],
-          fullName: docSnap.data().staffName || docSnap.data().fullName,
-          isVerified: true,
-        };
-        staffDocId = docSnap.id;
-      } else if (hints.restaurantId) {
-        const rid = String(hints.restaurantId).trim();
-        const byUid = await f.getDoc(f.doc(db, "restaurants", rid, "staff", user.uid)).catch(() => null);
-        if (byUid?.exists()) {
+      if (rid) {
+        Logger.debug("AuthRepo", "Trying direct restaurant-scoped staff lookup", {
+          rid,
+          uid: user.uid,
+          hintStaffDocId: hintStaffDocId || undefined,
+        });
+        const mapStaffDoc = (docSnap, source) => {
           profile = {
-            ...byUid.data(),
+            ...docSnap.data(),
             restaurantId: rid,
-            fullName: byUid.data().staffName || byUid.data().fullName,
+            fullName: docSnap.data().staffName || docSnap.data().fullName,
             isVerified: true,
           };
-          staffDocId = byUid.id;
-        } else {
+          staffDocId = docSnap.id;
+          Logger.debug("AuthRepo", `Matched staff doc via ${source}`, { rid, staffDocId, role: profile.role });
+        };
+
+        if (hintStaffDocId) {
+          const byDocId = await f.getDoc(f.doc(db, "restaurants", rid, "staff", hintStaffDocId)).catch(() => null);
+          if (byDocId?.exists()) mapStaffDoc(byDocId, "direct staffDocId");
+        }
+        if (!profile) {
+          const byUidDoc = await f.getDoc(f.doc(db, "restaurants", rid, "staff", user.uid)).catch(() => null);
+          if (byUidDoc?.exists()) mapStaffDoc(byUidDoc, "direct uid doc");
+        }
+        if (!profile) {
+          const staffCol = f.collection(db, "restaurants", rid, "staff");
           const byAuthUid = await f
-            .getDocs(f.query(f.collection(db, "restaurants", rid, "staff"), f.where("authUid", "==", user.uid)))
+            .getDocs(f.query(staffCol, f.where("authUid", "==", user.uid)))
             .catch(() => ({ size: 0, docs: [] }));
           if (byAuthUid.size === 1) {
-            const docSnap = byAuthUid.docs[0];
-            profile = {
-              ...docSnap.data(),
-              restaurantId: rid,
-              fullName: docSnap.data().staffName || docSnap.data().fullName,
-              isVerified: true,
-            };
-            staffDocId = docSnap.id;
+            mapStaffDoc(byAuthUid.docs[0], "authUid query");
+          } else {
+            const byUidField = await f
+              .getDocs(f.query(staffCol, f.where("uid", "==", user.uid)))
+              .catch(() => ({ size: 0, docs: [] }));
+            if (byUidField.size === 1) {
+              mapStaffDoc(byUidField.docs[0], "uid query");
+            } else if (savedStaffId) {
+              const byStaffId = await f
+                .getDocs(f.query(staffCol, f.where("staffId", "==", savedStaffId)))
+                .catch(() => ({ size: 0, docs: [] }));
+              if (byStaffId.size === 1) mapStaffDoc(byStaffId.docs[0], "staffId query");
+            }
           }
         }
+      } else {
+        Logger.debug("AuthRepo", "No restaurantId available for direct staff lookup", { uid: user.uid });
       }
 
       if (!profile && !token.claims.appRole && !token.claims.role && token.claims.admin !== true) {
+        Logger.warn("AuthRepo", "No profile or claims found for user", { uid: user.uid, claims: token.claims });
         throw new Error("Account has no unique authorized staff binding. Link its Firebase UID on the backend.");
       }
       if (!profile) {
+        Logger.debug("AuthRepo", "Synthesizing profile from token claims/hints", { uid: user.uid, claims: token.claims });
         profile = {
           uid: user.uid,
           fullName: user.displayName || hints.staffProfile?.staffName || "Team Member",
@@ -176,6 +225,7 @@ export class AuthRepository {
           : DEFAULT_ROLE_MAP[code];
 
     if (!role) {
+      Logger.warn("AuthRepo", "Role resolution failed", { claimRole, memberships, profileRole, fallbackOwnerRole });
       throw new Error("No valid role is assigned to this account.");
     }
     if (role === "Admin" && token.claims.admin !== true) {
@@ -190,6 +240,7 @@ export class AuthRepository {
       : [...new Set([...claimRestaurantIds, ...ownedRestaurantIds, ...candidateRestaurantIds].filter((x) => typeof x === "string" && x.trim()))];
 
     if (!verifiedRestaurantIds.length && token.claims.admin !== true && !(role === "Owner" && profile.isSetupComplete === false)) {
+      Logger.warn("AuthRepo", "No restaurant linked to account", { uid: user.uid, role, candidateRestaurantIds, ownedRestaurantIds });
       throw new Error("No restaurant is linked to this account.");
     }
 
@@ -197,7 +248,7 @@ export class AuthRepository {
       profile.isSetupComplete === true ||
       (verifiedRestaurantIds.length > 0 && profile.isSetupComplete !== false);
 
-    return new UserModel({
+    const sessionModel = new UserModel({
       uid: user.uid,
       name: profile.fullName || profile.staffName || user.displayName || "Team Member",
       email: profile.email || user.email || "",
@@ -212,21 +263,41 @@ export class AuthRepository {
       isMultiOwner: code === AppRoleConstants.ROLE_OWNER_MULTI,
       globalAdmin: token.claims.admin === true,
     });
+    Logger.success("AuthRepo", "Session resolved", {
+      uid: sessionModel.uid,
+      role: sessionModel.role,
+      sourceRole: sessionModel.sourceRole,
+      restaurantId: sessionModel.restaurantId,
+      restaurantCount: sessionModel.restaurantIds.length,
+      staffDocId: sessionModel.staffDocId || undefined,
+      isSetupComplete: sessionModel.isSetupComplete,
+    });
+    return sessionModel;
   }
 
   static async loginWithEmail(email, password) {
+    Logger.debug("AuthRepo", "Calling signInWithEmailAndPassword", { email });
     const cred = await authSDK.signInWithEmailAndPassword(auth, email, password);
     try {
       return await AuthRepository.resolveSession(cred.user);
     } catch (e) {
+      Logger.error("AuthRepo", "Email login session resolution failed; signing out", e);
       await authSDK.signOut(auth);
       throw e;
     }
   }
 
   static async loginOwnerByMobile(e164Mobile, password) {
+    Logger.debug("AuthRepo", "Calling authenticateUser Cloud Function", { mobile: e164Mobile });
     const data = await callFunction("authenticateUser", { mobile: e164Mobile, password });
-    if (!data?.token) throw new Error("No authentication token returned");
+    if (!data?.token) {
+      Logger.error("AuthRepo", "authenticateUser returned no token", { hasData: Boolean(data) });
+      throw new Error("No authentication token returned");
+    }
+    Logger.debug("AuthRepo", "authenticateUser succeeded; signing in with custom token", {
+      restaurantId: data.restaurantId || data.user?.restaurantId || "",
+      role: data.role || data.user?.role || "",
+    });
     const cred = await authSDK.signInWithCustomToken(auth, data.token);
     try {
       return await AuthRepository.resolveSession(cred.user, {
@@ -235,6 +306,7 @@ export class AuthRepository {
         role: data.role || data.user?.role || "",
       });
     } catch (e) {
+      Logger.error("AuthRepo", "Owner session resolution failed; signing out", e);
       await authSDK.signOut(auth);
       throw e;
     }
@@ -247,14 +319,21 @@ export class AuthRepository {
       password,
       restaurantId: restaurantId || undefined,
     };
+    Logger.debug("AuthRepo", "Calling authenticateStaff Cloud Function", {
+      staffId,
+      restaurantId: restaurantId || "(auto)",
+    });
     let resData;
     try {
       resData = await callFunction("authenticateStaff", payload);
     } catch (err) {
+      Logger.warn("AuthRepo", "authenticateStaff failed", { code: err?.code, message: err?.message });
       if (isFnMissing(err)) {
+        Logger.debug("AuthRepo", "Falling back to staffLogin Cloud Function", { staffId });
         try {
           resData = await callFunction("staffLogin", payload);
         } catch (fallbackErr) {
+          Logger.error("AuthRepo", "staffLogin fallback failed", { code: fallbackErr?.code, message: fallbackErr?.message });
           const code = String(fallbackErr?.code || "");
           if (code === "functions/internal" || code === "functions/not-found") {
             throw new Error("No staff found with this ID or mobile number.");
@@ -272,9 +351,16 @@ export class AuthRepository {
 
     const token =
       typeof resData === "string" ? resData : resData?.token || resData?.customToken || resData?.authToken;
-    if (!token) throw new Error("No staff found with this ID or mobile number.");
+    if (!token) {
+      Logger.error("AuthRepo", "Staff login response missing token", { keys: typeof resData === "object" && resData ? Object.keys(resData) : typeof resData });
+      throw new Error("No staff found with this ID or mobile number.");
+    }
 
     const resolvedRid = (typeof resData === "object" && resData?.restaurantId) || restaurantId;
+    Logger.debug("AuthRepo", "Staff token received; signing in with custom token", {
+      resolvedRid: resolvedRid || "(none)",
+      hasProfile: Boolean(typeof resData === "object" && resData?.profile),
+    });
     const cred = await authSDK.signInWithCustomToken(auth, token);
     try {
       const resolved = await AuthRepository.resolveSession(cred.user, {
@@ -282,6 +368,7 @@ export class AuthRepository {
         staffProfile: typeof resData === "object" ? resData?.profile : undefined,
       });
       if (resolved.role === "Owner") {
+        Logger.warn("AuthRepo", "Rejected Owner login on Staff portal", { uid: cred.user.uid });
         throw new Error("No staff found with this ID. Owners must sign in on the Owner & Manager portal.");
       }
       return {
@@ -290,6 +377,7 @@ export class AuthRepository {
         ownerUid: typeof resData === "object" ? resData?.ownerUid || "" : "",
       };
     } catch (e) {
+      Logger.error("AuthRepo", "Staff session resolution failed; signing out", e);
       await authSDK.signOut(auth);
       throw e;
     }

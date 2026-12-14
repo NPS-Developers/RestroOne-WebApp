@@ -119,6 +119,20 @@ export const WorkspaceCoordinator = {
     const needsCustomers = !page || needsDashboardData || page === "customers";
     const needsLogs = !page || needsDashboardData;
 
+    Logger.debug("Workspace", "Starting Firestore listeners", {
+      rid,
+      page: page || "(unknown)",
+      settingsOnly,
+      needsOrders,
+      needsCompleted,
+      needsMenu,
+      needsTables,
+      needsInventory,
+      needsStaff,
+      needsCustomers,
+      needsLogs,
+    });
+
     const combineOrders = () => {
       const map = new Map(
         [...activeRoot.values(), ...tableActive.values(), ...completed.values()].map((o) => [
@@ -130,7 +144,10 @@ export const WorkspaceCoordinator = {
       emitUpdate();
     };
 
-    const onError = (err) => notify(ErrorHandler.format(err));
+    const onError = (err) => {
+      Logger.error("Workspace", "Firestore listener error", err);
+      notify(ErrorHandler.format(err));
+    };
 
     unsubs.push(
       () => tableOrderUnsubs.forEach((stop) => stop()),
@@ -488,17 +505,31 @@ export const WorkspaceCoordinator = {
   },
   async bootstrap(onReady, onData) {
     subscriberCallbacks.add(onData);
+    const currentPage = typeof document !== "undefined" ? document.body?.dataset.page || "" : "";
+    Logger.info("Workspace", "Bootstrapping workspace", { page: currentPage });
     try {
       const user = await AuthRepository.observeAuthState();
       if (!user) {
+        Logger.warn("Workspace", "No authenticated user; redirecting to portals.html", { page: currentPage });
         window.location.replace("portals.html");
         return;
       }
       session = await AuthRepository.resolveSession(user);
+      Logger.debug("Workspace", "Session resolved for workspace", {
+        uid: session.uid,
+        role: session.role,
+        sourceRole: session.sourceRole,
+        restaurantId: session.restaurantId,
+        restaurantIds: session.restaurantIds,
+      });
       if (!enforceRoleRouteGuard(session)) {
         return;
       }
       const restaurants = await OrderRepository.fetchAuthorizedRestaurants(session);
+      Logger.debug("Workspace", "Authorized restaurants loaded", {
+        count: restaurants.length,
+        ids: restaurants.map((r) => r.id),
+      });
       if (!restaurants.length) {
         throw new Error("No active authorized restaurant is linked to this account.");
       }

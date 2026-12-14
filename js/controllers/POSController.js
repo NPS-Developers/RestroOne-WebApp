@@ -83,6 +83,7 @@ function applyHashIntent() {
         customerPhone: t.reservation?.phone || "",
       };
       saveCart();
+      Logger.debug("POS", "Applied table hash intent", { tableId, tableName: t.name });
     }
   } else if (params.has("append")) {
     const orderId = params.get("append");
@@ -97,12 +98,14 @@ function applyHashIntent() {
         appendOrderId: orderId,
       };
       saveCart();
+      Logger.debug("POS", "Applied append-order hash intent", { appendOrderId: orderId, tableId: o.tableId, orderType: o.orderType });
     }
   }
 }
 
 function initPOSPage() {
   if (document.body?.dataset.page !== "pos") return;
+  Logger.info("POS", "POS page initialized", { hash: location.hash || "(none)" });
 
   bindSharedShellEvents({
     page: "pos",
@@ -144,6 +147,7 @@ function initPOSPage() {
       }
       if (a === "customize") {
         WorkspaceCoordinator.roleGuard(["Owner", "Manager", "Waiter", "Cashier"]);
+        Logger.debug("POS", "Opening item customize modal", { foodId: id });
         await WorkspaceCoordinator.loadAddons(id);
         const food = WorkspaceCoordinator.getWorkspace().menu.find((x) => x.id === id);
         if (!food?.available) throw new Error("Item unavailable");
@@ -157,6 +161,7 @@ function initPOSPage() {
       if (a === "confirm-clear-cart") {
         cart = blankCart();
         saveCart();
+        Logger.info("POS", "Cleared POS cart");
         closeModal();
         renderPOSPage();
         return;
@@ -166,12 +171,14 @@ function initPOSPage() {
         if (line) line.quantity += a === "cart-plus" ? 1 : -1;
         cart.items = cart.items.filter((x) => x.quantity > 0);
         saveCart();
+        Logger.debug("POS", "Updated cart line quantity", { lineId: id, action: a, itemsCount: cart.items.length });
         renderPOSPage();
         return;
       }
       if (a === "pick-table") {
         cart.tableId = id;
         saveCart();
+        Logger.debug("POS", "Selected table for POS order", { tableId: id });
         closeModal();
         renderPOSPage();
         notify("Table selected");
@@ -250,10 +257,19 @@ function initPOSPage() {
         note: String(fd.get("note") || "").trim(),
       });
       saveCart();
+      Logger.success("POS", "Added item to POS cart", {
+        foodId: food.id,
+        name: food.name,
+        quantity,
+        variant: variant?.name || "",
+        addonsCount: addons.length,
+        cartItemsCount: cart.items.length,
+      });
       closeModal();
       renderPOSPage();
       notify("Item added to order");
     } catch (err) {
+      Logger.error("POS", "Failed to add item to cart", err);
       ErrorHandler.setFormError(form, err);
     }
   });
@@ -278,6 +294,7 @@ function initPOSPage() {
       cart[el.name] = el.value;
       if (el.name === "orderType") {
         if (el.value !== "Dine In") cart.tableId = "";
+        Logger.debug("POS", "Changed order type", { orderType: el.value, tableId: cart.tableId });
         renderPOSPage();
       }
       saveCart();
@@ -289,6 +306,16 @@ function initPOSPage() {
       session = activeSession;
       loadCart();
       applyHashIntent();
+      Logger.success("POS", "Entered POS screen", {
+        uid: activeSession.uid,
+        name: activeSession.name,
+        role: activeSession.role,
+        sourceRole: activeSession.sourceRole,
+        restaurantId: WorkspaceCoordinator.getSnapshot().activeRestaurantId,
+        cartItemsCount: cart.items.length,
+        orderType: cart.orderType,
+        tableId: cart.tableId || "(none)",
+      });
       renderPOSPage();
     },
     () => {

@@ -30,6 +30,7 @@ function renderKDSPage() {
 
 function initKDSPage() {
   if (document.body?.dataset.page !== "kds") return;
+  Logger.info("KDS", "KDS page initialized");
 
   bindSharedShellEvents({
     page: "kds",
@@ -65,20 +66,24 @@ function initKDSPage() {
     try {
       if (a === "filter") {
         filter = id;
+        Logger.debug("KDS", "Changed KDS status filter", { filter });
         renderKDSPage();
         return;
       }
       if (a === "type-filter") {
         typeFilter = id;
+        Logger.debug("KDS", "Changed KDS order-type filter", { typeFilter });
         renderKDSPage();
         return;
       }
       if (a === "order-detail") {
+        Logger.debug("KDS", "Opening order detail modal", { orderId: id });
         showOrderDetailModal(WorkspaceCoordinator.findOrder(id), WorkspaceCoordinator.getWorkspace(), session);
         return;
       }
       if (a === "transition") {
         const [orderId, status] = id.split(":");
+        Logger.info("KDS", "Transitioning order status", { orderId, status });
         await WorkspaceCoordinator.transitionOrder(orderId, status);
         Logger.success("KDS", `Order ${orderId} updated`, { status });
         closeModal();
@@ -86,21 +91,26 @@ function initKDSPage() {
         return;
       }
       if (a === "reject-order") {
+        Logger.debug("KDS", "Opening reject order modal", { orderId: id });
         KDSView.openRejectOrderModal(id);
         return;
       }
       if (a === "item-progress") {
         const [orderId, lineId, status, itemIdx] = JSON.parse(id);
+        Logger.info("KDS", "Updating kitchen item status", { orderId, lineId, itemIdx, status });
         await WorkspaceCoordinator.updateKitchenStatus(orderId, lineId, itemIdx, status);
+        Logger.success("KDS", "Kitchen item updated", { orderId, lineId, itemIdx, status });
         showOrderDetailModal(WorkspaceCoordinator.findOrder(orderId), WorkspaceCoordinator.getWorkspace(), session);
         notify("Item updated: " + status);
         return;
       }
       if (a === "item-reject") {
         const [orderId, lineId, itemIdx] = JSON.parse(id);
+        Logger.debug("KDS", "Opening reject item modal", { orderId, lineId, itemIdx });
         KDSView.openRejectItemModal(orderId, lineId, itemIdx);
       }
     } catch (err) {
+      Logger.error("KDS", "KDS action failed", err);
       notify(ErrorHandler.format(err));
     } finally {
       if (guarded) {
@@ -123,16 +133,21 @@ function initKDSPage() {
 
     try {
       if (action === "reject") {
+        Logger.info("KDS", "Rejecting order", { orderId: form.dataset.id, reason });
         await WorkspaceCoordinator.transitionOrder(form.dataset.id, "REJECTED", reason);
+        Logger.success("KDS", "Order rejected", { orderId: form.dataset.id });
         closeModal();
         notify("Order rejected");
       } else {
         const [orderId, lineId, itemIdx] = JSON.parse(form.dataset.id);
+        Logger.info("KDS", "Rejecting kitchen item", { orderId, lineId, itemIdx, reason });
         await WorkspaceCoordinator.updateKitchenStatus(orderId, lineId, itemIdx, "REJECTED", reason);
+        Logger.success("KDS", "Kitchen item rejected", { orderId, lineId, itemIdx });
         showOrderDetailModal(WorkspaceCoordinator.findOrder(orderId), WorkspaceCoordinator.getWorkspace(), session);
         notify("Item rejected");
       }
     } catch (err) {
+      Logger.error("KDS", `KDS ${action} failed`, err);
       ErrorHandler.setFormError(form, err);
     } finally {
       if (submit) submit.disabled = false;
@@ -150,6 +165,14 @@ function initKDSPage() {
   WorkspaceCoordinator.bootstrap(
     (activeSession) => {
       session = activeSession;
+      Logger.success("KDS", "Entered KDS screen", {
+        uid: activeSession.uid,
+        name: activeSession.name,
+        role: activeSession.role,
+        sourceRole: activeSession.sourceRole,
+        restaurantId: WorkspaceCoordinator.getSnapshot().activeRestaurantId,
+        ordersCount: WorkspaceCoordinator.getWorkspace().orders.length,
+      });
       renderKDSPage();
     },
     () => {

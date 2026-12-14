@@ -145,15 +145,25 @@ function renderDashboardPage() {
     } else {
       content = DashboardView.renderHelp();
     }
+    Logger.debug("Dashboard", "Rendering dashboard view", {
+      view,
+      role: session.role,
+      activeRestaurantId: s.activeRestaurantId,
+      orders: w.orders.length,
+      tables: w.tables.length,
+      menu: w.menu.length,
+    });
     mountWorkspaceShell(session, s, w, view, ROLE_VIEWS[session.role], content);
   });
 }
 
 function initDashboardPage() {
   if (page !== "dashboard") return;
+  Logger.info("Dashboard", "Dashboard page initialized", { page, hash: location.hash || "(default)" });
 
   const navigate = (v) => {
     if (!session || !ROLE_VIEWS[session.role].includes(v)) return;
+    Logger.debug("Dashboard", "Navigating view", { from: view, to: v });
     if (["pos", "kitchen", "billing", "menu", "staff", "inventory", "customers"].includes(v)) {
       const routes = { pos: "pos.html", kitchen: "kds.html", billing: "billing.html", menu: "menu.html", staff: "staff.html", inventory: "inventory.html", customers: "customers.html" };
       window.location.href = routes[v];
@@ -575,6 +585,15 @@ function initDashboardPage() {
       session = activeSession;
       const requested = location.hash.slice(1);
       view = ROLE_VIEWS[session.role].includes(requested) ? requested : ROLE_VIEWS[session.role][0];
+      Logger.success("Dashboard", "Entered dashboard screen", {
+        uid: activeSession.uid,
+        name: activeSession.name,
+        role: activeSession.role,
+        sourceRole: activeSession.sourceRole,
+        restaurantId: WorkspaceCoordinator.getSnapshot().activeRestaurantId,
+        initialView: view,
+        allowedViews: ROLE_VIEWS[activeSession.role],
+      });
       renderDashboardPage();
     },
     () => {

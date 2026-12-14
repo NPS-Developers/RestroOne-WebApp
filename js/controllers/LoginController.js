@@ -45,20 +45,31 @@ function clearVerifiers() {
 
 export async function redirectIfAuthenticated() {
   try {
+    Logger.debug("Auth", "Checking for existing authenticated session", { page });
     const user = await AuthRepository.observeAuthState();
-    if (!user) return;
-    const restored = await AuthRepository.resolveSession(user).catch(async () => {
+    if (!user) {
+      Logger.debug("Auth", "No active Firebase user on auth page");
+      return;
+    }
+    const restored = await AuthRepository.resolveSession(user).catch(async (err) => {
+      Logger.warn("Auth", "Existing session could not be resolved; signing out", { message: err?.message });
       await AuthRepository.signOut();
       return null;
     });
     if (restored) {
+      const target = landingPageFor(restored);
       Logger.info("Auth", "Active session detected; redirecting", {
+        uid: restored.uid,
         ownerName: restored.name || "Team Member",
         role: restored.role,
+        sourceRole: restored.sourceRole,
+        restaurantId: restored.restaurantId,
+        target,
       });
-      window.location.replace(landingPageFor(restored));
+      window.location.replace(target);
     }
-  } catch {
+  } catch (err) {
+    Logger.debug("Auth", "redirectIfAuthenticated skipped", { message: err?.message });
     /* Stay on auth page when signed out. */
   }
 }
@@ -105,35 +116,49 @@ export function bindSharedAuthEvents(portalType = "owner") {
     try {
       if (action === "request-otp") {
         const { e164 } = PhoneFormatter.normalize(val("phone"));
+        Logger.info("Auth", "Requesting Phone OTP", { mobile: e164, portalType });
         clearVerifiers();
         otpVerifier = AuthRepository.createRecaptchaVerifier("recaptcha-container");
         await otpVerifier.render();
         otpConfirmation = await AuthRepository.signInWithPhoneNumber(e164, otpVerifier);
+        Logger.success("Auth", "Phone OTP sent", { mobile: e164 });
         openVerifyOTPModal(PhoneFormatter.formatDisplay(e164));
       } else if (action === "verify-otp") {
         const code = val("code");
         if (!otpConfirmation) throw new Error("Request a fresh OTP first");
         if (!/^\d{6}$/.test(code)) throw new Error("Enter the 6-digit OTP");
+        Logger.info("Auth", "Verifying Phone OTP", { portalType });
         const result = await otpConfirmation.confirm(code);
         otpConfirmation = null;
         clearVerifiers();
+        Logger.debug("Auth", "Phone OTP confirmed; resolving session", { uid: result.user.uid });
         let userData;
         try {
           userData = await AuthRepository.resolveSession(result.user);
         } catch (err) {
+          Logger.error("Auth", "Phone OTP session resolution failed; signing out", err);
           await AuthRepository.signOut();
           throw err;
         }
+        const target = landingPageFor(userData);
+        Logger.success("Auth", "Phone OTP sign-in complete; redirecting", {
+          uid: userData.uid,
+          role: userData.role,
+          restaurantId: userData.restaurantId,
+          target,
+        });
         navigating = true;
-        window.location.href = landingPageFor(userData);
+        window.location.href = target;
       } else if (action === "reset-password") {
         const email = val("email");
         if (!email.includes("@")) throw new Error("Use phone OTP to verify an existing mobile account");
+        Logger.info("Auth", "Sending password reset email", { email });
         await AuthRepository.sendPasswordReset(email);
         closeModal();
         notify("Password reset email sent");
       }
     } catch (err) {
+      Logger.error("Auth", `Shared auth action "${action}" failed`, err);
       setAuthLoading(false);
       clearVerifiers();
       ErrorHandler.setFormError(form, err);
@@ -189,13 +214,19 @@ function initOwnerAuthPages() {
           identifier,
         });
         const userData = await AuthRepository.loginOwnerByMobile(PhoneFormatter.format(identifier), password);
-        Logger.success("Auth", "Owner signed in", {
+        const target = landingPageFor(userData);
+        Logger.success("Auth", "Owner signed in; redirecting", {
+          uid: userData.uid,
           ownerName: userData.name || "Owner",
           role: userData.role,
+          sourceRole: userData.sourceRole,
+          restaurantId: userData.restaurantId,
+          isSetupComplete: userData.isSetupComplete,
+          target,
         });
         form.querySelector('[name="password"]').value = "";
         navigating = true;
-        window.location.href = landingPageFor(userData);
+        window.location.href = target;
       } else if (action === "signup") {
         const fullName = val("fullName");
         const phone = val("phone");

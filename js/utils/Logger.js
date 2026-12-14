@@ -2,6 +2,9 @@
  * Lightweight Structured Browser Console Logger (Android Logcat-style tagging)
  */
 export const Logger = {
+  debug: (tag, message, data = "") => {
+    console.debug(`%c🔍 [${tag}] ${message}`, "color: #6b7280; font-weight: bold;", data);
+  },
   info: (tag, message, data = "") => {
     console.log(`%c🚀 [${tag}] ${message}`, "color: #3b82f6; font-weight: bold;", data);
   },

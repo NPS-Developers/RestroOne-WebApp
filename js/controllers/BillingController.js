@@ -28,6 +28,7 @@ function openSettlementForOrder(id) {
   WorkspaceCoordinator.roleGuard(["Owner", "Manager", "Cashier"]);
   const w = WorkspaceCoordinator.getWorkspace();
   const o = WorkspaceCoordinator.findOrder(id);
+  Logger.debug("Billing", "Opening order settlement/receipt", { orderId: id, paid: Boolean(o.paid), status: o.status });
   if (o.paid) {
     showReceiptModal(o, w);
     return;
@@ -49,6 +50,7 @@ function renderBillingPage() {
 
 function initBillingPage() {
   if (document.body?.dataset.page !== "billing") return;
+  Logger.info("Billing", "Billing page initialized", { hash: location.hash || "(none)" });
 
   bindSharedShellEvents({
     page: "billing",
@@ -84,6 +86,7 @@ function initBillingPage() {
     try {
       if (a === "filter") {
         filter = id;
+        Logger.debug("Billing", "Changed billing filter", { filter });
         renderBillingPage();
         return;
       }
@@ -92,21 +95,27 @@ function initBillingPage() {
         return;
       }
       if (a === "order-detail") {
+        Logger.debug("Billing", "Opening order detail modal", { orderId: id });
         showOrderDetailModal(WorkspaceCoordinator.findOrder(id), WorkspaceCoordinator.getWorkspace(), session);
         return;
       }
       if (a === "append-order") {
+        Logger.info("Billing", "Navigating to append items in POS", { orderId: id });
         window.location.href = `pos.html#append=${encodeURIComponent(id)}`;
         return;
       }
       if (a === "request-bill") {
+        Logger.info("Billing", "Requesting bill", { orderId: id });
         await WorkspaceCoordinator.transitionOrder(id, "BILLING");
+        Logger.success("Billing", "Bill requested", { orderId: id });
         closeModal();
         notify("Bill requested");
         return;
       }
       if (a === "handover") {
+        Logger.info("Billing", "Marking counter order handed over", { orderId: id });
         await WorkspaceCoordinator.markPickup(id);
+        Logger.success("Billing", "Counter order handed over", { orderId: id });
         notify("Counter order handed over");
         return;
       }
@@ -121,11 +130,14 @@ function initBillingPage() {
         return;
       }
       if (a === "confirm-cancel-order") {
+        Logger.info("Billing", "Cancelling unpaid order", { orderId: id });
         await WorkspaceCoordinator.transitionOrder(id, "CANCELLED", "Cancelled from billing");
+        Logger.success("Billing", "Order cancelled", { orderId: id });
         closeModal();
         notify("Order cancelled");
       }
     } catch (err) {
+      Logger.error("Billing", "Billing click action failed", err);
       notify(ErrorHandler.format(err));
     } finally {
       if (guarded) {
@@ -150,7 +162,11 @@ function initBillingPage() {
 
     try {
       if (action === "adjust-bill") {
-        await WorkspaceCoordinator.adjustBill(orderId, numVal("discount"), fd.has("waiveService"));
+        const discount = numVal("discount");
+        const waiveService = fd.has("waiveService");
+        Logger.info("Billing", "Adjusting bill", { orderId, discount, waiveService });
+        await WorkspaceCoordinator.adjustBill(orderId, discount, waiveService);
+        Logger.success("Billing", "Bill adjusted", { orderId, discount, waiveService });
         openSettlementForOrder(orderId);
       } else if (action === "settle") {
         const method = val("method");
@@ -205,6 +221,14 @@ function initBillingPage() {
   WorkspaceCoordinator.bootstrap(
     (activeSession) => {
       session = activeSession;
+      Logger.success("Billing", "Entered Billing screen", {
+        uid: activeSession.uid,
+        name: activeSession.name,
+        role: activeSession.role,
+        sourceRole: activeSession.sourceRole,
+        restaurantId: WorkspaceCoordinator.getSnapshot().activeRestaurantId,
+        ordersCount: WorkspaceCoordinator.getWorkspace().orders.length,
+      });
       renderBillingPage();
       const targetId = decodeURIComponent(location.hash.slice(1) || "");
       if (targetId && WorkspaceCoordinator.getWorkspace().orders.some((o) => o.id === targetId)) {
