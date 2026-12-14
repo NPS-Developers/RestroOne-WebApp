@@ -87,4 +87,23 @@ export class CustomerOrderRepository {
       },
     );
   }
+
+  static async requestBillNotification({ restaurantId, tableId, tableName, orderId, orderDocPath }) {
+    const f = firestoreSDK;
+    const notificationData = {
+      title: "Bill Requested",
+      message: `Table ${tableName} requested the bill for Order ${orderId}`,
+      type: "bill_request",
+      tableId,
+      tableName,
+      orderId,
+      orderDocPath: orderDocPath || `restaurants/${restaurantId}/active_orders/${orderId}`,
+      targetRole: "cashier",
+      isRead: false,
+      createdAt: f.serverTimestamp(),
+    };
+    await f.addDoc(f.collection(db, "restaurants", restaurantId, "notifications"), notificationData);
+    Logger.success("CustomerOrder", "Bill request sent to Cashier & Waiter!", notificationData);
+    return notificationData;
+  }
 }

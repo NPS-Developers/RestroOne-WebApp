@@ -321,6 +321,15 @@ export function setAuthLoading(busy, message = "Please wait") {
 export function enforceRoleRouteGuard(activeSession, page = document.body?.dataset.page || "") {
   if (!activeSession || !page) return true;
   const role = activeSession.sourceRole || activeSession.role;
+  const hashView = page === "dashboard" && typeof location !== "undefined" ? location.hash.slice(1) : "";
+  if (hashView && ROLE_VIEWS[activeSession.role]?.includes(hashView)) {
+    Logger.debug("RouteGuard", "Allowing permitted dashboard sub-view", {
+      page,
+      hashView,
+      role: activeSession.role,
+    });
+    return true;
+  }
   if (isPageAllowedForRole(page, role)) return true;
 
   const targetPage = getLandingPageForRole(role);

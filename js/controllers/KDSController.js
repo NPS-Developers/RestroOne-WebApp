@@ -17,15 +17,28 @@ let query = getInitialSearchQuery();
 
 function renderKDSPage() {
   if (!session) return;
-  KDSView.render({
-    session,
-    snapshot: WorkspaceCoordinator.getSnapshot(),
-    workspace: WorkspaceCoordinator.getWorkspace(),
-    allowedViews: ROLE_VIEWS[session.role],
-    filter,
-    typeFilter,
-    query,
-  });
+  try {
+    const snapshot = WorkspaceCoordinator.getSnapshot();
+    const workspace = WorkspaceCoordinator.getWorkspace();
+    Logger.debug("KDS", "Rendering KDS view", {
+      filter,
+      typeFilter,
+      activeRestaurantId: snapshot.activeRestaurantId,
+      orders: workspace.orders.length,
+      tables: workspace.tables.length,
+    });
+    KDSView.render({
+      session,
+      snapshot,
+      workspace,
+      allowedViews: ROLE_VIEWS[session.role],
+      filter,
+      typeFilter,
+      query,
+    });
+  } catch (err) {
+    Logger.error("KDS", "Failed to render KDS view", err);
+  }
 }
 
 function initKDSPage() {

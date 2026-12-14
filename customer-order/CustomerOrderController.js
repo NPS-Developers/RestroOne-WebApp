@@ -126,9 +126,9 @@ async function initCustomerOrderPage() {
 
   const startOrderTracking = (docPath, initialOrder) => {
     stopOrderWatch();
-    trackedOrder = initialOrder;
+    trackedOrder = { ...initialOrder, docPath: docPath || initialOrder?.docPath || "" };
     try {
-      localStorage.setItem(TRACK_KEY, JSON.stringify({ docPath, order: initialOrder }));
+      localStorage.setItem(TRACK_KEY, JSON.stringify({ docPath: trackedOrder.docPath, order: trackedOrder }));
     } catch {
       /* ignore */
     }
@@ -298,6 +298,34 @@ async function initCustomerOrderPage() {
     }
     if (action === "qr-track-order" && trackedOrder) {
       CustomerOrderView.openTrackingModal(trackedOrder);
+      return;
+    }
+    if (action === "qr-request-bill" && trackedOrder) {
+      const status = String(trackedOrder.status || "").toUpperCase();
+      if (["BILLING", "PAID", "COMPLETED"].includes(status) || trackedOrder.paid || trackedOrder.billRequested) {
+        return;
+      }
+      el.disabled = true;
+      try {
+        const orderId = formatOrderId(trackedOrder);
+        await CustomerOrderRepository.requestBillNotification({
+          restaurantId,
+          tableId,
+          tableName,
+          orderId,
+          orderDocPath: trackedOrder.cloudPath || trackedOrder.docPath || "",
+        });
+        trackedOrder = { ...trackedOrder, billRequested: true };
+        render();
+        if (document.querySelector("#modal")?.open && document.querySelector(".qr-status-steps")) {
+          CustomerOrderView.openTrackingModal(trackedOrder);
+        }
+        notify("Bill requested! Staff will bring your bill shortly.");
+      } catch (err) {
+        el.disabled = false;
+        Logger.error("CustomerOrder", "Failed to send bill request", err);
+        notify(ErrorHandler.format(err));
+      }
     }
   });
 

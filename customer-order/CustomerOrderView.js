@@ -7,6 +7,17 @@ import { esc, fmt, formatOrderId, matches, showModal } from "../js/views/UIHelpe
 
 const ORDER_STEPS = ["PENDING", "PREPARING", "READY", "SERVED"];
 
+function isBillDisabled(order) {
+  const status = String(order?.status || "").toUpperCase();
+  return ["BILLING", "PAID", "COMPLETED"].includes(status) || order?.paid === true || order?.removed === true || order?.billRequested === true;
+}
+
+function renderRequestBillButton(order, sizeClass = "") {
+  const disabled = isBillDisabled(order);
+  const label = disabled ? "💳 Bill Requested" : "💳 Request Bill";
+  return `<button type="button" class="button secondary ${sizeClass}" data-action="qr-request-bill" ${disabled ? "disabled" : ""}>${label}</button>`;
+}
+
 function mapDisplayStep(status) {
   const s = String(status || "PENDING").toUpperCase();
   if (s === "NEW") return "PENDING";
@@ -140,7 +151,10 @@ export class CustomerOrderView {
           trackedOrder
             ? `<div class="qr-track-banner">
                  <span><strong>Order ${esc(formatOrderId(trackedOrder))}</strong> · Status: <strong>${esc(mapDisplayStep(trackedOrder.status))}</strong></span>
-                 <button type="button" class="button small" data-action="qr-track-order">Live Status</button>
+                 <div class="row-start">
+                   ${renderRequestBillButton(trackedOrder, "small")}
+                   <button type="button" class="button small" data-action="qr-track-order">Live Status</button>
+                 </div>
                </div>`
             : ""
         }
@@ -325,6 +339,7 @@ export class CustomerOrderView {
              : ""
          }
          <div class="form-actions">
+           ${renderRequestBillButton(order)}
            <button type="button" class="button" data-action="close">Order More Items</button>
          </div>
        </div>`,
