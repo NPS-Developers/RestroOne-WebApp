@@ -105,3 +105,20 @@
     position: static;
   }
 }
+
+@media (max-width: 380px) {
+  .pos-layout {
+    gap: 12px;
+  }
+  .cart-row {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .cart-row > :first-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .stepper {
+    flex: 0 0 auto;
+  }
+}

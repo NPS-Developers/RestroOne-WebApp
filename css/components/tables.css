@@ -86,8 +86,8 @@
 
 .badge.served,
 .badge.purple {
-  background: #b779501c;
-  color: #9b5f3e;
+  background: #bd91351f;
+  color: #76581d;
 }
 
 .badge.billing {
@@ -112,8 +112,8 @@
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.4px;
-  background: #9b5f3e20;
-  color: #9b5f3e;
+  background: #bd91351f;
+  color: #76581d;
   margin-bottom: 12px;
 }
 

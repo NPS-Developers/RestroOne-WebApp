@@ -26,18 +26,18 @@
 .notice {
   font-size: 12px;
   padding: 12px 15px;
-  border: 1px solid #9b5f3e35;
+  border: 1px solid #bd91354d;
   border-radius: 10px;
-  background: #9b5f3e0c;
-  color: #7d4e34;
+  background: #bd91351a;
+  color: #76581d;
   margin-bottom: 20px;
   line-height: 1.6;
 }
 
 .notice.warn {
-  color: #9b6847;
-  background: #f59e0b0d;
-  border-color: #f59e0b30;
+  color: #76581d;
+  background: #fff4d8;
+  border-color: #e8cf8e;
 }
 
 .error-message {

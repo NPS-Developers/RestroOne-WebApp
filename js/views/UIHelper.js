@@ -573,7 +573,7 @@ export function renderShell(activeSession, snapshot, workspace, activeView, allo
           <div class="topbar-title"><span class="topbar-title-main">${topbarIcon(VIEW_META[activeView][1], "topbar-title-icon")}${VIEW_META[activeView][0]}</span><small>Restaurant operations</small></div>
         </div>
         <div class="topbar-right">
-          ${["Owner", "Manager", "Waiter", "Cashier"].includes(activeSession.role) ? '<button type="button" class="button small secondary" data-action="scan-qr" title="Scan Table QR">📷 Scan Table QR</button>' : ""}
+          ${["Owner", "Manager", "Waiter", "Cashier"].includes(activeSession.role) ? '<button type="button" class="button small secondary scan-qr-button" data-action="scan-qr" title="Scan Table QR" aria-label="Scan Table QR"><span class="scan-qr-icon" aria-hidden="true">📷</span><span class="scan-qr-label">Scan Table QR</span></button>' : ""}
           <span class="date-label muted"><img class="topbar-svg" src="./assets/svg/calendar.svg" alt="" aria-hidden="true"><small>${new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}</small></span>
           <label class="workspace-picker"><img class="topbar-svg" src="./assets/svg/restaurant.svg" alt="" aria-hidden="true"><select class="workspace-select" id="workspace-select" aria-label="Restaurant workspace">
             ${snapshot.restaurants

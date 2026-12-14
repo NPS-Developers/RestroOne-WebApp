@@ -18,6 +18,10 @@ body {
   background: var(--bg);
   color: var(--text);
   min-width: 320px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  overflow-x: clip;
   cursor: default;
 }
 
@@ -83,6 +87,8 @@ a:focus-visible {
 input,
 select,
 textarea {
+  min-width: 0;
+  max-width: 100%;
   width: 100%;
   min-height: 44px;
   border: 1px solid var(--line);
@@ -179,6 +185,10 @@ pre {
   min-width: 0;
 }
 
+.grid > * {
+  overflow-wrap: anywhere;
+}
+
 .grid-2 {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
@@ -198,6 +208,7 @@ pre {
 
 .row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -205,6 +216,8 @@ pre {
 
 .row-start {
   display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
 }
@@ -222,7 +235,11 @@ pre {
     grid-template-columns: 1fr;
   }
   .grid-4 {
+    grid-template-columns: 1fr;
     gap: 10px;
+  }
+  .row {
+    gap: 8px;
   }
 }
 

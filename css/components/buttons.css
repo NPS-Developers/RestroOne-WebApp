@@ -37,7 +37,7 @@
   border: 1px solid transparent;
   border-radius: 10px;
   padding: 11px 17px;
-  background: linear-gradient(120deg, #89583f, #b77950);
+  background: linear-gradient(120deg, var(--gold-dark), var(--gold));
   color: #fff;
   font-weight: 600;
   font-size: 13px;
@@ -49,9 +49,9 @@
 }
 
 .button.secondary {
-  background: #f4eadc;
-  border-color: #dfcfbc;
-  color: #514236;
+  background: #faf4e5;
+  border-color: #e7d8b4;
+  color: #66501f;
 }
 
 .button.danger {
@@ -85,7 +85,7 @@
 .inline-link {
   border: 0;
   background: transparent;
-  color: #9b5f3e;
+  color: var(--gold-dark);
   font-size: 12px;
   padding: 0;
   text-decoration: none;
@@ -127,9 +127,9 @@
 }
 
 .chip.active {
-  border-color: #9b5f3e60;
-  background: #9b5f3e20;
-  color: #7d4e34;
+  border-color: #bd913580;
+  background: #bd91351c;
+  color: #76581d;
 }
 
 .form-grid {
