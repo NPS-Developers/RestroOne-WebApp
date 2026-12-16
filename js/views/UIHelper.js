@@ -49,12 +49,11 @@ export function formatOrderId(order) {
 
 export const VIEW_META = {
   dashboard: ["Dashboard", "dashboard"],
-  restaurants: ["Restaurants", "restaurant"],
   tables: ["Floor & Tables", "table"],
-  pos: ["New Order", "add"],
+  pos: ["Billing & Cashier", "add"],
   orders: ["Active Orders", "waiter"],
   kitchen: ["Kitchen Workspace", "chef"],
-  billing: ["Billing & Cashier", "payments"],
+  billing: ["Billing History", "payments"],
   menu: ["Menu Management", "menu"],
   staff: ["Staff Management", "staffs"],
   inventory: ["Inventory", "inventory"],
@@ -90,7 +89,7 @@ export const dateStr = (t) =>
 export const ago = (t) => `${Math.max(0, Math.floor((Date.now() - t) / 60000))} min ago`;
 
 export const icon = (n) => {
-  const src = new URL(`../assets/svg/${encodeURIComponent(n)}.svg`, import.meta.url).href;
+  const src = new URL(`../../assets/svg/${encodeURIComponent(n)}.svg`, import.meta.url).href;
   return `<img class="icon" src="${esc(src)}" alt="" aria-hidden="true" decoding="async">`;
 };
 const navIcon = (n) => `<img class="nav-icon" src="./assets/svg/${esc(n)}.svg" alt="" aria-hidden="true">`;
@@ -222,6 +221,52 @@ export function closeModal() {
   if (modal.open) modal.close();
   document.body.classList.remove("modal-open");
   modal.classList.remove("printing");
+}
+
+const notificationReadKey = "restroone_read_notifications";
+
+function getReadNotifications() {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(notificationReadKey) || "[]"));
+  } catch {
+    return new Set();
+  }
+}
+
+function saveReadNotifications(read) {
+  localStorage.setItem(notificationReadKey, JSON.stringify([...read].slice(-200)));
+}
+
+function renderNotifications(workspace, filter = "all") {
+  const read = getReadNotifications();
+  const notifications = [
+    ...(workspace.orders || [])
+      .filter((order) => ["NEW", "READY", "PREPARING"].includes(order.status))
+      .map((order) => ({
+        id: `order-${order.id}`,
+        type: "orders",
+        title: `${formatOrderId(order)} needs attention`,
+        detail: `${tableName(order, workspace)} · ${order.status.toLowerCase()}`,
+        status: order.status,
+      })),
+    ...(workspace.logs || [])
+      .slice(0, 20)
+      .map((log, index) => ({
+        id: `log-${log.id || index}-${log.createdAt || ""}`,
+        type: "system",
+        title: log.message || "Workspace activity",
+        detail: log.actor || "System update",
+        status: "INFO",
+      })),
+  ];
+  const filtered = notifications.filter((item) => filter === "all" || item.type === filter);
+  const unread = notifications.filter((item) => !read.has(item.id)).length;
+  return `<div class="notification-panel">
+    <div class="notification-summary"><strong>${unread} unread</strong><button class="inline-link" data-action="mark-all-notifications">Mark all as read</button></div>
+    <div class="notification-filters">${["all", "orders", "system"].map((item) => `<button type="button" class="chip ${filter === item ? "active" : ""}" data-action="notification-filter" data-id="${item}">${item === "all" ? "All" : item === "orders" ? "Orders" : "System"}</button>`).join("")}</div>
+    <div class="notification-list">${filtered.map((item) => `<article class="notification-item ${read.has(item.id) ? "read" : "unread"}"><div><strong>${esc(item.title)}</strong><small>${esc(item.detail)}</small></div><div class="notification-item-actions">${badge(item.status)}${read.has(item.id) ? "" : `<button class="inline-link" data-action="mark-notification-read" data-id="${esc(item.id)}">Mark read</button>`}</div></article>`).join("") || empty("No notifications", "bell")}</div>
+    <button type="button" class="notification-clear" data-action="clear-notifications">Clear notification history</button>
+  </div>`;
 }
 
 modalEl()?.addEventListener("cancel", (event) => {
@@ -799,10 +844,34 @@ export function bindSharedShellEvents({
       }
       if (a === "notifications") {
         const w = getWorkspace();
-        showModal(
-          "Workspace Notifications",
-          `<div class="stack">${w.orders.filter((o) => ["NEW", "READY"].includes(o.status)).map((o) => `<div class="review-row"><span>${esc(formatOrderId(o))} · ${esc(tableName(o, w))}</span>${badge(o.status)}</div>`).join("") || empty("No new order updates", "logs")}</div>`,
-        );
+        showModal("Notifications", renderNotifications(w));
+        return;
+      }
+      if (a === "notification-filter") {
+        showModal("Notifications", renderNotifications(getWorkspace(), id));
+        return;
+      }
+      if (a === "mark-notification-read") {
+        const read = getReadNotifications();
+        read.add(id);
+        saveReadNotifications(read);
+        showModal("Notifications", renderNotifications(getWorkspace()));
+        return;
+      }
+      if (a === "mark-all-notifications") {
+        const w = getWorkspace();
+        const read = getReadNotifications();
+        [...(w.orders || []).filter((o) => ["NEW", "READY", "PREPARING"].includes(o.status)).map((o) => `order-${o.id}`), ...(w.logs || []).map((l, index) => `log-${l.id || index}-${l.createdAt || ""}`)].forEach((notificationId) => read.add(notificationId));
+        saveReadNotifications(read);
+        showModal("Notifications", renderNotifications(w));
+        return;
+      }
+      if (a === "clear-notifications") {
+        const w = getWorkspace();
+        const read = getReadNotifications();
+        [...(w.orders || []).map((o) => `order-${o.id}`), ...(w.logs || []).map((l, index) => `log-${l.id || index}-${l.createdAt || ""}`)].forEach((notificationId) => read.add(notificationId));
+        saveReadNotifications(read);
+        showModal("Notifications", renderNotifications(w));
         return;
       }
       if (a === "receipt" && onShowReceipt) {

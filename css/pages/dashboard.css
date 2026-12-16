@@ -431,7 +431,7 @@
 .content {
   flex: 1 1 auto;
   width: 100%;
-  padding: 30px 34px 48px;
+  padding: 16px 34px 36px;
   min-height: 0;
   min-width: 0;
   margin: 0;
@@ -450,6 +450,10 @@
 
 .page-heading .row-start {
   flex-wrap: wrap;
+}
+
+.table-actions {
+  margin-left: auto;
 }
 
 .page-heading p {
@@ -640,7 +644,7 @@
 
 @media (min-width: 1500px) {
   .content {
-    padding: 38px 48px;
+    padding: 16px 48px 36px;
   }
   .sidebar {
     width: 270px;

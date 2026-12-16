@@ -565,7 +565,7 @@ export const WorkspaceCoordinator = {
         workspaces,
         logs: [],
       };
-      await WorkspaceCoordinator.watchRestaurant(state.activeRestaurantId);
+      WorkspaceCoordinator.watchRestaurant(state.activeRestaurantId);
       Logger.success("Workspace", "Live Firestore sync active", {
         restaurantName: restaurants[0]?.name || "Restaurant",
         ownerName: session.name || "Team Member",

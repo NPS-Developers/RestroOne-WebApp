@@ -6,7 +6,6 @@ import { getLandingPageForRole } from "../services/AuthService.js";
 export const ROLE_VIEWS = {
   Owner: [
     "dashboard",
-    "restaurants",
     "tables",
     "pos",
     "orders",
@@ -44,7 +43,7 @@ export const ROLE_VIEWS = {
   Waiter: ["tables", "pos", "orders", "profile", "help"],
   Kitchen: ["kitchen", "inventory", "profile", "help"],
   Cashier: ["billing", "pos", "orders", "customers", "profile", "help"],
-  Admin: ["dashboard", "restaurants", "logs", "profile", "help"],
+  Admin: ["dashboard", "logs", "profile", "help"],
 };
 
 export function landingPageFor(userData) {

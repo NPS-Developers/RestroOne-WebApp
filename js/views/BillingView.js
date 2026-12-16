@@ -43,17 +43,22 @@ export class BillingView {
       );
 
       const body =
-        heading("Billing & Cashier Settlement", "Apply bill adjustments, confirm payments, and generate receipts.") +
-        `<div class="toolbar">${chips(["Active Bills", "Paid Bills"], "filter", filter)}${searchBar("Search invoice, table or customer…", query)}</div>
-         <div class="grid grid-3">${list
+        `<div class="billing-workspace">` +
+        heading(
+          "Billing History",
+          "Review bills, confirm payments, and generate receipts.",
+          btn("New Order", "new-order", "", "new-order-button", "add"),
+        ) +
+        `<div class="toolbar billing-toolbar">${chips(["Active Bills", "Paid Bills"], "filter", filter)}${searchBar("Search invoice, table or customer…", query)}</div>
+         <div class="grid grid-3 billing-grid">${list
            .map((o) => {
              const total = OrderModel.calculateTotals(o, workspace.settings);
              const badgeMeta = OrderModel.badgeInfo(o);
-             return `<article class="card">
-               <div class="row"><strong>${esc(formatOrderId(o))}</strong>${badge(badgeMeta.label, badgeMeta.style)}</div>
-               <p class="muted" style="font-size:12px;margin:8px 0">${esc(tableName(o, workspace))} · ${o.items.length} line items</p>
-               <h2 style="margin:12px 0">${fmt(total.grandTotal)}</h2>
-               <div class="row-start">
+             return `<article class="card billing-order-card">
+               <div class="billing-order-header"><div class="billing-order-id"><span class="billing-order-icon">${o.paid ? "✓" : "₹"}</span><strong>${esc(formatOrderId(o))}</strong></div>${badge(badgeMeta.label, badgeMeta.style)}</div>
+               <p class="billing-order-meta">${esc(tableName(o, workspace))}<span>·</span>${o.items.length} line items</p>
+               <h2 class="billing-order-total">${fmt(total.grandTotal)}</h2>
+               <div class="row-start billing-order-actions">
                  ${btn("View Bill", "order-detail", o.id, "small secondary")}
                  ${o.paid ? btn("Print Receipt", "receipt", o.id, "small") : btn("Settle Bill", "settle", o.id, "small")}
                  ${!o.paid && ["Owner", "Manager", "Cashier"].includes(session.role) ? btn("Cancel", "cancel-order", o.id, "small danger") : ""}
@@ -61,7 +66,7 @@ export class BillingView {
                </div>
              </article>`;
            })
-           .join("")}</div>${list.length ? "" : empty("No bills in this category", "payments")}`;
+           .join("")}</div>${list.length ? "" : empty("No bills in this category", "payments")}</div>`;
 
       root.innerHTML = renderShell(session, snapshot, workspace, "billing", allowedViews, body);
     });

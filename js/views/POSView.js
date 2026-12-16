@@ -28,16 +28,24 @@ export class POSView {
     const foods = workspace.menu.filter(
       (i) => (category === "All" || i.category === category) && matches(query, i.name, i.category),
     );
+    const hasItems = cart.items.length > 0;
     return (
       heading(
-        cart.appendOrderId ? `Add Items · ${formatOrderId(cart.appendOrderId)}` : "Table POS · New Order",
+        cart.appendOrderId ? `Add Items · ${formatOrderId(cart.appendOrderId)}` : "Billing & Cashier",
         "Select table, customize menu items, and send KOT to the kitchen.",
       ) +
       `<div class="pos-layout">
+        <aside class="pos-category-sidebar" aria-label="Menu categories">
+          <button type="button" class="pos-sidebar-favorite" data-action="category" data-id="All">★ <span>Favorite Items</span></button>
+          <div class="pos-sidebar-list">
+            <button type="button" class="pos-sidebar-item ${category === "All" ? "active" : ""}" data-action="category" data-id="All">▦ <span>All Items</span></button>
+            ${workspace.categories.map((item) => `<button type="button" class="pos-sidebar-item ${category === item ? "active" : ""}" data-action="category" data-id="${esc(item)}">◉ <span>${esc(item)}</span></button>`).join("")}
+          </div>
+        </aside>
         <section aria-label="Menu Catalog">
-          <div class="toolbar">${searchBar("Search menu items…", query)}</div>
-          <div class="toolbar">${chips(["All", ...workspace.categories], "category", category)}</div>
-          <div class="grid grid-3">${foods
+          <div class="toolbar pos-search-toolbar">${searchBar("Search menu items…", query)}</div>
+          <div class="toolbar pos-category-toolbar">${chips(["All", ...workspace.categories], "category", category)}</div>
+          <div class="grid grid-3 pos-menu-grid">${foods
             .map(
               (i) =>
                 `<article class="card menu-card">
@@ -52,20 +60,20 @@ export class POSView {
         </section>
         <aside class="card bill-panel" aria-label="Current Order">
           <div class="card-header"><h2>Current Order</h2><button class="inline-link" data-action="clear-cart">Clear</button></div>
-          <div class="form-grid">
+          <div class="form-grid pos-order-fields ${hasItems ? "" : "is-empty"}">
             ${select("Order Type", "orderType", ["Dine In", "Take Away", "Delivery"], cart.orderType, "data-cart-field")}
             ${cart.orderType === "Dine In" ? select("Table", "tableId", [{ value: "", label: "Select table" }, ...workspace.tables.map((t) => ({ value: t.id, label: `${t.name} · ${t.floor}` }))], cart.tableId, "data-cart-field") : ""}
           </div>
-          ${
-            cart.items
+          ${hasItems ? "" : `<div class="pos-empty-order"><div class="pos-empty-illustration">${icon("restaurant")}</div><h2>No Item Selected</h2><p>Please select items from left menu</p><button type="button" class="button pos-browse-menu" data-action="browse-menu">${icon("dashboard")}<span>Browse Menu</span></button></div>`}
+          ${hasItems ? cart.items
               .map(
                 (i) =>
                   `<div class="cart-row"><div><strong>${esc(i.name)}</strong><small>${esc([i.variant, ...i.addons.map((a) => a.name)].filter(Boolean).join(", "))}</small><div class="stepper"><button type="button" data-action="cart-minus" data-id="${esc(i.id)}" aria-label="Reduce quantity">-</button><span>${i.quantity}</span><button type="button" data-action="cart-plus" data-id="${esc(i.id)}" aria-label="Increase quantity">+</button></div></div><strong>${fmt(OrderModel.calculateRowTotal(i.price, i.quantity))}</strong></div>`,
               )
-              .join("") || empty("Add menu items to start an order")
+              .join("") : ""
           }
-          ${renderSummary(OrderModel.calculateTotals(cart, workspace.settings))}
-          <div class="form-grid">
+          <div class="pos-total-panel">${renderSummary(OrderModel.calculateTotals(cart, workspace.settings))}<div class="pos-payment-placeholder"><span>Payment method</span><strong>${hasItems ? "Pay at settlement" : "₹0"}</strong></div></div>
+          <div class="form-grid pos-customer-fields" ${hasItems ? "" : "hidden"}>
             ${field("Customer Name (Optional)", "customerName", cart.customerName, "text", 'data-cart-field maxlength="100"')}
             ${field("Phone (Optional)", "customerPhone", cart.customerPhone, "tel", 'data-cart-field maxlength="15"')}
             <label>Kitchen Notes<textarea name="note" data-cart-field maxlength="500">${esc(cart.note)}</textarea></label>

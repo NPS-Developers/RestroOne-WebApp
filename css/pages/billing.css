@@ -2,6 +2,40 @@
    Cashier Billing Summary & Thermal Printable Receipt (80mm / 58mm)
    ========================================================================== */
 
+.billing-workspace { min-width: 0; }
+
+.billing-workspace .new-order-button {
+  min-height: 40px;
+  border-radius: 999px;
+  background: #991b1b;
+  border-color: #991b1b;
+  color: #fff;
+  box-shadow: 0 7px 18px #991b1b55;
+}
+
+.billing-workspace .new-order-button:hover {
+  background: #7f1d1d;
+  border-color: #7f1d1d;
+}
+.billing-workspace .billing-toolbar { margin: 4px 0 16px; }
+.billing-workspace .billing-toolbar .chip { border: 0; border-radius: 999px; background: #fff; color: #27333a; box-shadow: 0 5px 16px #173b2b1c; font-weight: 600; }
+.billing-workspace .billing-toolbar .chip.active { background: #087443; color: #fff; box-shadow: 0 7px 18px #08744345; }
+.billing-workspace .billing-toolbar .search-input { border: 0; border-radius: 999px; background: #fff; box-shadow: 0 5px 16px #173b2b1c; }
+.billing-grid { gap: 16px; align-items: start; }
+.billing-order-card { min-height: 190px; border: 1px solid #e5e7eb; border-top: 3px solid #19b875; border-radius: 16px; background: #fff; box-shadow: 0 8px 22px #173b2b1c; transition: transform .18s ease, box-shadow .18s ease; }
+.billing-order-card:hover { transform: translateY(-2px); box-shadow: 0 12px 28px #173b2b2b; }
+.billing-order-header, .billing-order-id, .billing-order-actions { display: flex; align-items: center; }
+.billing-order-header { justify-content: space-between; gap: 10px; }
+.billing-order-id { gap: 9px; color: #142027; }
+.billing-order-icon { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #e2f8e9; color: #087443; font-weight: 700; }
+.billing-order-meta { display: flex; gap: 7px; margin: 13px 0 0; color: #52616a; font-size: 12px; }
+.billing-order-total { margin: 10px 0 14px; color: #087443; font-size: 24px; }
+.billing-order-actions { gap: 7px; flex-wrap: wrap; }
+.billing-order-actions .button { min-height: 32px; padding: 6px 11px; border-radius: 999px; font-size: 11px; }
+.billing-order-actions .button:not(.secondary):not(.danger) { background: #087443; border-color: #087443; box-shadow: 0 6px 16px #08744338; }
+.billing-order-actions .button.secondary { background: #e2f8e9; border-color: #e2f8e9; color: #164b35; }
+@media (max-width: 760px) { .billing-grid { grid-template-columns: 1fr; } }
+
 /* ── Bill Summary (on-screen settlement panel) ─────────────────────────── */
 .bill-summary {
   display: grid;

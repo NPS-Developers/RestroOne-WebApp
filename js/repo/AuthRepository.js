@@ -22,6 +22,9 @@ export class AuthRepository {
       Logger.debug("AuthRepo", "Firebase disabled; skipping observeAuthState");
       return Promise.resolve(null);
     }
+    if (auth.currentUser) {
+      return Promise.resolve(auth.currentUser);
+    }
     return new Promise((resolve) => {
       const stop = authSDK.onAuthStateChanged(auth, (user) => {
         queueMicrotask(() => {

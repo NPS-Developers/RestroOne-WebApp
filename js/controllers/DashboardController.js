@@ -122,8 +122,6 @@ function renderDashboardPage() {
     let content = "";
     if (view === "dashboard") {
       content = DashboardView.renderOverview({ session, snapshot: s, workspace: w, ...computeOverviewData(w) });
-    } else if (view === "restaurants") {
-      content = DashboardView.renderRestaurants({ snapshot: s, filter, query });
     } else if (view === "tables") {
       content = DashboardView.renderTables({ workspace: w, session, floor, filter, query });
     } else if (view === "orders") {
@@ -209,7 +207,7 @@ function initDashboardPage() {
     if (!el || !session) return;
     const a = el.dataset.action;
     const id = el.dataset.id || "";
-    const guarded = ["item-progress", "transition", "request-bill", "handover", "toggle-open-status", "launch-restaurant"].includes(a);
+    const guarded = ["item-progress", "transition", "request-bill", "handover", "toggle-open-status"].includes(a);
     if (guarded && busy) return;
     if (guarded) {
       busy = true;
@@ -231,6 +229,13 @@ function initDashboardPage() {
       }
       if (a === "new-order") { window.location.href = "pos.html"; return; }
       if (a === "table-order") { window.location.href = `pos.html#table=${encodeURIComponent(id)}`; return; }
+      if (a === "table-more") {
+        const table = w.tables.find((item) => item.id === id);
+        if (!table) throw new Error("Table not found");
+        const activeOrder = w.orders.find((order) => order.tableId === id && !order.paid);
+        DashboardView.openTableActionsModal(table, session, activeOrder?.id || "");
+        return;
+      }
       if (a === "table-qr") {
         const table = w.tables.find((t) => t.id === id);
         if (!table) throw new Error("Table not found");
@@ -369,11 +374,6 @@ function initDashboardPage() {
       if (a === "settings") {
         WorkspaceCoordinator.roleGuard(["Owner", "Manager"]);
         DashboardView.openSettingsModal(id, w.settings);
-        return;
-      }
-      if (a === "launch-restaurant") {
-        await WorkspaceCoordinator.switchRestaurant(id);
-        navigate(session.role === "Admin" ? "restaurants" : "dashboard");
         return;
       }
       if (a === "export-reports") {

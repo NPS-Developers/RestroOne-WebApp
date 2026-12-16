@@ -145,6 +145,10 @@ function initPOSPage() {
         renderPOSPage();
         return;
       }
+      if (a === "browse-menu") {
+        document.querySelector(".pos-menu-grid")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        return;
+      }
       if (a === "customize") {
         WorkspaceCoordinator.roleGuard(["Owner", "Manager", "Waiter", "Cashier"]);
         Logger.debug("POS", "Opening item customize modal", { foodId: id });

@@ -90,6 +90,10 @@ function initBillingPage() {
         renderBillingPage();
         return;
       }
+      if (a === "new-order") {
+        window.location.href = "pos.html";
+        return;
+      }
       if (a === "settle") {
         openSettlementForOrder(id);
         return;

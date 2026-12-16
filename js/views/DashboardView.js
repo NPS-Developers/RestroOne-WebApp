@@ -134,21 +134,20 @@ export class DashboardView {
         matches(query, t.name, t.floor, t.type),
     );
     return (
+      `<div class="tables-workspace">` +
       heading(
         "Floor & Tables",
         "Manage floor tables, reservations and active orders.",
-        `<div class="row-start">${["Owner", "Manager"].includes(session.role) ? btn("Add Floor", "add-floor", "", "secondary", "add") + btn("Add Table", "edit-table", "", "", "add") : ""}</div>`,
       ) +
-      `<div class="toolbar">${chips(["All", ...workspace.floors], "floor", floor)}${searchBar("Search table or floor…", query)}</div>
+      `<div class="toolbar">${chips(["All", ...workspace.floors], "floor", floor)}${searchBar("Search table or floor…", query)}${["Owner", "Manager"].includes(session.role) ? `<div class="row-start table-actions">${btn("Add Floor", "add-floor", "", "secondary", "add") + btn("Add Table", "edit-table", "", "", "add")}</div>` : ""}</div>
        <div class="toolbar">${chips(["All", "FREE", "OCCUPIED", "BILLING", "RESERVED"], "filter", filter)}<small class="muted">${list.length} tables · ${workspace.tables.reduce((s, t) => s + t.seats, 0)} seats total</small></div>
        <div class="grid grid-4">${list
          .map((t) => {
            const status = t.status;
            const o = workspace.orders.find((ord) => ord.tableId === t.id && !ord.paid && !["PAID", "COMPLETED", "CANCELLED", "REJECTED"].includes(ord.sourceStatus));
            return `<article class="card table-card ${status.toLowerCase()}">
-             <div class="row"><span class="icon-tile ${status === "FREE" ? "green" : status === "RESERVED" ? "orange" : ""}">${icon("table")}</span>${badge(status)}</div>
-             <h3>${esc(t.name)}</h3>
-             <p>${esc(t.floor)} · ${t.seats} seats · ${esc(t.type)}</p>
+             <div class="table-card-header"><div class="table-card-title"><span class="icon-tile ${status === "FREE" ? "green" : status === "RESERVED" ? "orange" : ""}">${icon("table")}</span><h3>${esc(t.name)}</h3></div>${badge(status)}</div>
+             <div class="table-card-meta"><p>${icon("restaurant")}${esc(t.floor)}</p><p>${icon("person")}${t.seats} seats · ${esc(t.type)}</p></div>
              ${
                t.reservation
                  ? `<small class="muted">Reserved for ${esc(t.reservation.customerName)}</small>`
@@ -158,16 +157,13 @@ export class DashboardView {
              }
              <div class="table-actions">
                ${(status === "FREE" || status === "RESERVED") && ["Owner", "Manager", "Waiter"].includes(session.role) ? btn("New Order", "table-order", t.id, "small") : ""}
-               ${o ? btn("View Order", "order-detail", o.id, "small secondary") : ""}
                ${status === "FREE" ? btn("Reserve", "reserve", t.id, "small secondary") : ""}
-               ${status === "RESERVED" ? btn("Release", "release-table", t.id, "small secondary") : ""}
-               ${["Owner", "Manager", "Waiter"].includes(session.role) ? btn("Table QR", "table-qr", t.id, "small secondary") : ""}
-               ${["Owner", "Manager"].includes(session.role) ? btn("Edit", "edit-table", t.id, "small secondary") + (status === "FREE" ? btn("Delete", "delete-table", t.id, "small danger") : "") : ""}
+               <button type="button" class="table-more" data-action="table-more" data-id="${esc(t.id)}" aria-label="More actions for ${esc(t.name)}" title="More actions">⋮</button>
              </div>
            </article>`;
          })
          .join("")}</div>
-       ${list.length ? "" : empty("No tables match this filter", "table")}`
+       ${list.length ? "" : empty("No tables match this filter", "table")}</div>`
     );
   }
 
@@ -250,20 +246,6 @@ export class DashboardView {
         ["Action", "User", "Time"],
         list.map((l) => `<tr><td>${esc(l.message)}</td><td>${esc(l.actor)}</td><td>${dateStr(l.createdAt)}</td></tr>`),
       )
-    );
-  }
-
-  static renderRestaurants({ snapshot, filter, query }) {
-    return (
-      heading("All Restaurants", "Manage linked outlets and restaurant workspaces.") +
-      `<div class="toolbar">${chips(["All", "ACTIVE", "OPEN", "CLOSED", "DISABLED", "DELETED"], "filter", filter)}${searchBar("Search restaurants…", query)}</div>
-       <div class="grid grid-3">${snapshot.restaurants
-         .filter((r) => (filter === "All" ? r.status !== "DELETED" : r.status === filter) && matches(query, r.name, r.owner))
-         .map(
-           (r) =>
-             `<article class="card"><div class="row"><span class="icon-tile purple">${icon("restaurant")}</span>${badge(r.status)}</div><h3 style="margin-top:18px">${esc(r.name)}</h3><p class="muted" style="font-size:12px">Owner: ${esc(r.owner)}<br>Created ${dateStr(r.createdAt)}</p><div class="row-start" style="flex-wrap:wrap">${!["DISABLED", "DELETED", "SUSPENDED"].includes(r.status) ? btn("Launch Restaurant", "launch-restaurant", r.id, "small") : ""}</div></article>`,
-         )
-         .join("")}</div>`
     );
   }
 
@@ -369,6 +351,17 @@ export class DashboardView {
       "Reserve Table",
       `<form data-form="reserve" data-id="${esc(tableId)}"><div class="form-grid">${field("Customer Name *", "customerName", "", "text", 'required maxlength="100"')}${field("Phone (Optional)", "phone", "", "tel", 'maxlength="15"')}</div>${formActions("Reserve Table")}</form>`,
     );
+  }
+
+  static openTableActionsModal(table, session, activeOrderId = "") {
+    const actions = [
+      activeOrderId ? btn("View Order", "order-detail", activeOrderId, "secondary") : "",
+      ["Owner", "Manager", "Waiter"].includes(session.role) ? btn("Table QR", "table-qr", table.id, "secondary") : "",
+      ["Owner", "Manager"].includes(session.role) ? btn("Edit", "edit-table", table.id, "secondary") : "",
+      table.status === "FREE" && ["Owner", "Manager"].includes(session.role) ? btn("Delete", "delete-table", table.id, "danger") : "",
+      table.status === "RESERVED" && ["Owner", "Manager", "Waiter"].includes(session.role) ? btn("Release", "release-table", table.id, "secondary") : "",
+    ].filter(Boolean).join("");
+    showModal(`Table ${table.name}`, `<div class="table-action-menu">${actions || empty("No actions available", "table")}</div>`);
   }
 
   static openAddNameModal(action) {

@@ -87,10 +87,11 @@ export class OrderRepository {
         }
       }
     } else {
-      for (const rId of [...new Set([profile.restaurantId, ...(profile.restaurantIds || [])].filter(Boolean))]) {
-        const d = await f.getDoc(f.doc(db, OrderRepositoryPaths.restaurant(rId))).catch(() => null);
-        if (d?.exists()) docMap.set(d.id, d);
-      }
+      const restaurantIds = [...new Set([profile.restaurantId, ...(profile.restaurantIds || [])].filter(Boolean))];
+      const docs = await Promise.all(
+        restaurantIds.map((rId) => f.getDoc(f.doc(db, OrderRepositoryPaths.restaurant(rId))).catch(() => null)),
+      );
+      docs.filter((d) => d?.exists()).forEach((d) => docMap.set(d.id, d));
     }
 
     return [...docMap.values()]

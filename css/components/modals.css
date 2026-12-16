@@ -43,6 +43,62 @@ dialog::backdrop {
   padding: 24px;
 }
 
+.notification-panel {
+  display: grid;
+  gap: 14px;
+}
+
+.notification-summary,
+.notification-filters,
+.notification-item,
+.notification-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.notification-summary {
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.notification-filters {
+  flex-wrap: wrap;
+}
+
+.notification-item {
+  justify-content: space-between;
+  padding: 13px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.notification-item.unread {
+  border-color: #49b889;
+  box-shadow: 0 5px 16px #08744318;
+}
+
+.notification-item > div:first-child {
+  display: grid;
+  gap: 4px;
+}
+
+.notification-item small {
+  color: var(--muted);
+}
+
+.notification-clear {
+  justify-self: start;
+  border: 0;
+  background: transparent;
+  color: var(--red);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
 .modal-body .form-grid {
   margin-top: 8px;
 }
