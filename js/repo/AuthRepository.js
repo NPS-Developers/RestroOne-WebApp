@@ -465,49 +465,90 @@ export class AuthRepository {
     const restaurantRef = rid
       ? firestoreSDK.doc(db, "restaurants", rid)
       : firestoreSDK.doc(firestoreSDK.collection(db, "restaurants"));
-    const newRestaurantId = restaurantRef.id;
+    const newRestaurantId = rid || restaurantRef.id;
 
     const restaurantPayload = {
+      // 1. Root Level Searchable Identifiers & System Flags
       restaurantId: newRestaurantId,
       ownerUid: uid,
-      ownerId: uid,
-      status: "Active",
-      restaurantName: data.restaurantName,
-      ownerName: data.ownerName,
-      ownerEmail: data.ownerEmail || "",
-      contactPhone: data.phone,
-      phone: data.phone,
-      address: data.address,
-      gstNumber: data.gstin || "",
-      gstin: data.gstin || "",
-      fssaiNumber: data.fssai || "",
-      fssai: data.fssai || "",
-      chargeTaxOnBills: Boolean(data.taxEnabled),
-      taxEnabled: Boolean(data.taxEnabled),
-      defaultTaxRate: String(data.taxRate ?? 0),
-      taxRate: Number(data.taxRate) || 0,
-      receiptPrefix: data.receiptPrefix || "RO",
-      upiId: data.upiId || "",
-      taxSettings: {
-        chargeTaxOnBills: Boolean(data.taxEnabled),
-        defaultTaxRate: Number(data.taxRate) || 0,
-        gstNumber: data.gstin || "",
-        fssaiNumber: data.fssai || "",
-        taxLabel: "GST",
-      },
-      billingPrinterSettings: {
-        invoicePrefix: data.receiptPrefix || "RO",
-        showLogoOnReceipts: Boolean(data.showLogo),
-        showCustomerInfo: Boolean(data.showCustomer),
-      },
-      upiSettings: { upiId: data.upiId || "" },
-      setupCompleted: true,
+      restaurantName: data.restaurantName || "",
+      ownerName: data.ownerName || "",
+      status: "OPEN",
+      isOpen: true,
       isSetupComplete: true,
       updatedAt: firestoreSDK.serverTimestamp(),
+      ...(rid ? {} : { createdAt: firestoreSDK.serverTimestamp() }),
+
+      // 2. Structured Domain Maps (Single Source of Truth)
+      ownerProfile: {
+        ownerFullName: data.ownerName || "",
+        ownerEmail: data.ownerEmail || "",
+        ownerMobile: data.phone || "",
+      },
+
+      restaurantProfile: {
+        restaurantName: data.restaurantName || "",
+        businessType: data.businessType || "Restaurant",
+        legalName: data.legalName || "",
+        displayName: data.displayName || data.restaurantName || "",
+        seatingCapacity: String(data.seatingCapacity || "—"),
+        openDays: data.openDays || "7 / 7",
+        timezone: data.timezone || "Asia/Kolkata",
+      },
+
+      addressInfo: {
+        address: data.address || "",
+        landmark: data.landmark || "",
+        pinCode: data.pinCode || "",
+        city: data.city || "",
+        state: data.state || "",
+        country: data.country || "India",
+        contactNumber: data.phone || "",
+        contactEmail: data.ownerEmail || "",
+        whatsappNumber: data.whatsappNumber || "",
+        website: data.website || "",
+      },
+
+      taxSettings: {
+        chargeTaxOnBills: Boolean(data.taxEnabled),
+        defaultTaxRate: Number(data.taxRate) || 0.0,
+        priceIncludesTax: Boolean(data.priceIncludesTax),
+        gstNumber: data.gstin || data.gstNumber || "",
+        panNumber: data.panNumber || "",
+        fssaiNumber: data.fssai || data.fssaiNumber || "",
+        fssaiExpiryDate: data.fssaiExpiryDate || "",
+        taxLabel: "GST",
+      },
+
+      billingPrinterSettings: {
+        currency: "INR",
+        currencySymbol: "₹",
+        language: "en",
+        invoicePrefix: data.receiptPrefix || "INV-",
+        startingInvoiceNumber: "1",
+        printSize: data.printSize || "80mm",
+        restaurantLogoUri: data.restaurantLogoUri || null,
+        showLogoOnReceipts: Boolean(data.showLogo),
+        customHeaderTagline: data.customHeaderTagline || "",
+        customFooterMessage: data.customFooterMessage || "Thank You Visit Again",
+        showGstin: true,
+        showFssai: true,
+        showCustomerInfo: Boolean(data.showCustomer),
+      },
+
+      serviceChargeSettings: {
+        enabled: Boolean(data.serviceChargeEnabled),
+        percent: Number(data.serviceChargePercent) || 5.0,
+        label: "Service Charge",
+        dineInOnly: Boolean(data.serviceChargeDineInOnly),
+        applyTax: Boolean(data.serviceChargeApplyTax),
+      },
+
+      upiSettings: {
+        upiId: data.upiId || "",
+        upiQrUrl: data.upiQrUrl || "",
+      },
     };
-    if (!rid) {
-      restaurantPayload.createdAt = firestoreSDK.serverTimestamp();
-    }
 
     await firestoreSDK.setDoc(restaurantRef, restaurantPayload, rid ? { merge: true } : undefined);
 
