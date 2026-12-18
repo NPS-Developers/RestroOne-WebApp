@@ -1,64 +1,162 @@
 /* ==========================================================================
-   Kitchen Display System (KDS) Ticket Grid & Item Progress
+   Kitchen Display System (KDS) Ticket Grid, SLA Strip & Item Progress
    ========================================================================== */
 
+.kds-summary-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.kds-stat-pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--line-strong);
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+  text-align: left;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.kds-stat-pill:hover {
+  transform: translateY(-1px);
+}
+
+.kds-stat-pill span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.kds-stat-pill strong {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.kds-stat-pill.blue {
+  border-left-color: var(--blue);
+  background: linear-gradient(135deg, #ffffff 65%, var(--blue-tint) 100%);
+}
+.kds-stat-pill.blue strong { color: var(--blue); }
+
+.kds-stat-pill.amber {
+  border-left-color: var(--amber);
+  background: linear-gradient(135deg, #ffffff 65%, var(--amber-tint) 100%);
+}
+.kds-stat-pill.amber strong { color: var(--amber); }
+
+.kds-stat-pill.green {
+  border-left-color: var(--green);
+  background: linear-gradient(135deg, #ffffff 65%, var(--green-tint) 100%);
+}
+.kds-stat-pill.green strong { color: var(--green); }
+
+.kds-stat-pill.red {
+  border-left-color: var(--red);
+  background: linear-gradient(135deg, #ffffff 65%, var(--red-tint) 100%);
+}
+.kds-stat-pill.red strong { color: var(--red); }
+
 .ticket {
-  border-top: 3px solid var(--blue);
+  display: flex;
+  flex-direction: column;
+  border-top: 4px solid var(--blue);
+}
+
+.ticket.new {
+  border-top-color: var(--blue);
 }
 
 .ticket.preparing {
-  border-top-color: #f59e0b;
+  border-top-color: var(--amber);
 }
 
 .ticket.ready {
   border-top-color: var(--green);
 }
 
+.ticket.served {
+  border-top-color: var(--copper);
+}
+
+.ticket.billing {
+  border-top-color: var(--plum);
+}
+
+.ticket.cancelled,
+.ticket.rejected {
+  border-top-color: var(--red);
+}
+
 .ticket-meta {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  margin: 12px 0 18px;
+  margin: 10px 0 14px;
 }
 
 .ticket-lines {
   border-top: 1px dashed var(--line);
   border-bottom: 1px dashed var(--line);
   padding: 12px 0;
-  margin: 14px 0;
+  margin: 10px 0 14px;
   display: grid;
-  gap: 12px;
+  gap: 10px;
 }
 
 .ticket-line {
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  font-size: 12px;
+  font-size: 12.5px;
 }
 
 .ticket-line small {
   display: block;
   color: var(--muted);
-  margin-top: 4px;
+  margin-top: 3px;
 }
 
 .ticket-footer {
   display: flex;
-  gap: 7px;
+  gap: 8px;
   flex-wrap: wrap;
-  margin-top: 14px;
+  margin-top: auto;
+  padding-top: 14px;
 }
 
 .ticket-note {
-  background: #fff5df;
-  border: 1px solid #f0dfb8;
-  border-radius: 8px;
-  padding: 10px;
-  font-size: 11px;
-  color: #72551e;
+  background: var(--amber-tint);
+  border: 1px solid #f4d69c;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 11.5px;
+  color: #844c09;
+  margin-bottom: 10px;
+}
+
+@media (max-width: 900px) {
+  .kds-summary-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .kds-summary-strip {
+    gap: 8px;
+  }
+  .kds-stat-pill {
+    padding: 10px 12px;
+  }
 }
 
 .item-progress-row {

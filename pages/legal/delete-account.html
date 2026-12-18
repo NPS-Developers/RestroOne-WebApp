@@ -5,29 +5,35 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#9b5f3e">
   <meta name="description" content="Request deletion of your RestroOne account and personal data without installing the Android app.">
-  <title>Account &amp; Data Deletion — RestroOne</title>
+  <title>Account &amp; Data Deletion â€” RestroOne</title>
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
-  <link rel="icon" href="./assets/images/logo-256.png">
-  <link rel="stylesheet" href="./css/base/variables.css">
-  <link rel="stylesheet" href="./css/base/global.css">
-  <link rel="stylesheet" href="./css/components/buttons.css">
-  <link rel="stylesheet" href="./css/components/cards.css">
-  <link rel="stylesheet" href="./css/components/toasts.css">
-  <link rel="stylesheet" href="./legal/legal.css">
+  <link rel="icon" href="../../assets/images/logo-256.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/assets/images/logo-192.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="stylesheet" href="../../css/base/variables.css">
+  <link rel="stylesheet" href="../../css/base/global.css">
+  <link rel="stylesheet" href="../../css/components/buttons.css">
+  <link rel="stylesheet" href="../../css/components/cards.css">
+  <link rel="stylesheet" href="../../css/components/toasts.css">
+  <link rel="stylesheet" href="../../legal/legal.css">
 </head>
 <body class="legal-page" data-page="delete-account">
   <header class="legal-header">
     <div class="legal-header-inner">
-      <a class="legal-brand" href="./index.html">
-        <img src="./assets/images/logo-256.png" alt="RestroOne Logo">
+      <a class="legal-brand" href="/index.html">
+        <img src="../../assets/images/logo-256.png" alt="RestroOne Logo">
         <span>RestroOne</span>
       </a>
       <nav class="legal-nav" aria-label="Legal and support navigation">
-        <a href="./privacy-policy.html">Privacy Policy</a>
-        <a href="./terms-and-conditions.html">Terms &amp; Conditions</a>
-        <a class="active" href="./delete-account.html">Delete Account</a>
-        <a href="./support.html">Support</a>
-        <a href="./portals.html">Portal Login</a>
+        <a href="/index.html">Home</a>
+        <a href="/pages/legal/pricing.html">Plans &amp; FAQ</a>
+        <a href="/pages/legal/privacy-policy.html">Privacy Policy</a>
+        <a href="/pages/legal/terms-and-conditions.html">Terms &amp; Conditions</a>
+        <a class="active" href="/pages/legal/delete-account.html">Delete Account</a>
+        <a href="/pages/legal/support.html">Support</a>
+        <a class="button small" href="/pages/auth/portals.html">Login</a>
       </nav>
     </div>
   </header>
@@ -78,7 +84,7 @@
           </label>
 
           <label>
-            Staff ID (Optional — for Staff Members)
+            Staff ID (Optional â€” for Staff Members)
             <input name="staffId" type="text" maxlength="60" placeholder="e.g. STF-1001">
           </label>
 
@@ -132,10 +138,10 @@
         <div id="delete-confirmation-box" class="legal-callout success hidden">
           <strong>Your account deletion request has been submitted successfully.</strong>
           <ul style="margin:10px 0 0;padding-left:18px">
-            <li><strong>Request Reference ID:</strong> <span id="delete-ref-id">—</span></li>
-            <li><strong>Submission Date:</strong> <span id="delete-submitted-date">—</span></li>
+            <li><strong>Request Reference ID:</strong> <span id="delete-ref-id">â€”</span></li>
+            <li><strong>Submission Date:</strong> <span id="delete-submitted-date">â€”</span></li>
             <li><strong>Expected Next Step:</strong> Our support team will review ownership/role eligibility and process account deactivation and data removal/anonymization.</li>
-            <li><strong>Support Contact:</strong> <a href="mailto:support@restroone.co.in">support@restroone.co.in</a> · +91 9876543210</li>
+            <li><strong>Support Contact:</strong> <a href="mailto:support@restroone.co.in">support@restroone.co.in</a> Â· <a href="tel:+919876543210">+91 9876543210</a></li>
           </ul>
         </div>
       </section>
@@ -154,7 +160,7 @@
         </p>
         <ul>
           <li><strong>Email:</strong> <a href="mailto:support@restroone.co.in">support@restroone.co.in</a></li>
-          <li><strong>Phone:</strong> +91 9876543210</li>
+          <li><strong>Phone:</strong> <a href="tel:+919876543210">+91 9876543210</a></li>
         </ul>
       </section>
     </article>
@@ -162,14 +168,16 @@
 
   <footer class="legal-footer">
     <div class="legal-footer-links">
-      <a href="./privacy-policy.html">Privacy Policy</a>
-      <a href="./terms-and-conditions.html">Terms &amp; Conditions</a>
-      <a href="./delete-account.html">Delete Account</a>
-      <a href="./support.html">Support</a>
+      <a href="/index.html">Home</a>
+      <a href="/pages/legal/pricing.html">Plans &amp; FAQ</a>
+      <a href="/pages/legal/privacy-policy.html">Privacy Policy</a>
+      <a href="/pages/legal/terms-and-conditions.html">Terms &amp; Conditions</a>
+      <a href="/pages/legal/delete-account.html">Delete Account</a>
+      <a href="/pages/legal/support.html">Support</a>
     </div>
-    <div>RestroOne · Restaurant Management System &amp; POS SaaS</div>
+    <div>RestroOne Â· Restaurant Management System &amp; POS SaaS Â· <a href="mailto:support@restroone.co.in">support@restroone.co.in</a></div>
   </footer>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="./legal/LegalController.js"></script>
+  <script type="module" src="../../legal/LegalController.js"></script>
 </body>
 </html>

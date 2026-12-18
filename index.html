@@ -3,10 +3,17 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#9b5f3e">
-  <meta name="description" content="RestroOne – All-in-One Restaurant Management & POS SaaS. Sync POS billing, Kitchen Display System (KDS), inventory, and staff across Web & Android.">
+  <meta name="theme-color" content="#ad5c2e">
+  <meta name="description" content="RestroOne – All-in-One Restaurant Management & POS SaaS. Sync POS billing, Kitchen Display System (KDS), Table QR ordering, inventory, and staff across Web & Android.">
   <title>RestroOne – All-in-One Restaurant Management &amp; POS SaaS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
   <link rel="icon" href="./assets/images/logo-256.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/assets/images/logo-192.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="stylesheet" href="./css/base/variables.css">
   <link rel="stylesheet" href="./css/base/global.css">
   <link rel="stylesheet" href="./css/components/buttons.css">
@@ -23,9 +30,11 @@
       <nav class="landing-nav" aria-label="Primary navigation">
         <a class="active" href="#top" data-nav-tab="home">Home</a>
         <a href="#features" data-nav-tab="features">Features</a>
-        <a href="#download" data-nav-tab="download">Android App</a>
+        <a href="#workflow" data-nav-tab="workflow">Workflow</a>
+        <a href="/pages/legal/pricing.html">Plans &amp; FAQ</a>
         <a href="#support" data-nav-tab="support">Support</a>
-        <a class="button small" href="./portals.html">Login</a>
+        <button type="button" class="button small secondary" data-pwa-install hidden>Install App</button>
+        <a class="button small" href="/pages/auth/portals.html">Login</a>
       </nav>
     </div>
   </header>
@@ -33,17 +42,17 @@
   <main class="landing-main">
     <section class="landing-hero">
       <div class="landing-hero-copy">
-        <span class="badge-pill portal-badge">RESTAURANT MANAGEMENT &amp; POS SAAS</span>
-        <h1>RestroOne – All-in-One Restaurant Management &amp; POS SaaS</h1>
+        <span class="badge-pill portal-badge">ALL-IN-ONE RESTAURANT &amp; HOTEL OS</span>
+        <h1>Run <span class="accent-text">Every Table, Kitchen &amp; Bill</span> from One Workspace.</h1>
         <p>
-          Run dine-in, takeaway, and delivery operations from one connected platform. Live orders, Kitchen Display System (KDS), billing, inventory, and staff permissions stay synchronized 1:1 between the RestroOne Web Workspace and Android app.
+          Manage Dine-In, Take Away, Delivery, Table QR self-ordering, Kitchen Display System (KDS), GST thermal receipts, inventory, and staff roles — synchronized 1:1 in real time between Web and Android.
         </p>
         <div class="landing-cta-row">
-          <a class="button" href="./portals.html">Login to Workspace →</a>
-          <a class="button secondary" href="./signup.html">Create Owner Account</a>
+          <a class="button" href="/pages/auth/signup.html">Start 30-Day Free Trial →</a>
+          <a class="button secondary" href="/pages/auth/portals.html">Login to Workspace</a>
         </div>
         <div id="download" class="landing-store-row">
-          <a class="play-badge" href="./support.html#android-app" aria-label="Download RestroOne on Google Play Store">
+          <a class="play-badge" href="/pages/legal/support.html#android-app" aria-label="Download RestroOne on Google Play Store">
             <svg class="play-badge-icon" viewBox="0 0 32 36" aria-hidden="true" focusable="false">
               <path fill="#00c781" d="M3.1 1.8c-.6.6-.9 1.5-.9 2.7v27c0 1.2.3 2.1.9 2.7L18.4 18z"/>
               <path fill="#00a2ff" d="m18.4 18 5.1-5.1L5.2 1.2C4.4.7 3.6.7 3.1 1.8z"/>
@@ -55,75 +64,206 @@
               <strong>Google Play Store</strong>
             </span>
           </a>
-          <span class="landing-store-note">Synced 1:1 with Web POS, KDS &amp; Billing</span>
+          <span class="landing-store-note">1:1 Live Cloud Sync · Web POS + Android</span>
         </div>
       </div>
 
-      <div class="landing-hero-card">
-        <img src="./assets/images/logo-with-name.png" alt="RestroOne Platform">
-        <div class="landing-role-pills">
-          <span>👔 Owner &amp; Manager Dashboard</span>
-          <span>🍽️ Waiter POS Order Taking</span>
-          <span>🧑‍🍳 Chef Kitchen Display (KDS)</span>
-          <span>💳 Cashier Billing &amp; 80mm Receipts</span>
+      <aside class="landing-live-showcase" aria-label="RestroOne live workspace preview">
+        <div class="showcase-bar">
+          <div class="showcase-bar-brand">
+            <img src="./assets/images/logo-256.png" alt="RestroOne">
+            <div>
+              <strong>RestroOne Cloud OS</strong>
+              <small>Live Hotel &amp; Kitchen Preview</small>
+            </div>
+          </div>
+          <span class="showcase-live-pill">LIVE SYNC</span>
         </div>
+
+        <div class="showcase-body">
+          <div class="showcase-kpis">
+            <div class="showcase-kpi green">
+              <small>Today's Settled Sales</small>
+              <strong>₹22,805.70</strong>
+            </div>
+            <div class="showcase-kpi amber">
+              <small>Kitchen Tickets (KDS)</small>
+              <strong>#ORD-1497 · READY</strong>
+            </div>
+            <div class="showcase-kpi blue">
+              <small>Table QR Ordering</small>
+              <strong>Instant Scan &amp; Order</strong>
+            </div>
+            <div class="showcase-kpi plum">
+              <small>Thermal Receipts</small>
+              <strong>80mm / 58mm GST</strong>
+            </div>
+          </div>
+
+          <div class="showcase-roles-head">Dedicated Role Portals</div>
+          <div class="showcase-role-grid">
+            <a class="showcase-role-link" href="/pages/auth/owner-login.html?portal=single">
+              <span class="row-start" style="gap:8px"><i class="showcase-role-dot plum"></i><span>Owner &amp; Manager</span></span>
+              <span>→</span>
+            </a>
+            <a class="showcase-role-link" href="/pages/auth/staff-login.html?portal=staff">
+              <span class="row-start" style="gap:8px"><i class="showcase-role-dot blue"></i><span>Waiter Table POS</span></span>
+              <span>→</span>
+            </a>
+            <a class="showcase-role-link" href="/pages/auth/staff-login.html?portal=staff">
+              <span class="row-start" style="gap:8px"><i class="showcase-role-dot amber"></i><span>Chef Kitchen (KDS)</span></span>
+              <span>→</span>
+            </a>
+            <a class="showcase-role-link" href="/pages/auth/staff-login.html?portal=staff">
+              <span class="row-start" style="gap:8px"><i class="showcase-role-dot green"></i><span>Cashier Billing</span></span>
+              <span>→</span>
+            </a>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <section class="landing-stats-strip" aria-label="Platform highlights">
+      <div class="landing-stat-box">
+        <strong>5-Step</strong>
+        <span>Guided Restaurant Onboarding</span>
+      </div>
+      <div class="landing-stat-box blue">
+        <strong>80mm / 58mm</strong>
+        <span>CGST / SGST Thermal Receipts</span>
+      </div>
+      <div class="landing-stat-box green">
+        <strong>Table QR</strong>
+        <span>Zero-App Guest Self-Ordering</span>
+      </div>
+      <div class="landing-stat-box amber">
+        <strong>1:1 Sync</strong>
+        <span>Firestore Real-Time Web &amp; App</span>
       </div>
     </section>
 
     <section id="features" class="landing-features">
       <div class="landing-section-head">
+        <div class="eyebrow">COMPLETE SUITE</div>
         <h2>Everything Your Restaurant Needs</h2>
-        <p>Built for single outlets, multi-restaurant owners, and fast-moving floor &amp; kitchen teams.</p>
+        <p>Built for single outlets, multi-branch owners, and high-speed floor &amp; kitchen teams.</p>
       </div>
 
       <div class="landing-feature-grid">
-        <article class="landing-feature-card">
-          <h3>POS Billing &amp; Table Orders</h3>
-          <p>Take Dine-In, Take Away, and Delivery orders, customize variants &amp; add-ons, and generate GST-ready 80mm thermal receipts.</p>
+        <article class="landing-feature-card tone-blue">
+          <div class="landing-feature-head">
+            <span class="icon-tile blue"><img class="icon" src="./assets/svg/restaurant.svg" alt="" aria-hidden="true"></span>
+            <span class="badge blue">POS &amp; Tables</span>
+          </div>
+          <h3>Fast Table POS &amp; Cart Hold</h3>
+          <p>1-tap ordering for Dine-In, Take Away, and Delivery with variant/add-on modals, kitchen item notes, and multi-cart Hold &amp; Resume.</p>
         </article>
-        <article class="landing-feature-card">
-          <h3>Kitchen Display System (KDS)</h3>
-          <p>Send live KOT tickets straight to the kitchen with item-level Pending, Preparing, Ready, and Served tracking.</p>
+
+        <article class="landing-feature-card tone-amber">
+          <div class="landing-feature-head">
+            <span class="icon-tile orange"><img class="icon" src="./assets/svg/chef.svg" alt="" aria-hidden="true"></span>
+            <span class="badge orange">Kitchen KDS</span>
+          </div>
+          <h3>Live KDS &amp; SLA Overdue Alerts</h3>
+          <p>Accept incoming KOTs, track Preparing → Ready → Served states, monitor kitchen SLA timers, and hear instant sound alerts.</p>
         </article>
-        <article class="landing-feature-card">
-          <h3>Inventory Management</h3>
-          <p>Monitor stock levels in real time with low-stock threshold highlights and quick quantity adjustments.</p>
+
+        <article class="landing-feature-card tone-green">
+          <div class="landing-feature-head">
+            <span class="icon-tile green"><img class="icon" src="./assets/svg/payments.svg" alt="" aria-hidden="true"></span>
+            <span class="badge green">GST &amp; UPI</span>
+          </div>
+          <h3>GST Billing &amp; Counter UPI QR</h3>
+          <p>Split Cash/UPI/Card settlements with dynamic counter UPI QR codes, discount caps, ₹1 auto round-off, and thermal receipt printing.</p>
         </article>
-        <article class="landing-feature-card">
-          <h3>Multi-Outlet Control</h3>
-          <p>Switch seamlessly between restaurant outlets from a single Multi-Restaurant Owner portal with isolated outlet data.</p>
+
+        <article class="landing-feature-card tone-plum">
+          <div class="landing-feature-head">
+            <span class="icon-tile plum"><img class="icon" src="./assets/svg/staffs.svg" alt="" aria-hidden="true"></span>
+            <span class="badge billing">Team &amp; Roles</span>
+          </div>
+          <h3>Staff Roster &amp; Role Presets</h3>
+          <p>Manage Managers, Waiters, Chefs, and Cashiers with role-based permissions, shift tracking, payroll view, and strict route guards.</p>
         </article>
-        <article class="landing-feature-card">
-          <h3>Staff Roster &amp; Role Guards</h3>
-          <p>Create Waiter, Chef, Cashier, and Manager accounts with dedicated workspaces and strict role-based route protection.</p>
+
+        <article class="landing-feature-card tone-copper">
+          <div class="landing-feature-head">
+            <span class="icon-tile"><img class="icon" src="./assets/svg/inventory.svg" alt="" aria-hidden="true"></span>
+            <span class="badge purple">Stock &amp; QR</span>
+          </div>
+          <h3>Stock Alerts &amp; Table QR Menu</h3>
+          <p>Spot low-stock &amp; out-of-stock ingredients automatically while guests scan table QR codes to browse &amp; submit orders cleanly.</p>
         </article>
-        <article class="landing-feature-card">
-          <h3>Customers &amp; Analytics</h3>
-          <p>Track customer visit history, daily revenue metrics, payment breakdowns, and exportable operational reports.</p>
+
+        <article class="landing-feature-card tone-green">
+          <div class="landing-feature-head">
+            <span class="icon-tile green"><img class="icon" src="./assets/svg/analytics.svg" alt="" aria-hidden="true"></span>
+            <span class="badge green">Insights</span>
+          </div>
+          <h3>Multi-Outlet &amp; Sales Analytics</h3>
+          <p>Track 7-day trends, Morning/Lunch/Evening/Dinner shift totals, customer tiers, and CSV/Settings backups from one place.</p>
         </article>
+      </div>
+    </section>
+
+    <section id="workflow">
+      <div class="landing-section-head">
+        <div class="eyebrow">HOW IT WORKS</div>
+        <h2>Go Live in 3 Simple Steps</h2>
+        <p>From phone OTP sign-up to printing your first 80mm receipt in minutes.</p>
+      </div>
+
+      <div class="landing-workflow-grid">
+        <article class="workflow-step-card">
+          <span class="workflow-step-num">01</span>
+          <h3>Register &amp; 5-Step Setup</h3>
+          <p class="muted">Verify your mobile via SMS OTP, enter your outlet name, GST/FSSAI details, taxes, and receipt prefix in the guided setup wizard.</p>
+        </article>
+        <article class="workflow-step-card">
+          <span class="workflow-step-num blue">02</span>
+          <h3>Add Tables, Menu &amp; Staff</h3>
+          <p class="muted">Generate downloadable QR codes for every table, organize menu variants &amp; add-ons, and issue login credentials for your floor &amp; kitchen team.</p>
+        </article>
+        <article class="workflow-step-card">
+          <span class="workflow-step-num green">03</span>
+          <h3>Take Orders &amp; Settle Bills</h3>
+          <p class="muted">Send KOTs straight to the Kitchen Display, track overdue SLA alerts, settle Cash/UPI/Card bills, and monitor live sales trends.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="landing-cta-banner" aria-label="Start using RestroOne">
+      <div>
+        <h2>Ready to modernize your restaurant operations?</h2>
+        <p>Start with a full 30-day free trial or compare outlet plans, thermal printer setup, and FAQs.</p>
+      </div>
+      <div class="row-start" style="gap:12px">
+        <a class="button" href="/pages/auth/signup.html">Create Owner Account →</a>
+        <a class="button secondary" href="/pages/legal/pricing.html">View Plans &amp; FAQ</a>
       </div>
     </section>
 
     <section id="support" class="landing-support">
       <div class="landing-section-head">
+        <div class="eyebrow">SUPPORT &amp; TRUST</div>
         <h2>RestroOne Support</h2>
         <p>Need help with onboarding, staff logins, POS billing, or account requests? Reach our team anytime.</p>
       </div>
       <div class="landing-support-grid">
-        <article class="landing-feature-card">
+        <article class="landing-feature-card tone-copper">
           <h3>Email Support</h3>
           <p>For account, billing, or technical assistance:</p>
           <p style="margin-top:8px"><a href="mailto:support@restroone.co.in"><strong>support@restroone.co.in</strong></a></p>
         </article>
-        <article class="landing-feature-card">
+        <article class="landing-feature-card tone-blue">
           <h3>Phone Support</h3>
           <p>Speak with RestroOne support during business hours:</p>
           <p style="margin-top:8px"><a href="tel:+919876543210"><strong>+91 9876543210</strong></a></p>
         </article>
-        <article class="landing-feature-card">
+        <article class="landing-feature-card tone-green">
           <h3>Account &amp; Data Deletion</h3>
           <p>Submit an OTP-verified deletion request without installing the app:</p>
-          <p style="margin-top:8px"><a href="./delete-account.html"><strong>Request Account Deletion →</strong></a></p>
+          <p style="margin-top:8px"><a href="/pages/legal/delete-account.html"><strong>Request Account Deletion →</strong></a></p>
         </article>
       </div>
     </section>
@@ -132,15 +272,20 @@
   <footer class="landing-footer">
     <div class="landing-footer-inner">
       <div class="landing-footer-links">
-        <a href="./privacy-policy.html">Privacy Policy</a>
-        <a href="./terms-and-conditions.html">Terms &amp; Conditions</a>
-        <a href="./delete-account.html">Delete Account</a>
-        <a href="./support.html">Support</a>
-        <a href="./portals.html">Login Portals</a>
+        <a href="/pages/legal/pricing.html">Plans &amp; FAQ</a>
+        <a href="/pages/legal/privacy-policy.html">Privacy Policy</a>
+        <a href="/pages/legal/terms-and-conditions.html">Terms &amp; Conditions</a>
+        <a href="/pages/legal/delete-account.html">Delete Account</a>
+        <a href="/pages/legal/support.html">Support</a>
+        <a href="/pages/auth/portals.html">Login Portals</a>
       </div>
       <p>RestroOne · Restaurant Management System &amp; POS SaaS · <a href="mailto:support@restroone.co.in">support@restroone.co.in</a></p>
     </div>
   </footer>
+  <script type="module">
+    import { PwaManager } from "./js/utils/PwaManager.js";
+    PwaManager.init();
+  </script>
   <script>
     document.querySelectorAll('.landing-nav [data-nav-tab]').forEach((link) => {
       link.addEventListener('click', () => {

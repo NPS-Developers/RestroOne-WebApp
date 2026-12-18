@@ -4,6 +4,7 @@
  */
 import { db, firestoreSDK } from "../config/firebase.js";
 import { TableModel } from "../models/TableModel.js";
+import { DataCompressor } from "../utils/Compressor.js";
 
 const num = (v) => Number(String(v ?? 0).replace(/[^0-9.\-]/g, "")) || 0;
 
@@ -127,7 +128,7 @@ export class TableRepository {
       const ref = f.doc(db, path);
       const old = await tx.get(ref);
       const parentDoc = await tx.get(parentRef);
-      tx.set(ref, model.toFirestorePayload(), { merge: true });
+      tx.set(ref, DataCompressor.compactDocument(model.toFirestorePayload()), { merge: true });
       if (!old.exists()) {
         tx.update(parentRef, { tableCount: num(parentDoc.data()?.tableCount) + 1 });
       }
@@ -152,13 +153,20 @@ export class TableRepository {
     });
   }
 
-  static async reserveTable(tableCloudPath, name, phone) {
+  static async reserveTable(tableCloudPath, name, phone, { guests = "", time = "", notes = "" } = {}) {
     const f = firestoreSDK;
     const ref = f.doc(db, tableCloudPath);
     await f.runTransaction(db, async (tx) => {
       const snap = await tx.get(ref);
       if (!snap.exists() || snap.data().status !== "FREE") throw new Error("Table is not free");
-      tx.update(ref, { status: "RESERVED", customerName: name, customerMobile: phone || "" });
+      tx.update(ref, {
+        status: "RESERVED",
+        customerName: name,
+        customerMobile: phone || "",
+        partySize: guests ? String(guests) : "",
+        reservationTime: time || "",
+        reservationNotes: notes || "",
+      });
     });
   }
 
@@ -168,7 +176,30 @@ export class TableRepository {
     await f.runTransaction(db, async (tx) => {
       const snap = await tx.get(ref);
       if (snap.data()?.status !== "RESERVED") throw new Error("Only reserved tables can be released");
-      tx.update(ref, { status: "FREE", customerName: "", customerMobile: "" });
+      tx.update(ref, {
+        status: "FREE",
+        customerName: "",
+        customerMobile: "",
+        partySize: "",
+        reservationTime: "",
+        reservationNotes: "",
+      });
+    });
+  }
+
+  static async forceFreeTable(tableCloudPath) {
+    const f = firestoreSDK;
+    const orders = await f.getDocs(f.collection(db, `${tableCloudPath}/active_orders`));
+    const hasOpen = orders.docs.some((d) => !["PAID", "COMPLETED", "CANCELLED", "REJECTED"].includes(String(d.data()?.orderStatus || "").toUpperCase()));
+    if (hasOpen) throw new Error("Table still has an active order. Settle or cancel it first.");
+    await f.updateDoc(f.doc(db, tableCloudPath), {
+      status: "FREE",
+      customerName: "",
+      customerMobile: "",
+      currentBillAmount: "",
+      partySize: "",
+      reservationTime: "",
+      reservationNotes: "",
     });
   }
 }

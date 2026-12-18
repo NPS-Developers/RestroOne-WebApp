@@ -38,10 +38,15 @@ export class CustomerOrderRepository {
     return {
       restaurantId,
       restaurantName: raw.restaurantName || raw.name || "RestroOne Restaurant",
-      logoUrl: raw.logoUrl || "./assets/images/logo.png",
+      logoUrl: raw.restaurantLogoUri || raw.logoUrl || "/assets/images/logo.png",
       floorName,
       settings: settingsFromSource(raw),
     };
+  }
+
+  static async loadAddons(foodCloudPath) {
+    if (!foodCloudPath) return [];
+    return MenuRepository.loadAddons(foodCloudPath);
   }
 
   static watchAvailableMenu(restaurantId, { onCategories, onMenu }, onError) {

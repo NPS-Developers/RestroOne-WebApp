@@ -1,5 +1,5 @@
 /**
- * Manager & Owner Workspace Controller (`dashboard.html`)
+ * Manager & Owner Workspace Controller (`/pages/admin/dashboard.html`)
  * Coordinates real-time Firestore Repositories, Workspace state, and DashboardView.
  */
 import { OrderModel } from "../models/OrderModel.js";
@@ -23,10 +23,12 @@ import {
   bindSharedShellEvents,
   closeModal,
   confirmAction,
+  dateStr,
   downloadCSV,
   getInitialSearchQuery,
   mountWorkspaceShell,
   notify,
+  playAlertChime,
   renderWithSearchFocus,
   showOrderDetailModal,
   showReceiptModal,
@@ -43,6 +45,7 @@ let filter = "All";
 let typeFilter = "All";
 let floor = "All";
 let category = "All";
+let settingsTab = "All";
 
 function parseOptions(text) {
   return text
@@ -139,7 +142,7 @@ function renderDashboardPage() {
     } else if (view === "logs") {
       content = DashboardView.renderLogs({ snapshot: s, session, query });
     } else if (view === "settings") {
-      content = DashboardView.renderSettings();
+      content = DashboardView.renderSettings({ workspace: w, snapshot: s, session, settingsTab });
     } else if (view === "profile") {
       content = DashboardView.renderProfile({ session, workspace: w });
     } else if (view === "subscription") {
@@ -167,14 +170,15 @@ function initDashboardPage() {
     if (!session || !ROLE_VIEWS[session.role].includes(v)) return;
     Logger.debug("Dashboard", "Navigating view", { from: view, to: v });
     if (["pos", "kitchen", "billing", "menu", "staff", "inventory", "customers"].includes(v)) {
-      const routes = { pos: "pos.html", kitchen: "kds.html", billing: "billing.html", menu: "menu.html", staff: "staff.html", inventory: "inventory.html", customers: "customers.html" };
+      const routes = { pos: "/pages/operations/pos.html", kitchen: "/pages/operations/kds.html", billing: "/pages/operations/billing.html", menu: "/pages/admin/menu.html", staff: "/pages/admin/staff.html", inventory: "/pages/admin/inventory.html", customers: "/pages/admin/customers.html" };
       window.location.href = routes[v];
       return;
     }
     WorkspaceCoordinator.setDashboardView(v);
     view = v;
     query = "";
-    filter = "All";
+    filter = v === "orders" ? "Active" : "All";
+    typeFilter = "All";
     category = "All";
     location.hash = v;
     renderDashboardPage();
@@ -219,16 +223,17 @@ function initDashboardPage() {
       const s = WorkspaceCoordinator.getSnapshot();
       const rid = s.activeRestaurantId;
       if (["close", "logout", "toggle-nav", "print", "notifications", "receipt"].includes(a)) return;
-      if (a === "filter" || a === "type-filter" || a === "floor" || a === "category") {
+      if (a === "filter" || a === "type-filter" || a === "floor" || a === "category" || a === "settings-tab") {
         if (a === "filter") filter = id;
         if (a === "type-filter") typeFilter = id;
         if (a === "floor") floor = id;
         if (a === "category") category = id;
+        if (a === "settings-tab") settingsTab = id;
         renderDashboardPage();
         return;
       }
-      if (a === "new-order") { window.location.href = "pos.html"; return; }
-      if (a === "table-order") { window.location.href = `pos.html#table=${encodeURIComponent(id)}`; return; }
+      if (a === "new-order") { window.location.href = "/pages/operations/pos.html"; return; }
+      if (a === "table-order") { window.location.href = `/pages/operations/pos.html#table=${encodeURIComponent(id)}`; return; }
       if (a === "table-more") {
         const table = w.tables.find((item) => item.id === id);
         if (!table) throw new Error("Table not found");
@@ -286,8 +291,8 @@ function initDashboardPage() {
         return;
       }
       if (a === "order-detail") { showOrderDetailModal(WorkspaceCoordinator.findOrder(id), w, session); return; }
-      if (a === "append-order") { window.location.href = `pos.html#append=${encodeURIComponent(id)}`; return; }
-      if (a === "settle") { window.location.href = `billing.html#${encodeURIComponent(id)}`; return; }
+      if (a === "append-order") { window.location.href = `/pages/operations/pos.html#append=${encodeURIComponent(id)}`; return; }
+      if (a === "settle") { window.location.href = `/pages/operations/billing.html#${encodeURIComponent(id)}`; return; }
       if (a === "transition") {
         const [orderId, status] = id.split(":");
         await WorkspaceCoordinator.transitionOrder(orderId, status);
@@ -309,7 +314,11 @@ function initDashboardPage() {
         const kind = a.slice(5);
         const roles = kind === "inventory" ? ["Owner", "Manager", "Kitchen"] : ["Owner", "Manager"];
         WorkspaceCoordinator.roleGuard(roles);
-        if (kind === "menu") MenuView.openModal(w.menu.find((r) => r.id === id) || {}, w);
+        if (kind === "menu") {
+          const item = w.menu.find((r) => r.id === id) || {};
+          if (item.cloudPath) item.addons = await WorkspaceCoordinator.loadAddons(item.id).catch(() => item.addons || []);
+          MenuView.openModal(item, w);
+        }
         else if (kind === "staff") StaffView.openModal(w.staff.find((r) => r.id === id) || {});
         else if (kind === "inventory") InventoryView.openModal(w.inventory.find((r) => r.id === id) || {});
         else if (kind === "table") DashboardView.openTableModal(w.tables.find((r) => r.id === id) || {}, w);
@@ -353,6 +362,12 @@ function initDashboardPage() {
         StaffView.openDetailModal(p);
         return;
       }
+      if (a === "customer-detail") {
+        const c = w.customers.find((x) => x.id === id || x.phone === id);
+        if (!c) throw new Error("Customer not found");
+        CustomerView.openDetailModal(c, w);
+        return;
+      }
       if (a === "toggle-staff-status") {
         WorkspaceCoordinator.roleGuard(["Owner", "Manager"]);
         const p = w.staff.find((x) => x.id === id);
@@ -368,12 +383,48 @@ function initDashboardPage() {
         const t = w.tables.find((x) => x.id === id);
         if (!t) throw new Error("Table not found");
         await TableRepository.releaseReservation(t.cloudPath);
+        closeModal();
         notify("Reservation released");
+        return;
+      }
+      if (a === "force-free-table") {
+        WorkspaceCoordinator.roleGuard(["Owner", "Manager"]);
+        const t = w.tables.find((x) => x.id === id);
+        if (!t) throw new Error("Table not found");
+        await TableRepository.forceFreeTable(t.cloudPath);
+        closeModal();
+        notify("Table marked free");
         return;
       }
       if (a === "settings") {
         WorkspaceCoordinator.roleGuard(["Owner", "Manager"]);
         DashboardView.openSettingsModal(id, w.settings);
+        return;
+      }
+      if (a === "copy-rid") {
+        try {
+          await navigator.clipboard.writeText(id);
+          notify("Outlet ID copied to clipboard");
+        } catch {
+          notify(`Outlet ID: ${id}`);
+        }
+        return;
+      }
+      if (a === "test-sound") {
+        localStorage.setItem("restroone_sound_alerts", "1");
+        playAlertChime();
+        notify("Alert chime played");
+        return;
+      }
+      if (a === "export-settings") {
+        const blob = new Blob([JSON.stringify(w.settings, null, 2)], { type: "application/json;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `restroone-settings-${rid || "outlet"}.json`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        notify("Settings exported");
         return;
       }
       if (a === "export-reports") {
@@ -431,7 +482,7 @@ function initDashboardPage() {
           if (existing && existing.categoryId !== cat.id) throw new Error("Cannot change live item category");
           if (!Number.isFinite(numVal("price")) || numVal("price") < 0) throw new Error("Enter a valid price");
           const imageFile = fd.get("imageFile");
-          let imageUrl = val("imageUrl") || existing?.imageUrl || "";
+          let imageUrl = val("imageUrl");
           if (imageFile instanceof File && imageFile.size > 0) {
             imageUrl = await StorageService.uploadMenuImage(rid, imageFile);
           }
@@ -504,7 +555,11 @@ function initDashboardPage() {
         WorkspaceCoordinator.roleGuard(["Owner", "Manager", "Waiter"]);
         const t = w.tables.find((x) => x.id === id);
         if (!t) throw new Error("Table not found");
-        await TableRepository.reserveTable(t.cloudPath, val("customerName"), val("phone"));
+        await TableRepository.reserveTable(t.cloudPath, val("customerName"), val("phone"), {
+          guests: val("guests"),
+          time: val("reservationTime"),
+          notes: val("notes"),
+        });
         closeModal();
         notify("Table reserved");
       } else if (action === "add-floor") {
@@ -529,30 +584,125 @@ function initDashboardPage() {
         WorkspaceCoordinator.roleGuard(["Owner", "Manager"]);
         const kind = form.dataset.kind;
         const s = { ...w.settings };
-        for (const k of ({ business: ["restaurantName", "ownerName", "phone", "address", "gstin", "fssai"], receipt: ["receiptPrefix", "receiptFooter"], upi: ["upiId"] }[kind] || [])) s[k] = val(k);
-        for (const k of ({ tax: ["taxEnabled", "inclusiveTax"], service: ["serviceEnabled", "dineInOnly", "serviceTax"], receipt: ["showLogo", "showCustomer"] }[kind] || [])) s[k] = checked(k);
+        for (const k of (
+          {
+            business: ["restaurantName", "businessType", "ownerName", "phone", "address", "gstin", "fssai"],
+            hours: ["openingTime", "closingTime", "openDays", "whatsappNumber"],
+            tax: ["taxLabel"],
+            billingRules: ["defaultOrderType"],
+            receipt: ["receiptPrefix", "receiptFooter", "paperSize"],
+            upi: ["upiId", "upiPayeeName"],
+            qrOrdering: ["qrWelcomeNote"],
+          }[kind] || []
+        )) {
+          s[k] = val(k);
+        }
+        for (const k of (
+          {
+            tax: ["taxEnabled", "inclusiveTax"],
+            service: ["serviceEnabled", "dineInOnly", "serviceTax"],
+            billingRules: ["roundOffTotal"],
+            receipt: ["showLogo", "showCustomer", "showWaiterName"],
+            qrOrdering: ["qrOrderingEnabled", "qrRequireGuestInfo"],
+          }[kind] || []
+        )) {
+          s[k] = checked(k);
+        }
         if (kind === "tax") s.taxRate = numVal("taxRate");
         if (kind === "service") s.serviceRate = numVal("serviceRate");
+        if (kind === "billingRules") s.maxDiscountPercent = numVal("maxDiscountPercent");
+        if (kind === "qrOrdering") s.qrPrepMinutes = numVal("qrPrepMinutes");
+        if (kind === "alerts") {
+          s.kotAlertMinutes = numVal("kotAlertMinutes");
+          localStorage.setItem("restroone_sound_alerts", checked("soundAlerts") ? "1" : "0");
+        }
+        if (kind === "upi") {
+          const picked = fd.getAll("acceptedMethods").filter(Boolean);
+          if (!picked.length) throw new Error("Select at least one accepted payment mode");
+          s.acceptedMethods = picked;
+        }
         if (!s.restaurantName?.trim()) throw new Error("Restaurant name is required");
-        if (s.taxRate < 0 || s.taxRate > 100 || s.serviceRate < 0 || s.serviceRate > 100) throw new Error("Rates must be 0–100");
+        if (
+          s.taxRate < 0 || s.taxRate > 100 ||
+          s.serviceRate < 0 || s.serviceRate > 100 ||
+          s.maxDiscountPercent < 0 || s.maxDiscountPercent > 100
+        ) {
+          throw new Error("Percentages must be 0–100");
+        }
+        if (s.qrPrepMinutes < 1 || s.kotAlertMinutes < 1) {
+          throw new Error("Minutes must be at least 1");
+        }
+        let logoUrl = s.logoUrl || "";
+        const logoFile = fd.get("logoFile");
+        if (kind === "business" && logoFile instanceof File && logoFile.size > 0) {
+          logoUrl = await StorageService.uploadRestaurantLogo(rid, logoFile);
+        }
         await OrderRepository.saveSettings(rid, {
           restaurantName: s.restaurantName,
+          businessType: s.businessType || "Restaurant",
           ownerName: s.ownerName,
           contactPhone: s.phone,
           address: s.address,
           gstNumber: s.gstin,
           fssaiNumber: s.fssai,
+          ...(logoUrl ? { restaurantLogoUri: logoUrl, logoUrl } : {}),
+          operatingDetails: {
+            openingTime: s.openingTime || "09:00",
+            closingTime: s.closingTime || "23:00",
+            openDays: s.openDays || "7 / 7",
+          },
+          addressInfo: {
+            whatsappNumber: s.whatsappNumber || "",
+          },
           chargeTaxOnBills: s.taxEnabled,
           defaultTaxRate: String(s.taxRate),
           priceIncludesTax: s.inclusiveTax,
-          taxSettings: { chargeTaxOnBills: s.taxEnabled, defaultTaxRate: s.taxRate, gstNumber: s.gstin, fssaiNumber: s.fssai, priceIncludesTax: s.inclusiveTax, taxLabel: "GST" },
-          billingPrinterSettings: { invoicePrefix: s.receiptPrefix, customFooterMessage: s.receiptFooter, showLogoOnReceipts: s.showLogo, showCustomerInfo: s.showCustomer },
+          taxSettings: {
+            chargeTaxOnBills: s.taxEnabled,
+            defaultTaxRate: s.taxRate,
+            gstNumber: s.gstin,
+            fssaiNumber: s.fssai,
+            priceIncludesTax: s.inclusiveTax,
+            taxLabel: s.taxLabel || "GST",
+          },
+          billingPrinterSettings: {
+            invoicePrefix: s.receiptPrefix,
+            customFooterMessage: s.receiptFooter,
+            paperSize: s.paperSize || "80mm",
+            showLogoOnReceipts: s.showLogo,
+            showCustomerInfo: s.showCustomer,
+            showWaiterName: s.showWaiterName !== false,
+          },
+          billingRules: {
+            roundOffTotal: Boolean(s.roundOffTotal),
+            maxDiscountPercent: Number(s.maxDiscountPercent ?? 100),
+            defaultOrderType: s.defaultOrderType || "Dine In",
+          },
           serviceChargeEnabled: s.serviceEnabled,
           serviceChargePercent: s.serviceRate,
           serviceChargeDineInOnly: s.dineInOnly,
           serviceChargeApplyTax: s.serviceTax,
-          serviceChargeSettings: { enabled: s.serviceEnabled, percent: s.serviceRate, dineInOnly: s.dineInOnly, applyTax: s.serviceTax, label: "Service Charge" },
-          upiSettings: { upiId: s.upiId },
+          serviceChargeSettings: {
+            enabled: s.serviceEnabled,
+            percent: s.serviceRate,
+            dineInOnly: s.dineInOnly,
+            applyTax: s.serviceTax,
+            label: "Service Charge",
+          },
+          upiSettings: {
+            upiId: s.upiId,
+            payeeName: s.upiPayeeName || s.restaurantName,
+            acceptedMethods: s.acceptedMethods || ["Cash", "UPI", "Card", "Wallet"],
+          },
+          qrSettings: {
+            enabled: s.qrOrderingEnabled !== false,
+            requireGuestInfo: s.qrRequireGuestInfo !== false,
+            prepMinutes: Number(s.qrPrepMinutes) || 20,
+            welcomeNote: s.qrWelcomeNote || "",
+          },
+          kitchenSettings: {
+            kotAlertMinutes: Number(s.kotAlertMinutes) || 15,
+          },
         });
         closeModal();
         notify("Settings saved");
@@ -579,7 +729,8 @@ function initDashboardPage() {
       WorkspaceCoordinator.setDashboardView(target);
       view = target;
       query = "";
-      filter = "All";
+      filter = target === "orders" ? "Active" : "All";
+      typeFilter = "All";
       renderDashboardPage();
     }
   });
@@ -589,6 +740,7 @@ function initDashboardPage() {
       session = activeSession;
       const requested = location.hash.slice(1);
       view = ROLE_VIEWS[session.role].includes(requested) ? requested : ROLE_VIEWS[session.role][0];
+      if (view === "orders") filter = "Active";
       Logger.success("Dashboard", "Entered dashboard screen", {
         uid: activeSession.uid,
         name: activeSession.name,

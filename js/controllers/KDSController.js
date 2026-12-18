@@ -1,5 +1,5 @@
 /**
- * Kitchen Display System (KDS) Controller (`kds.html`)
+ * Kitchen Display System (KDS) Controller (`/pages/operations/kds.html`)
  * Orchestrates live incoming KOTs, status transitions, and item progress via KDSView & WorkspaceCoordinator.
  */
 import { ROLE_VIEWS } from "../models/UserModel.js";

@@ -4,6 +4,7 @@
  */
 import { db, firestoreSDK } from "../config/firebase.js";
 import { InventoryModel } from "../models/InventoryModel.js";
+import { DataCompressor } from "../utils/Compressor.js";
 
 function segment(value) {
   if (typeof value !== "string" || !value || value.includes("/") || value === "." || value === "..") {
@@ -33,7 +34,7 @@ export class InventoryRepository {
     const path = `restaurants/${segment(rid)}/inventory/${segment(entityId)}`;
     const model = new InventoryModel({ ...entity, id: entityId, cloudPath: path });
     const ref = f.doc(db, path);
-    const payload = model.toFirestorePayload(f.serverTimestamp());
+    const payload = DataCompressor.compactDocument(model.toFirestorePayload(f.serverTimestamp()));
 
     await f.runTransaction(db, async (tx) => {
       await tx.get(ref);

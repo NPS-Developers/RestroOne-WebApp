@@ -47,7 +47,7 @@ async function initCustomerOrderPage() {
   let context = {
     restaurantId,
     restaurantName: "RestroOne",
-    logoUrl: "./assets/images/logo.png",
+    logoUrl: "/assets/images/logo.png",
     floorName: paramFloorName,
     settings: {},
   };
@@ -68,7 +68,8 @@ async function initCustomerOrderPage() {
   };
 
   const hasGuestInfo = () =>
-    String(guest.name || "").trim().length >= 2 && /^\d{10}$/.test(String(guest.mobile || "").trim());
+    context.settings?.qrRequireGuestInfo === false ||
+    (String(guest.name || "").trim().length >= 2 && /^\d{10}$/.test(String(guest.mobile || "").trim()));
 
   const loadGuest = () => {
     try {
@@ -210,7 +211,7 @@ async function initCustomerOrderPage() {
     }
   };
 
-  document.addEventListener("click", (event) => {
+  document.addEventListener("click", async (event) => {
     const el = event.target.closest("[data-action]");
     if (!el) return;
     const action = el.dataset.action;
@@ -233,6 +234,14 @@ async function initCustomerOrderPage() {
       return;
     }
     if (action === "qr-add-item") {
+      if (context.settings?.isOpen === false || context.settings?.qrOrderingEnabled === false) {
+        notify(
+          context.settings?.qrOrderingEnabled === false
+            ? "QR self-ordering is currently paused. Please order with our table staff."
+            : "This restaurant is currently closed for ordering.",
+        );
+        return;
+      }
       if (!hasGuestInfo()) {
         CustomerOrderView.openGuestInfoModal(context, getTableBadge(), guest);
         notify("Enter your name and mobile number first");
@@ -240,7 +249,16 @@ async function initCustomerOrderPage() {
       }
       const item = menu.find((m) => m.id === id);
       if (!item) return;
-      if (item.variants?.length) {
+      let addons = item.addons || [];
+      if (item.cloudPath) {
+        try {
+          addons = await CustomerOrderRepository.loadAddons(item.cloudPath);
+          item.addons = addons;
+        } catch {
+          /* non-fatal if addons fail */
+        }
+      }
+      if (item.variants?.length || addons.length) {
         CustomerOrderView.openCustomizeModal(item);
         return;
       }
@@ -370,16 +388,20 @@ async function initCustomerOrderPage() {
       }
       const variantIdx = val("variant");
       const variant = item.variants?.[Number(variantIdx)];
-      const itemNote = val("itemNote");
+      const addons = fd.getAll("addon").map((idx) => item.addons?.[Number(idx)]).filter(Boolean);
+      const addonSum = addons.reduce((sum, a) => sum + Number(a.price || 0), 0);
+      const addonLabel = addons.map((a) => a.name).join(", ");
+      const itemNote = [addonLabel ? `Add-ons: ${addonLabel}` : "", val("itemNote")].filter(Boolean).join(" · ");
       cart.items.push({
         lineId: genLineId(),
         itemId: item.id,
         catalogItemId: item.id,
         categoryId: item.categoryId || "general",
         itemName: item.name,
-        price: Number(variant?.price ?? item.price),
+        price: Number(variant?.price ?? item.price) + addonSum,
         quantity: qty,
         variant: variant?.name || "",
+        addons,
         itemNote,
         isVeg: Boolean(item.veg),
       });
@@ -391,6 +413,17 @@ async function initCustomerOrderPage() {
     }
 
     if (action === "qr-checkout") {
+      if (context.settings?.isOpen === false || context.settings?.qrOrderingEnabled === false) {
+        ErrorHandler.setFormError(
+          form,
+          new Error(
+            context.settings?.qrOrderingEnabled === false
+              ? "QR self-ordering is currently disabled by the restaurant."
+              : "This outlet is currently closed and not accepting orders.",
+          ),
+        );
+        return;
+      }
       if (!cart.items.length) {
         ErrorHandler.setFormError(form, new Error("Your cart is empty"));
         return;

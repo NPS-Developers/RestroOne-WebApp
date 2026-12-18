@@ -7,13 +7,15 @@
   bottom: 25px;
   left: 50%;
   transform: translateX(-50%) translateY(100px);
-  background: #fffdf9;
-  color: #34251d;
+  background: #2b1d16;
+  color: #fffaf4;
+  border: 1px solid #4d3528;
   border-radius: 12px;
-  padding: 14px 20px;
+  padding: 13px 20px;
   z-index: 100;
-  box-shadow: 0 10px 35px #0007;
+  box-shadow: 0 12px 32px rgba(24, 15, 10, 0.28);
   font-size: 13px;
+  font-weight: 500;
   max-width: calc(100vw - 32px);
   transition: transform 0.2s;
   pointer-events: none;
@@ -26,22 +28,22 @@
 .notice {
   font-size: 12px;
   padding: 12px 15px;
-  border: 1px solid #bd91354d;
+  border: 1px solid #edd2bc;
   border-radius: 10px;
-  background: #bd91351a;
-  color: #76581d;
+  background: #fdf3ea;
+  color: #6f3b1c;
   margin-bottom: 20px;
   line-height: 1.6;
 }
 
 .notice.warn {
-  color: #76581d;
-  background: #fff4d8;
-  border-color: #e8cf8e;
+  color: #8c520a;
+  background: var(--amber-tint);
+  border-color: #f3d498;
 }
 
 .error-message {
-  color: #a53c31;
+  color: var(--red);
   font-size: 12px;
   line-height: 1.6;
 }

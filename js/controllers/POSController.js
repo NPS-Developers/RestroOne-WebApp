@@ -1,5 +1,5 @@
 /**
- * Waiter Table POS Controller (`pos.html`)
+ * Waiter Table POS Controller (`/pages/operations/pos.html`)
  * Manages POS cart state, add-on customization, and KOT dispatch via POSView & WorkspaceCoordinator.
  */
 import { OrderModel } from "../models/OrderModel.js";
@@ -12,6 +12,7 @@ import {
   bindSharedShellEvents,
   closeModal,
   confirmAction,
+  formatOrderId,
   getInitialSearchQuery,
   mountWorkspaceShell,
   notify,
@@ -21,12 +22,41 @@ import {
 import { WorkspaceCoordinator } from "../services/WorkspaceService.js";
 
 const DRAFT_STORAGE_KEY = "restroone-draft-v2";
+const HELD_STORAGE_KEY = "restroone-held-orders-v1";
 const root = document.querySelector("#root");
 
 let session = null;
 let category = "All";
+let diet = "All";
 let query = getInitialSearchQuery();
-let cart = { restaurantId: "", items: [], orderType: "Dine In", tableId: "", customerName: "", customerPhone: "", note: "" };
+let cart = { restaurantId: "", items: [], orderType: "Dine In", tableId: "", customerName: "", customerPhone: "", note: "", paymentMethod: "Cash", complimentary: false };
+
+function loadHeldOrders() {
+  try {
+    const rid = WorkspaceCoordinator.getSnapshot().activeRestaurantId;
+    const all = JSON.parse(localStorage.getItem(HELD_STORAGE_KEY) || "[]");
+    return Array.isArray(all) ? all.filter((h) => h.restaurantId === rid) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveAllHeldOrders(list) {
+  localStorage.setItem(HELD_STORAGE_KEY, JSON.stringify(list));
+}
+
+function linkOccupiedTableIfNeeded(tableId) {
+  const w = WorkspaceCoordinator.getWorkspace();
+  const active = w.orders.find(
+    (o) => o.tableId === tableId && !o.paid && !["PAID", "COMPLETED", "CANCELLED", "REJECTED"].includes(o.sourceStatus),
+  );
+  cart.appendOrderId = active ? active.id : "";
+  if (active) {
+    if (!cart.customerName && active.customerName) cart.customerName = active.customerName;
+    if (!cart.customerPhone && active.customerPhone) cart.customerPhone = active.customerPhone;
+    notify(`Table has active ${formatOrderId(active)} — items will be appended.`);
+  }
+}
 
 function blankCart() {
   return {
@@ -37,6 +67,8 @@ function blankCart() {
     customerName: "",
     customerPhone: "",
     note: "",
+    paymentMethod: "Cash",
+    complimentary: false,
   };
 }
 
@@ -62,7 +94,7 @@ function renderPOSPage() {
   renderWithSearchFocus(() => {
     const w = WorkspaceCoordinator.getWorkspace();
     const s = WorkspaceCoordinator.getSnapshot();
-    const body = POSView.render({ workspace: w, cart, category, query });
+    const body = POSView.render({ workspace: w, cart, category, diet, query, heldOrders: loadHeldOrders() });
     mountWorkspaceShell(session, s, w, "pos", ROLE_VIEWS[session.role], body);
   });
 }
@@ -142,11 +174,108 @@ function initPOSPage() {
       if (["close", "logout", "toggle-nav", "print", "notifications", "receipt"].includes(a)) return;
       if (a === "category") {
         category = id;
+        document.querySelector(".pos-menu-dropdown")?.classList.remove("open");
         renderPOSPage();
+        return;
+      }
+      if (a === "pos-diet") {
+        diet = id;
+        renderPOSPage();
+        return;
+      }
+      if (a === "set-order-type") {
+        cart.orderType = id;
+        if (id !== "Dine In") {
+          cart.tableId = "";
+          cart.appendOrderId = "";
+        }
+        saveCart();
+        renderPOSPage();
+        return;
+      }
+      if (a === "toggle-menu") {
+        const menu = document.querySelector(".pos-menu-dropdown");
+        const isOpen = menu?.classList.toggle("open");
+        el.setAttribute("aria-expanded", isOpen ? "true" : "false");
+        return;
+      }
+      if (a === "open-table-picker") {
+        POSView.openSelectTableModal(WorkspaceCoordinator.getWorkspace().tables, cart.tableId);
+        return;
+      }
+      if (a === "filter-table-floor") {
+        const dialog = el.closest("dialog");
+        if (!dialog) return;
+        dialog.querySelectorAll(".pos-floor-chip").forEach((chip) => {
+          chip.classList.toggle("active", chip.dataset.id === id);
+        });
+        dialog.querySelectorAll(".pos-table-card").forEach((card) => {
+          const match = id === "All" || card.dataset.floor === id;
+          card.hidden = !match;
+        });
         return;
       }
       if (a === "browse-menu") {
         document.querySelector(".pos-menu-grid")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        return;
+      }
+      if (a === "payment-method") {
+        cart.paymentMethod = id;
+        saveCart();
+        renderPOSPage();
+        return;
+      }
+      if (a === "hold-order") {
+        if (!cart.items.length) return;
+        const allHeld = JSON.parse(localStorage.getItem(HELD_STORAGE_KEY) || "[]");
+        const heldEntry = { ...cart, heldId: WorkspaceCoordinator.id("hold"), heldAt: Date.now() };
+        saveAllHeldOrders([heldEntry, ...(Array.isArray(allHeld) ? allHeld : [])]);
+        cart = blankCart();
+        saveCart();
+        renderPOSPage();
+        notify("Order put on hold");
+        return;
+      }
+      if (a === "view-held") {
+        POSView.openHeldOrdersModal(loadHeldOrders(), WorkspaceCoordinator.getWorkspace());
+        return;
+      }
+      if (a === "resume-held") {
+        const allHeld = JSON.parse(localStorage.getItem(HELD_STORAGE_KEY) || "[]");
+        const match = (Array.isArray(allHeld) ? allHeld : []).find((h) => h.heldId === id);
+        if (match) {
+          const { heldId: _hid, heldAt: _hat, ...restored } = match;
+          cart = restored;
+          saveAllHeldOrders(allHeld.filter((h) => h.heldId !== id));
+          saveCart();
+          closeModal();
+          renderPOSPage();
+          notify("Held order resumed");
+        }
+        return;
+      }
+      if (a === "discard-held") {
+        const allHeld = JSON.parse(localStorage.getItem(HELD_STORAGE_KEY) || "[]");
+        saveAllHeldOrders((Array.isArray(allHeld) ? allHeld : []).filter((h) => h.heldId !== id));
+        POSView.openHeldOrdersModal(loadHeldOrders(), WorkspaceCoordinator.getWorkspace());
+        renderPOSPage();
+        notify("Held order discarded");
+        return;
+      }
+      if (a === "save-order") {
+        saveCart();
+        notify("Order draft saved");
+        return;
+      }
+      if (a === "save-print") {
+        if (!cart.items.length) return;
+        saveCart();
+        POSView.openDraftPrintModal(cart, WorkspaceCoordinator.getWorkspace());
+        return;
+      }
+      if (a === "cart-note") {
+        const line = cart.items.find((x) => x.id === id);
+        if (line) POSView.openItemNoteModal(line);
         return;
       }
       if (a === "customize") {
@@ -155,6 +284,34 @@ function initPOSPage() {
         await WorkspaceCoordinator.loadAddons(id);
         const food = WorkspaceCoordinator.getWorkspace().menu.find((x) => x.id === id);
         if (!food?.available) throw new Error("Item unavailable");
+        if (!food.variants?.length && !food.addons?.length) {
+          const existing = cart.items.find(
+            (x) => x.foodId === food.id && !x.variant && !(x.addons || []).length && !x.note,
+          );
+          if (existing) {
+            existing.quantity += 1;
+          } else {
+            cart.items.push({
+              id: WorkspaceCoordinator.id("line"),
+              foodId: food.id,
+              itemId: food.id,
+              catalogItemId: food.id,
+              categoryId: food.categoryId || "general",
+              name: food.name,
+              itemName: food.name,
+              price: Number(food.price),
+              quantity: 1,
+              variant: "",
+              addons: [],
+              isVeg: Boolean(food.veg),
+              note: "",
+            });
+          }
+          saveCart();
+          renderPOSPage();
+          notify(`${food.name} added`);
+          return;
+        }
         POSView.openCustomizeModal(food);
         return;
       }
@@ -170,6 +327,12 @@ function initPOSPage() {
         renderPOSPage();
         return;
       }
+      if (a === "cart-delete") {
+        cart.items = cart.items.filter((x) => x.id !== id);
+        saveCart();
+        renderPOSPage();
+        return;
+      }
       if (a === "cart-plus" || a === "cart-minus") {
         const line = cart.items.find((x) => x.id === id);
         if (line) line.quantity += a === "cart-plus" ? 1 : -1;
@@ -181,11 +344,15 @@ function initPOSPage() {
       }
       if (a === "pick-table") {
         cart.tableId = id;
+        if (id) {
+          linkOccupiedTableIfNeeded(id);
+        } else {
+          cart.appendOrderId = "";
+        }
         saveCart();
-        Logger.debug("POS", "Selected table for POS order", { tableId: id });
+        Logger.debug("POS", "Selected table for POS order", { tableId: id || "(cleared)" });
         closeModal();
         renderPOSPage();
-        notify("Table selected");
         return;
       }
       if (a === "send-kot") {
@@ -202,7 +369,11 @@ function initPOSPage() {
         }
         if (OrderModel.isDineIn(cart.orderType) && !cart.tableId) {
           Logger.warn("POS", "Please select a table for Dine-In order");
-          POSView.openSelectTableModal(WorkspaceCoordinator.getWorkspace().tables);
+          POSView.openSelectTableModal(
+            WorkspaceCoordinator.getWorkspace().tables,
+            cart.tableId,
+            "Select a dining table before sending this KOT to the kitchen.",
+          );
           return;
         }
         const numericOrderId = cart.appendOrderId || "ORD-" + Math.floor(1000 + Math.random() * 9000);
@@ -215,8 +386,8 @@ function initPOSPage() {
         POSView.openOrderSentModal(savedOrderId);
         return;
       }
-      if (a === "success-orders") { closeModal(); window.location.href = "dashboard.html#orders"; return; }
-      if (a === "success-tables") { closeModal(); window.location.href = "dashboard.html#tables"; }
+      if (a === "success-orders") { closeModal(); window.location.href = "/pages/admin/dashboard.html#orders"; return; }
+      if (a === "success-tables") { closeModal(); window.location.href = "/pages/admin/dashboard.html#tables"; }
     } catch (err) {
       Logger.error("POS", "Order submission failed", err);
       notify(ErrorHandler.format(err));
@@ -230,6 +401,18 @@ function initPOSPage() {
 
   document.addEventListener("submit", (event) => {
     const form = event.target;
+    if (form.dataset?.form === "cart-note") {
+      event.preventDefault();
+      const line = cart.items.find((x) => x.id === form.dataset.id);
+      if (line) {
+        line.note = String(new FormData(form).get("note") || "").trim();
+        saveCart();
+        closeModal();
+        renderPOSPage();
+        notify("Item note updated");
+      }
+      return;
+    }
     if (form.dataset?.form !== "customize") return;
     event.preventDefault();
     ErrorHandler.clearFormError(form);
@@ -287,7 +470,7 @@ function initPOSPage() {
       timer = setTimeout(() => renderPOSPage(), 120);
     }
     if (el.hasAttribute("data-cart-field")) {
-      cart[el.name] = el.value;
+      cart[el.name] = el.type === "checkbox" ? el.checked : el.value;
       saveCart();
     }
   });
@@ -295,10 +478,18 @@ function initPOSPage() {
   document.addEventListener("change", (event) => {
     const el = event.target;
     if (el.hasAttribute("data-cart-field")) {
-      cart[el.name] = el.value;
+      cart[el.name] = el.type === "checkbox" ? el.checked : el.value;
       if (el.name === "orderType") {
-        if (el.value !== "Dine In") cart.tableId = "";
+        if (el.value !== "Dine In") {
+          cart.tableId = "";
+          cart.appendOrderId = "";
+        }
         Logger.debug("POS", "Changed order type", { orderType: el.value, tableId: cart.tableId });
+        renderPOSPage();
+      } else if (el.name === "tableId") {
+        linkOccupiedTableIfNeeded(el.value);
+        renderPOSPage();
+      } else if (el.name === "complimentary") {
         renderPOSPage();
       }
       saveCart();

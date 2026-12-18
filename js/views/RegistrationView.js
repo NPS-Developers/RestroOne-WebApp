@@ -1,5 +1,5 @@
 /**
- * Restaurant Registration 5-Step Wizard View (`onboarding.html`)
+ * Restaurant Registration 5-Step Wizard View (`/pages/auth/onboarding.html`)
  * Pure DOM rendering for Steps 1–5 and 4-card summary review with Edit jumps.
  */
 import { RegistrationModel } from "../models/RegistrationModel.js";
@@ -120,20 +120,24 @@ export class RegistrationView {
     } else if (step === 3) {
       fields = `
         <div class="form-grid two">
-          ${field("GST Number (15-char)", "gstNumber", data.gstNumber, "text", 'id="gstNumber" maxlength="15" placeholder="22AAAAA0000A1Z5"')}
-          ${field("PAN Number (10-char)", "panNumber", data.panNumber, "text", 'id="panNumber" maxlength="10" placeholder="ABCDE1234F"')}
+          ${field("GST Number (15-char)", "gstNumber", data.gstNumber, "text", 'id="gstNumber" maxlength="15" style="text-transform:uppercase" placeholder="22AAAAA0000A1Z5"')}
+          ${field("PAN Number (10-char)", "panNumber", data.panNumber, "text", 'id="panNumber" maxlength="10" style="text-transform:uppercase" placeholder="ABCDE1234F"')}
           ${select("Tax Label", "taxLabel", TAX_LABELS, data.taxLabel, 'id="taxLabel"')}
           ${field("Default Tax Rate (%)", "defaultTaxRate", data.defaultTaxRate, "number", 'id="defaultTaxRate" required min="0" max="100" step="any" inputmode="decimal" placeholder="e.g. 2.5, 5.5, 18.0"')}
           ${field("FSSAI Licence Number (14-digit)", "fssaiNumber", data.fssaiNumber, "text", 'id="fssaiNumber" maxlength="14" inputmode="numeric" placeholder="14-digit number"')}
           ${field("FSSAI Expiry Date (dd-mm-yyyy)", "fssaiExpiryDate", data.fssaiExpiryDate, "text", 'id="fssaiExpiryDate" maxlength="10" placeholder="31-12-2026"')}
         </div>
-        <div class="stack" style="gap:8px;margin-top:6px">
+        <div class="tax-preset-row">
+          <small class="muted">Quick GST Slabs:</small>
+          ${[0, 5, 12, 18].map((r) => `<button type="button" class="chip ${Number(data.defaultTaxRate) === r ? "active" : ""}" data-action="set-tax-slab" data-id="${r}">${r}%</button>`).join("")}
+        </div>
+        <div class="form-grid two" style="gap:10px;margin-top:4px">
           ${check("Charge Tax on Bills", "chargeTaxOnBills", data.chargeTaxOnBills)}
           ${check("Price Includes Tax", "priceIncludesTax", data.priceIncludesTax)}
         </div>
       `;
     } else if (step === 4) {
-      const preview = logoPreviewUrl || data.restaurantLogoUri || "./assets/images/logo.png";
+      const preview = logoPreviewUrl || data.restaurantLogoUri || "/assets/images/logo.png";
       fields = `
         <div class="row-start" style="gap:16px;align-items:center">
           <img id="onboarding-logo-preview" src="${esc(preview)}" alt="Restaurant logo preview" style="width:72px;height:72px;border-radius:14px;object-fit:cover;border:1px solid var(--line);background:#fff">
@@ -157,8 +161,19 @@ export class RegistrationView {
       fields = RegistrationView.renderSummary(new RegistrationModel(data), logoPreviewUrl);
     }
 
+    const shortLabels = ["1. Profile", "2. Location", "3. Tax", "4. Branding", "5. Review"];
     root.innerHTML = `
       <div id="step-progress-indicator" class="progress-label">STEP ${step} OF 5 · ${REGISTRATION_STEPS[step - 1]}</div>
+      <div class="wizard-step-pills">
+        ${shortLabels
+          .map((lbl, idx) => {
+            const num = idx + 1;
+            const cls = num < step ? "done" : num === step ? "current" : "";
+            const jumpAttr = num < step ? `data-action="onboard-jump" data-id="${num}"` : "";
+            return `<button type="button" class="wizard-step-pill ${cls}" ${jumpAttr} ${num >= step ? "disabled" : ""}>${num < step ? "✓ " : ""}${lbl}</button>`;
+          })
+          .join("")}
+      </div>
       <div class="wizard-progress">${Array.from({ length: 5 }, (_, i) => `<span class="${i < step ? "active" : ""}"></span>`).join("")}</div>
       <form id="onboarding-form" data-form="onboarding" class="form-grid">
         ${fields}

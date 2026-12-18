@@ -39,6 +39,20 @@ export class OrderModel {
 
   static calculateTotals(order = {}, settings = {}) {
     if (order.bill) return JSON.parse(JSON.stringify(order.bill));
+    if (order.complimentary) {
+      return {
+        lineTotal: 0,
+        subtotal: 0,
+        discount: 0,
+        serviceCharge: 0,
+        tax: 0,
+        cgst: 0,
+        sgst: 0,
+        taxRate: settings.taxEnabled ? Number(settings.taxRate) || 0 : 0,
+        inclusiveTax: Boolean(settings.inclusiveTax),
+        grandTotal: 0,
+      };
+    }
     const lineTotal = money(
       (order.items || [])
         .filter((item) => item.itemStatus !== "REJECTED")
@@ -54,7 +68,8 @@ export class OrderModel {
       (!settings.dineInOnly || order.orderType === "Dine In");
     const serviceCharge = hasService ? money((net * Number(settings.serviceRate)) / 100) : 0;
     const tax = money((net + (settings.serviceTax ? serviceCharge : 0)) * rate);
-    const grandTotal = money(net + serviceCharge + tax);
+    const rawTotal = money(net + serviceCharge + tax);
+    const grandTotal = settings.roundOffTotal ? Math.round(rawTotal) : rawTotal;
     const cgst = money(tax / 2);
     return {
       lineTotal,
@@ -65,6 +80,7 @@ export class OrderModel {
       cgst,
       sgst: money(tax - cgst),
       taxRate: rate * 100,
+      inclusiveTax: Boolean(settings.inclusiveTax),
       grandTotal,
     };
   }
@@ -180,9 +196,16 @@ export class OrderModel {
       waiterId: d.waiterId || "",
       discount,
       waiveService: !!d.waiveService,
+      complimentary: !!d.complimentary,
       paymentMethod: d.paymentMethod || "",
-      received: num(d.receivedAmount),
-      change: num(d.changeAmount),
+      received: num(
+        d.receivedAmount ??
+          d.cashReceived ??
+          d.amountReceived ??
+          d.paidAmount ??
+          (paid && String(d.paymentMethod || "Cash").toLowerCase() === "cash" ? d.grandTotal ?? d.total : 0),
+      ),
+      change: num(d.changeAmount ?? d.change ?? 0),
       rejectionReason: d.rejectionReason || "",
       receiptTableName: paid ? d.tableName || d.tableLabel || "Counter" : undefined,
       ...(paid
@@ -196,6 +219,7 @@ export class OrderModel {
               cgst: Math.round(gst * 50) / 100,
               sgst: gst - Math.round(gst * 50) / 100,
               taxRate: d.receiptSettings?.taxRate ?? (subtotal ? Math.round((gst / subtotal) * 10000) / 100 : 0),
+              inclusiveTax: Boolean(d.receiptSettings?.inclusiveTax),
               grandTotal: num(d.grandTotal ?? d.total),
             },
             receiptSettings: d.receiptSettings || undefined,

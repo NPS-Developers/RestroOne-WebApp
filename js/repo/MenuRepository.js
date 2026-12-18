@@ -5,6 +5,7 @@
  */
 import { db, firestoreSDK } from "../config/firebase.js";
 import { MenuItemModel } from "../models/MenuItemModel.js";
+import { DataCompressor } from "../utils/Compressor.js";
 
 const num = (v) => Number(String(v ?? 0).replace(/[^0-9.\-]/g, "")) || 0;
 
@@ -124,9 +125,9 @@ export class MenuRepository {
       id: entityId,
       cloudPath: path,
       categoryId: categoryRecord.id,
-      imageUrl: existing?.imageUrl || entity.imageUrl || "",
+      imageUrl: entity.imageUrl !== undefined ? entity.imageUrl : existing?.imageUrl || "",
     });
-    const payload = model.toFirestorePayload(categoryRecord.name);
+    const payload = DataCompressor.compactDocument(model.toFirestorePayload(categoryRecord.name));
 
     const replaceAddons = entity.replaceAddons === true;
     const previousAddons = replaceAddons

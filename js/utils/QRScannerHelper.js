@@ -1,7 +1,7 @@
 /**
  * Web Camera QR Code Scanner Helper
  * Uses `navigator.mediaDevices.getUserMedia` + `BarcodeDetector` (with manual URL fallback)
- * to scan RestroOne Table QR codes and route staff to `pos.html#table=<tableId>`.
+ * to scan RestroOne Table QR codes and route staff to `/pages/operations/pos.html#table=<tableId>`.
  */
 import { ErrorHandler } from "./ErrorHandler.js";
 import { Logger } from "./Logger.js";
@@ -40,7 +40,7 @@ export function handleScannedQRText(rawText) {
     stopQRScanner();
     closeModal();
     ErrorHandler.showToast(`Opening ${tableName || tableId} in POS...`);
-    window.location.href = `pos.html#table=${encodeURIComponent(tableId)}`;
+    window.location.href = `/pages/operations/pos.html#table=${encodeURIComponent(tableId)}`;
     return true;
   } catch (err) {
     Logger.warn("QRScanner", "Unrecognized QR payload", { text, error: err?.message });

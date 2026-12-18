@@ -1,5 +1,5 @@
 /**
- * Customer Directory Controller (`customers.html`)
+ * Customer Directory Controller (`/pages/admin/customers.html`)
  * Orchestrates live Firestore customer data via OrderRepository (customers collection)
  * and CustomerView. Read-only view — no CRUD operations on customers.
  */
@@ -9,6 +9,8 @@ import { ErrorHandler } from "../utils/ErrorHandler.js";
 import { CustomerView } from "../views/CustomerView.js";
 import {
   bindSharedShellEvents,
+  dateStr,
+  downloadCSV,
   getInitialSearchQuery,
   mountWorkspaceShell,
   notify,
@@ -47,7 +49,7 @@ function initCustomerPage() {
       renderPage();
     },
     onNavigateLocal: (view) => {
-      if (view !== "customers") window.location.href = `dashboard.html#${view}`;
+      if (view !== "customers") window.location.href = `/pages/admin/dashboard.html#${view}`;
     },
   });
 
@@ -61,11 +63,20 @@ function initCustomerPage() {
     try {
       const w = WorkspaceCoordinator.getWorkspace();
 
+      if (a === "export-customers") {
+        downloadCSV("restroone-customers.csv", [
+          ["Name", "Mobile", "Visits", "Total Spend", "Last Visit"],
+          ...(w.customers || []).map((c) => [c.name || "Guest", c.phone || "", c.visits || 0, c.totalSpent || 0, c.lastVisit ? dateStr(c.lastVisit) : ""]),
+        ]);
+        notify("Customers CSV exported");
+        return;
+      }
+
       if (a === "customer-detail") {
         // Find by id or phone (customers may use phone as key)
         const c = w.customers.find((x) => x.id === id || x.phone === id);
         if (!c) throw new Error("Customer not found");
-        CustomerView.openDetailModal(c);
+        CustomerView.openDetailModal(c, w);
         return;
       }
     } catch (err) {

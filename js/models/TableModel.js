@@ -42,7 +42,13 @@ export class TableModel {
       cloudStatus: status,
       reservation:
         status === "RESERVED"
-          ? { customerName: d.customerName || "", phone: d.customerMobile || "" }
+          ? {
+              customerName: d.customerName || "",
+              phone: d.customerMobile || "",
+              guests: d.partySize || d.guests || "",
+              time: d.reservationTime || "",
+              notes: d.reservationNotes || "",
+            }
           : null,
     });
   }

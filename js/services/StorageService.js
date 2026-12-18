@@ -3,10 +3,15 @@
  * Uploads menu item photos and returns their public download URLs.
  */
 import { app } from "../config/firebase.js";
+import { ImageCompressor } from "../utils/Compressor.js";
+import { Logger } from "../utils/Logger.js";
 
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+const CACHE_CONTROL_IMMUTABLE = "public,max-age=31536000,immutable";
 
 export class StorageService {
+  static lastCompressionReport = null;
+
   static async uploadMenuImage(restaurantId, file) {
     if (!restaurantId) throw new Error("Restaurant ID is required to upload an image");
     if (!file || !(file instanceof File) || file.size === 0) {
@@ -16,66 +21,49 @@ export class StorageService {
       throw new Error("Only image files (PNG, JPG, WebP) are supported");
     }
     if (file.size > MAX_IMAGE_BYTES) {
-      throw new Error("Image size must be 5 MB or smaller");
+      throw new Error("Image size must be 8 MB or smaller");
     }
 
-    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-    const objectPath = `restaurants/${restaurantId}/menu_images/${Date.now()}_${safeName}`;
+    const report = await ImageCompressor.compress(file, {
+      maxWidth: 900,
+      maxHeight: 900,
+      targetBytes: 140 * 1024,
+      initialQuality: 0.84,
+      minQuality: 0.56,
+    });
+    StorageService.lastCompressionReport = report;
+    Logger.info("Storage", "Menu image compressed before upload", report.summary);
+
+    const baseName = file.name.replace(/\.[^.]+$/, "").replace(/[^a-zA-Z0-9._-]/g, "_") || "item";
+    const objectPath = `restaurants/${restaurantId}/menu_images/${Date.now()}_${baseName}.${report.ext}`;
     const { getStorage, ref, uploadBytes, getDownloadURL } = await import(
       "https://www.gstatic.com/firebasejs/10.8.0/firebase-storage.js"
     );
     const storage = getStorage(app);
     const storageRef = ref(storage, objectPath);
-    const snapshot = await uploadBytes(storageRef, file, {
-      contentType: file.type,
+    const snapshot = await uploadBytes(storageRef, report.blob, {
+      contentType: report.contentType,
+      cacheControl: CACHE_CONTROL_IMMUTABLE,
     });
     return await getDownloadURL(snapshot.ref);
   }
 
   /**
-   * Applies a 1:1 center-crop (WhatsApp DP style) to an image File and returns a JPEG Blob.
+   * Applies a compressed 1:1 center-crop to an image File and returns an optimized WebP/JPEG Blob.
    * @param {File} file
    * @param {number} [size=512]
    * @returns {Promise<Blob>}
    */
-  static cropImageSquare(file, size = 512) {
-    return new Promise((resolve, reject) => {
-      if (!file || !file.type?.startsWith("image/")) {
-        reject(new Error("Only image files (PNG, JPG, WebP) are supported"));
-        return;
-      }
-      const url = URL.createObjectURL(file);
-      const img = new Image();
-      img.onload = () => {
-        try {
-          const side = Math.min(img.naturalWidth || img.width, img.naturalHeight || img.height);
-          const sx = Math.floor(((img.naturalWidth || img.width) - side) / 2);
-          const sy = Math.floor(((img.naturalHeight || img.height) - side) / 2);
-          const canvas = document.createElement("canvas");
-          canvas.width = size;
-          canvas.height = size;
-          const ctx = canvas.getContext("2d");
-          ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
-          canvas.toBlob(
-            (blob) => {
-              URL.revokeObjectURL(url);
-              if (!blob) reject(new Error("Failed to crop image"));
-              else resolve(blob);
-            },
-            "image/jpeg",
-            0.9,
-          );
-        } catch (err) {
-          URL.revokeObjectURL(url);
-          reject(err);
-        }
-      };
-      img.onerror = () => {
-        URL.revokeObjectURL(url);
-        reject(new Error("Could not read selected image"));
-      };
-      img.src = url;
+  static async cropImageSquare(file, size = 512) {
+    const report = await ImageCompressor.compress(file, {
+      square: true,
+      size,
+      targetBytes: 65 * 1024,
+      initialQuality: 0.86,
+      minQuality: 0.6,
     });
+    StorageService.lastCompressionReport = report;
+    return report.blob;
   }
 
   static async uploadRestaurantLogo(restaurantId, file) {
@@ -84,14 +72,28 @@ export class StorageService {
       throw new Error("Select a valid logo image file");
     }
     if (file.size > MAX_IMAGE_BYTES) {
-      throw new Error("Logo image size must be 5 MB or smaller");
+      throw new Error("Logo image size must be 8 MB or smaller");
     }
-    const croppedBlob = await StorageService.cropImageSquare(file, 512);
-    const objectPath = `restaurants/${restaurantId}/branding/logo_${Date.now()}.jpg`;
-    const storageRef = storageSDK.ref(storage, objectPath);
-    const snapshot = await storageSDK.uploadBytes(storageRef, croppedBlob, {
-      contentType: "image/jpeg",
+    const report = await ImageCompressor.compress(file, {
+      square: true,
+      size: 512,
+      targetBytes: 65 * 1024,
+      initialQuality: 0.86,
+      minQuality: 0.6,
     });
-    return await storageSDK.getDownloadURL(snapshot.ref);
+    StorageService.lastCompressionReport = report;
+    Logger.info("Storage", "Logo compressed before upload", report.summary);
+
+    const objectPath = `restaurants/${restaurantId}/branding/logo_${Date.now()}.${report.ext}`;
+    const { getStorage, ref, uploadBytes, getDownloadURL } = await import(
+      "https://www.gstatic.com/firebasejs/10.8.0/firebase-storage.js"
+    );
+    const storage = getStorage(app);
+    const storageRef = ref(storage, objectPath);
+    const snapshot = await uploadBytes(storageRef, report.blob, {
+      contentType: report.contentType,
+      cacheControl: CACHE_CONTROL_IMMUTABLE,
+    });
+    return await getDownloadURL(snapshot.ref);
   }
 }

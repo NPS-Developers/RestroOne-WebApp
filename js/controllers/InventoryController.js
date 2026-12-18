@@ -1,5 +1,5 @@
 /**
- * Inventory Management Controller (`inventory.html`)
+ * Inventory Management Controller (`/pages/admin/inventory.html`)
  * Orchestrates live Firestore inventory data via InventoryRepository and InventoryView.
  * Supports add/adjust stock quantities, set thresholds, and delete items.
  * Items at or below minThreshold are highlighted red.
@@ -28,7 +28,7 @@ function renderPage() {
   renderWithSearchFocus(() => {
     const w = WorkspaceCoordinator.getWorkspace();
     const s = WorkspaceCoordinator.getSnapshot();
-    const body = InventoryView.render({ workspace: w, query });
+    const body = InventoryView.render({ workspace: w, filter, query });
     mountWorkspaceShell(session, s, w, "inventory", ROLE_VIEWS[session.role], body);
   });
 }
@@ -52,7 +52,7 @@ function initInventoryPage() {
       renderPage();
     },
     onNavigateLocal: (view) => {
-      if (view !== "inventory") window.location.href = `dashboard.html#${view}`;
+      if (view !== "inventory") window.location.href = `/pages/admin/dashboard.html#${view}`;
     },
   });
 
@@ -65,7 +65,7 @@ function initInventoryPage() {
     const id = el.dataset.id || "";
     if (["close", "logout", "toggle-nav", "print", "notifications"].includes(a)) return;
 
-    const guarded = ["confirm-delete-inventory"].includes(a);
+    const guarded = ["confirm-delete-inventory", "inv-adjust"].includes(a);
     if (guarded && busy) return;
     if (guarded) { busy = true; el.disabled = true; }
 
@@ -75,6 +75,24 @@ function initInventoryPage() {
 
       // Inventory-specific filter chip
       if (a === "inv-filter") { filter = id; renderPage(); return; }
+
+      if (a === "inv-adjust") {
+        WorkspaceCoordinator.roleGuard(["Owner", "Manager", "Kitchen"]);
+        const [itemId, deltaStr] = id.split(":");
+        const delta = Number(deltaStr);
+        const item = w.inventory.find((x) => x.id === itemId);
+        if (!item || !Number.isFinite(delta)) throw new Error("Inventory item not found");
+        const nextQty = Math.max(0, Math.round((item.quantity + delta) * 100) / 100);
+        await InventoryRepository.saveInventoryItem(rid, {
+          id: item.id,
+          name: item.name,
+          quantity: nextQty,
+          unit: item.unit,
+          threshold: item.threshold,
+        });
+        notify(`${item.name}: ${nextQty} ${item.unit}`);
+        return;
+      }
 
       if (a === "edit-inventory") {
         WorkspaceCoordinator.roleGuard(["Owner", "Manager", "Kitchen"]);

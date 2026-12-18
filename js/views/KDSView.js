@@ -1,5 +1,5 @@
 /**
- * Kitchen Display System (KDS) View (`kds.html`)
+ * Kitchen Display System (KDS) View (`/pages/operations/kds.html`)
  * Pure UI rendering & rejection modals — NO Firestore/Cloud Function calls.
  */
 import { OrderModel } from "../models/OrderModel.js";
@@ -32,12 +32,26 @@ export class KDSView {
       );
       const list = statusMatched.filter((o) => OrderModel.matchesTypeFilter(o, typeFilter));
 
+      const slaMins = Number(workspace.settings?.kotAlertMinutes) || 15;
+      const newCount = workspace.orders.filter((o) => o.status === "NEW").length;
+      const prepCount = workspace.orders.filter((o) => o.status === "PREPARING").length;
+      const readyCount = workspace.orders.filter((o) => o.status === "READY").length;
+      const delayedCount = workspace.orders.filter(
+        (o) => ["NEW", "PREPARING"].includes(o.status) && !o.paid && Math.floor((Date.now() - (o.createdAt || Date.now())) / 60000) >= slaMins,
+      ).length;
+
       const body =
         heading("Kitchen Display System (KDS)", "Accept incoming KOTs, track preparation items, and mark orders ready.") +
-        `<div class="toolbar">${chips(["All", "NEW", "PREPARING", "READY", "REJECTED"], "filter", filter)}${searchBar("Search tickets or items…", query)}</div>
-         <div class="toolbar">${orderTypeChips(statusMatched, typeFilter)}</div>
-         <div class="grid grid-3">${list.map((o) => renderTicketCard(o, workspace, session, true)).join("")}</div>
-         ${list.length ? "" : empty("All caught up! No tickets to prepare right now.", "chef")}`;
+        `<div class="kds-summary-strip">
+          <button type="button" class="kds-stat-pill blue" data-action="filter" data-id="NEW"><span>New KOTs</span><strong>${newCount}</strong></button>
+          <button type="button" class="kds-stat-pill amber" data-action="filter" data-id="PREPARING"><span>Preparing</span><strong>${prepCount}</strong></button>
+          <button type="button" class="kds-stat-pill green" data-action="filter" data-id="READY"><span>Ready to Serve</span><strong>${readyCount}</strong></button>
+          <button type="button" class="kds-stat-pill red" data-action="filter" data-id="All"><span>Delayed (&ge;${slaMins}m)</span><strong>${delayedCount}</strong></button>
+        </div>
+        <div class="toolbar">${chips(["All", "NEW", "PREPARING", "READY", "REJECTED"], "filter", filter)}<div class="toolbar-end">${searchBar("Search tickets or items…", query)}</div></div>
+        <div class="toolbar">${orderTypeChips(statusMatched, typeFilter)}<div class="toolbar-end"><small class="muted">${list.length} ${list.length === 1 ? "ticket" : "tickets"}</small></div></div>
+        <div class="grid grid-3">${list.map((o) => renderTicketCard(o, workspace, session, true)).join("")}</div>
+        ${list.length ? "" : empty("All caught up! No tickets to prepare right now.", "chef")}`;
 
       root.innerHTML = renderShell(session, snapshot, workspace, "kitchen", allowedViews, body);
     });

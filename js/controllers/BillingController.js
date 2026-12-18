@@ -1,5 +1,5 @@
 /**
- * Cashier Settlement & Receipt Controller (`billing.html`)
+ * Cashier Settlement & Receipt Controller (`/pages/operations/billing.html`)
  * Orchestrates bill adjustments, order settlement, and receipt printing via BillingView & WorkspaceCoordinator.
  */
 import { OrderModel } from "../models/OrderModel.js";
@@ -91,7 +91,7 @@ function initBillingPage() {
         return;
       }
       if (a === "new-order") {
-        window.location.href = "pos.html";
+        window.location.href = "/pages/operations/pos.html";
         return;
       }
       if (a === "settle") {
@@ -105,7 +105,7 @@ function initBillingPage() {
       }
       if (a === "append-order") {
         Logger.info("Billing", "Navigating to append items in POS", { orderId: id });
-        window.location.href = `pos.html#append=${encodeURIComponent(id)}`;
+        window.location.href = `/pages/operations/pos.html#append=${encodeURIComponent(id)}`;
         return;
       }
       if (a === "request-bill") {
@@ -180,7 +180,7 @@ function initBillingPage() {
         Logger.info("Billing", "Settling order", { orderId, method });
         await WorkspaceCoordinator.settleBill(orderId, method, numVal("received"));
         Logger.success("Billing", "Bill settled & archived", { orderId, method });
-        showReceiptModal(WorkspaceCoordinator.findOrder(orderId), WorkspaceCoordinator.getWorkspace());
+        showReceiptModal(WorkspaceCoordinator.findOrder(orderId), WorkspaceCoordinator.getWorkspace(), { settledJustNow: true });
         notify("Bill settled");
       }
     } catch (err) {
@@ -215,8 +215,13 @@ function initBillingPage() {
   document.addEventListener("change", (event) => {
     const el = event.target;
     if (el.name === "method") {
-      const received = el.closest("form")?.querySelector('[name="received"]');
-      if (received) received.disabled = el.value !== "Cash";
+      const form = el.closest("form");
+      const isCash = el.value === "Cash";
+      const received = form?.querySelector('[name="received"]');
+      if (received) received.disabled = !isCash;
+      form?.querySelector("#cash-fields-wrap")?.classList.toggle("hidden", !isCash);
+      form?.querySelector("#external-verify-wrap")?.classList.toggle("hidden", isCash);
+      form?.querySelector("#upi-qr-wrap")?.classList.toggle("hidden", el.value !== "UPI");
       const changeEl = document.querySelector("#cash-change");
       if (changeEl) changeEl.textContent = fmt(0);
     }

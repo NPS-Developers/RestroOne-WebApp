@@ -7,7 +7,12 @@ import { ROLE_VIEWS } from "../models/UserModel.js";
 import { getLandingPageForRole, isPageAllowedForRole } from "../services/AuthService.js";
 import { ErrorHandler } from "../utils/ErrorHandler.js";
 import { Logger } from "../utils/Logger.js";
+import { PwaManager } from "../utils/PwaManager.js";
 import { openQRScannerModal, stopQRScanner } from "../utils/QRScannerHelper.js";
+
+if (typeof window !== "undefined") {
+  PwaManager.init();
+}
 
 /**
  * Converts any string into a deterministic 4-digit number (1000 - 9999).
@@ -50,7 +55,7 @@ export function formatOrderId(order) {
 export const VIEW_META = {
   dashboard: ["Dashboard", "dashboard"],
   tables: ["Floor & Tables", "table"],
-  pos: ["Billing & Cashier", "add"],
+  pos: ["Billing & Cashier", "restaurant"],
   orders: ["Active Orders", "waiter"],
   kitchen: ["Kitchen Workspace", "chef"],
   billing: ["Billing History", "payments"],
@@ -67,13 +72,13 @@ export const VIEW_META = {
 };
 
 const PAGE_ROUTES = {
-  pos: "pos.html",
-  kitchen: "kds.html",
-  billing: "billing.html",
-  menu: "menu.html",
-  staff: "staff.html",
-  inventory: "inventory.html",
-  customers: "customers.html",
+  pos: "/pages/operations/pos.html",
+  kitchen: "/pages/operations/kds.html",
+  billing: "/pages/operations/billing.html",
+  menu: "/pages/admin/menu.html",
+  staff: "/pages/admin/staff.html",
+  inventory: "/pages/admin/inventory.html",
+  customers: "/pages/admin/customers.html",
 };
 
 const modalEl = () => document.querySelector("#modal");
@@ -86,15 +91,32 @@ export const fmt = (n) => OrderModel.formatCurrency(n);
 export const dateStr = (t) =>
   new Date(t).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" });
 
-export const ago = (t) => `${Math.max(0, Math.floor((Date.now() - t) / 60000))} min ago`;
+export const ago = (t) => {
+  const mins = Math.max(0, Math.floor((Date.now() - t) / 60000));
+  if (mins < 1) return "Just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) {
+    const rem = mins % 60;
+    return rem ? `${hrs}h ${rem}m ago` : `${hrs}h ago`;
+  }
+  const days = Math.floor(hrs / 24);
+  if (days < 7) return `${days}d ago`;
+  return dateStr(t);
+};
 
+const ICON_URL_CACHE = new Map();
 export const icon = (n) => {
-  const src = new URL(`../../assets/svg/${encodeURIComponent(n)}.svg`, import.meta.url).href;
+  let src = ICON_URL_CACHE.get(n);
+  if (!src) {
+    src = new URL(`../../assets/svg/${encodeURIComponent(n)}.svg`, import.meta.url).href;
+    ICON_URL_CACHE.set(n, src);
+  }
   return `<img class="icon" src="${esc(src)}" alt="" aria-hidden="true" decoding="async">`;
 };
-const navIcon = (n) => `<img class="nav-icon" src="./assets/svg/${esc(n)}.svg" alt="" aria-hidden="true">`;
+const navIcon = (n) => `<img class="nav-icon" src="/assets/svg/${esc(n)}.svg" alt="" aria-hidden="true" decoding="async">`;
 const topbarIcon = (n, className = "topbar-svg") =>
-  `<img class="${className}" src="./assets/svg/${esc(n)}.svg" alt="" aria-hidden="true">`;
+  `<img class="${className}" src="/assets/svg/${esc(n)}.svg" alt="" aria-hidden="true" decoding="async">`;
 
 function renderUniversalSearchResults(query, activeSession, snapshot, workspace) {
   const normalizedQuery = String(query || "").trim().toLowerCase();
@@ -112,7 +134,6 @@ function renderUniversalSearchResults(query, activeSession, snapshot, workspace)
     }
   };
 
-  addRecords(snapshot.restaurants, "restaurants", "Restaurant", (item) => item.name, (item) => item.status, (item) => `${item.name} ${item.owner} ${item.status}`);
   addRecords(workspace.tables, "tables", "Table", (item) => item.name, (item) => item.floor, (item) => `${item.name} ${item.floor} ${item.type} ${item.status}`);
   addRecords(workspace.orders, "orders", "Order", (item) => formatOrderId(item), (item) => `${item.status} · ${tableName(item, workspace)}`, (item) => `${formatOrderId(item)} ${item.customerName} ${item.status} ${tableName(item, workspace)}`);
   addRecords(workspace.menu, "menu", "Menu item", (item) => item.name, (item) => item.category, (item) => `${item.name} ${item.category}`);
@@ -188,8 +209,8 @@ export function orderTypeChips(orders, activeType = "All") {
   );
 }
 
-export const dataTable = (headers, rows) =>
-  `<article class="card data-wrap"><table class="data-table"><thead><tr>${headers.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table>${rows.length ? "" : empty("No records found")}</article>`;
+export const dataTable = (headers, rows, emptyIcon = "menu", emptyText = "No records found") =>
+  `<article class="card data-wrap"><table class="data-table"><thead><tr>${headers.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table>${rows.length ? "" : empty(emptyText, emptyIcon)}</article>`;
 
 export const metricCard = (label, value, sub, iconName, color = "") =>
   `<article class="card metric"><div class="metric-top"><span>${esc(label)}</span><span class="icon-tile ${color}">${icon(iconName)}</span></div><div class="metric-value">${value}</div><span class="metric-sub">${esc(sub)}</span></article>`;
@@ -199,11 +220,20 @@ export const tableName = (o, w) =>
 
 export const notify = (msg) => ErrorHandler.showToast(msg);
 
-export function showModal(title, content, printing = false, closable = true) {
+export function showModal(title, content, printing = false, closable = true, dialogClass = "") {
   const modal = modalEl();
   if (!modal) return;
   if (modal.open) modal.close();
+  if (modal.dataset.dialogClass) {
+    modal.classList.remove(...modal.dataset.dialogClass.split(/\s+/).filter(Boolean));
+  }
+  modal.setAttribute("role", "dialog");
+  modal.setAttribute("aria-modal", "true");
   modal.classList.toggle("printing", printing);
+  modal.dataset.dialogClass = dialogClass || "";
+  if (dialogClass) {
+    modal.classList.add(...dialogClass.split(/\s+/).filter(Boolean));
+  }
   modal.dataset.locked = closable ? "" : "1";
   const closeBtn = closable
     ? '<button type="button" class="icon-button" data-action="close" aria-label="Close dialog">×</button>'
@@ -218,56 +248,337 @@ export function closeModal() {
   const modal = modalEl();
   if (!modal) return;
   modal.dataset.locked = "";
+  if (modal.dataset.dialogClass) {
+    modal.classList.remove(...modal.dataset.dialogClass.split(/\s+/).filter(Boolean));
+    modal.dataset.dialogClass = "";
+  }
   if (modal.open) modal.close();
   document.body.classList.remove("modal-open");
   modal.classList.remove("printing");
 }
 
 const notificationReadKey = "restroone_read_notifications";
+const notificationDismissedKey = "restroone_dismissed_notifications";
+const notificationSoundKey = "restroone_sound_alerts";
+const notificationPushKey = "restroone_browser_push";
 
-function getReadNotifications() {
+let cloudNotificationSyncFn = null;
+const notificationViewState = { filter: "all", unreadOnly: false, query: "" };
+
+export function registerCloudNotificationSync(fn) {
+  cloudNotificationSyncFn = typeof fn === "function" ? fn : null;
+}
+
+function getStoredIdSet(storageKey) {
   try {
-    return new Set(JSON.parse(localStorage.getItem(notificationReadKey) || "[]"));
+    return new Set(JSON.parse(localStorage.getItem(storageKey) || "[]"));
   } catch {
     return new Set();
   }
 }
 
-function saveReadNotifications(read) {
-  localStorage.setItem(notificationReadKey, JSON.stringify([...read].slice(-200)));
+function saveStoredIdSet(storageKey, set) {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify([...set].slice(-250)));
+  } catch {
+    /* ignore storage quota errors */
+  }
 }
 
-function renderNotifications(workspace, filter = "all") {
+const getReadNotifications = () => getStoredIdSet(notificationReadKey);
+const saveReadNotifications = (read) => saveStoredIdSet(notificationReadKey, read);
+const getDismissedNotifications = () => getStoredIdSet(notificationDismissedKey);
+const saveDismissedNotifications = (dismissed) => saveStoredIdSet(notificationDismissedKey, dismissed);
+
+function getNotificationPreferences() {
+  const soundEnabled = typeof localStorage === "undefined" || localStorage.getItem(notificationSoundKey) !== "0";
+  const pushSupported = typeof window !== "undefined" && "Notification" in window;
+  const pushPermission = pushSupported ? window.Notification.permission : "denied";
+  const pushEnabled =
+    pushSupported &&
+    pushPermission === "granted" &&
+    typeof localStorage !== "undefined" &&
+    localStorage.getItem(notificationPushKey) === "1";
+  return { soundEnabled, pushSupported, pushPermission, pushEnabled };
+}
+
+function buildUniqueNotifications(workspace) {
   const read = getReadNotifications();
-  const notifications = [
-    ...(workspace.orders || [])
-      .filter((order) => ["NEW", "READY", "PREPARING"].includes(order.status))
-      .map((order) => ({
-        id: `order-${order.id}`,
-        type: "orders",
-        title: `${formatOrderId(order)} needs attention`,
-        detail: `${tableName(order, workspace)} · ${order.status.toLowerCase()}`,
-        status: order.status,
-      })),
-    ...(workspace.logs || [])
-      .slice(0, 20)
-      .map((log, index) => ({
-        id: `log-${log.id || index}-${log.createdAt || ""}`,
-        type: "system",
-        title: log.message || "Workspace activity",
-        detail: log.actor || "System update",
-        status: "INFO",
-      })),
+  const dismissed = getDismissedNotifications();
+  const seenKeys = new Set();
+  const items = [];
+  const slaMinutes = Math.max(1, Number(workspace?.settings?.kotAlertMinutes || 15));
+
+  for (const n of workspace?.notifications || []) {
+    const dedupeKey = n.type === "bill_request" && n.orderId ? `bill-${n.orderId}` : `cloud-${n.id}`;
+    if (seenKeys.has(dedupeKey)) continue;
+    seenKeys.add(dedupeKey);
+    const id = `cloud-${n.id}`;
+    if (dismissed.has(id)) continue;
+    const isBillReq = n.type === "bill_request";
+    const isWaiterCall = n.type === "waiter_call";
+    const isQrOrder = n.type === "qr_order";
+    const category = isBillReq || isWaiterCall ? "urgent" : isQrOrder ? "orders" : "system";
+    items.push({
+      id,
+      cloudId: n.id,
+      category,
+      priority: isBillReq || isWaiterCall ? 1 : 2,
+      title: n.title || (isBillReq ? "Bill Requested" : isWaiterCall ? "Table Assistance Requested" : "Notification"),
+      detail: n.message || n.tableName || "Workspace alert",
+      status: isBillReq ? "BILLING" : isWaiterCall ? "RESERVED" : isQrOrder ? "NEW" : "INFO",
+      createdAt: Number(n.createdAt || 0),
+      isRead: n.isRead || read.has(id),
+      actionLabel: isBillReq ? "Settle →" : isQrOrder ? "Open KDS →" : isWaiterCall ? "View Tables →" : "",
+      actionView: isBillReq ? "billing" : isQrOrder ? "kds" : isWaiterCall ? "tables" : "",
+      actionQuery: n.tableName || (n.orderId ? formatOrderId(n.orderId) : ""),
+    });
+  }
+
+  for (const order of workspace?.orders || []) {
+    if (!["NEW", "READY", "PREPARING"].includes(order.status)) continue;
+    const orderDisplay = formatOrderId(order);
+    const tableLabel = tableName(order, workspace);
+    const elapsedMins = order.createdAt ? Math.floor((Date.now() - order.createdAt) / 60000) : 0;
+
+    if (["NEW", "PREPARING"].includes(order.status) && elapsedMins >= slaMinutes) {
+      const delayId = `delay-${order.id}`;
+      if (!dismissed.has(delayId)) {
+        items.push({
+          id: delayId,
+          category: "urgent",
+          priority: 0,
+          title: `KOT Delayed: ${orderDisplay} (${elapsedMins}m)`,
+          detail: `${tableLabel} · ${order.status} · Exceeded ${slaMinutes}m kitchen SLA`,
+          status: "CANCELLED",
+          statusLabel: "URGENT",
+          createdAt: Number(order.createdAt || 0),
+          isRead: read.has(delayId),
+          actionLabel: "Open KDS →",
+          actionView: "kds",
+          actionQuery: orderDisplay,
+        });
+      }
+    }
+
+    const orderKey = `order-${order.id}`;
+    if (seenKeys.has(orderKey) || dismissed.has(orderKey)) continue;
+    seenKeys.add(orderKey);
+    const itemCount = (order.items || []).reduce((sum, item) => sum + Number(item.quantity || 1), 0);
+    items.push({
+      id: orderKey,
+      category: "orders",
+      priority: order.status === "READY" ? 2 : 3,
+      title: `${orderDisplay} · ${tableLabel}`,
+      detail: `${itemCount} item${itemCount === 1 ? "" : "s"} · ${fmt(order.totalAmount || 0)} · ${order.status.toLowerCase()}`,
+      status: order.status,
+      createdAt: Number(order.createdAt || 0),
+      isRead: read.has(orderKey),
+      actionLabel: order.status === "READY" ? "Open Billing →" : "Open KDS →",
+      actionView: order.status === "READY" ? "billing" : "kds",
+      actionQuery: orderDisplay,
+    });
+  }
+
+  for (const item of workspace?.inventory || []) {
+    if (Number(item.quantity) > Number(item.threshold || 0)) continue;
+    const stockId = `stock-${item.id}`;
+    if (dismissed.has(stockId)) continue;
+    const outOfStock = Number(item.quantity) <= 0;
+    items.push({
+      id: stockId,
+      category: "stock",
+      priority: outOfStock ? 1 : 4,
+      title: outOfStock ? `Out of Stock: ${item.name}` : `Low Stock: ${item.name}`,
+      detail: `${item.quantity} ${item.unit || "units"} left (Min ${item.threshold} ${item.unit || "units"})`,
+      status: outOfStock ? "CANCELLED" : "PREPARING",
+      statusLabel: outOfStock ? "OUT OF STOCK" : "LOW STOCK",
+      createdAt: 0,
+      isRead: read.has(stockId),
+      actionLabel: "Restock →",
+      actionView: "inventory",
+      actionQuery: item.name,
+    });
+  }
+
+  const logs = workspace?.logs || [];
+  for (let index = 0; index < Math.min(20, logs.length); index++) {
+    const log = logs[index];
+    const logId = `log-${log.id || index}-${log.createdAt || ""}`;
+    if (dismissed.has(logId)) continue;
+    items.push({
+      id: logId,
+      category: "system",
+      priority: 5,
+      title: log.message || "Workspace activity",
+      detail: log.actor || "System update",
+      status: "INFO",
+      createdAt: Number(log.createdAt || 0),
+      isRead: read.has(logId),
+      actionLabel: "",
+      actionView: "",
+      actionQuery: "",
+    });
+  }
+
+  return items.sort((a, b) => {
+    if (a.isRead !== b.isRead) return a.isRead ? 1 : -1;
+    if (a.priority !== b.priority) return a.priority - b.priority;
+    return (b.createdAt || 0) - (a.createdAt || 0);
+  });
+}
+
+function getLiveNotificationKeys(workspace) {
+  return new Set(
+    buildUniqueNotifications(workspace)
+      .filter((item) => item.category !== "system" && !item.isRead)
+      .map((item) => item.id),
+  );
+}
+
+function syncBellBadge(workspace) {
+  const notifications = buildUniqueNotifications(workspace);
+  const unreadActionable = notifications.filter((item) => item.category !== "system" && !item.isRead);
+  const urgentCount = unreadActionable.filter((item) => item.category === "urgent").length;
+  const count = unreadActionable.length;
+  const btnEl = document.querySelector('[data-action="notifications"]');
+  if (!btnEl) return;
+  btnEl.classList.toggle("has-unread", count > 0);
+  btnEl.classList.toggle("has-urgent", urgentCount > 0);
+  const existingBadge = btnEl.querySelector(".notification-count");
+  if (count > 0) {
+    const label = count > 99 ? "99+" : String(count);
+    if (existingBadge) {
+      existingBadge.textContent = label;
+      existingBadge.classList.toggle("urgent", urgentCount > 0);
+    } else {
+      const span = document.createElement("span");
+      span.className = `notification-count${urgentCount > 0 ? " urgent" : ""}`;
+      span.textContent = label;
+      btnEl.appendChild(span);
+    }
+  } else if (existingBadge) {
+    existingBadge.remove();
+  }
+}
+
+function renderNotifications(workspace) {
+  const notifications = buildUniqueNotifications(workspace);
+  const { filter, unreadOnly, query } = notificationViewState;
+  const q = String(query || "").trim().toLowerCase();
+  const counts = {
+    all: notifications.length,
+    urgent: notifications.filter((i) => i.category === "urgent").length,
+    orders: notifications.filter((i) => i.category === "orders").length,
+    stock: notifications.filter((i) => i.category === "stock").length,
+    system: notifications.filter((i) => i.category === "system").length,
+  };
+  const filtered = notifications.filter((item) => {
+    if (filter !== "all" && item.category !== filter) return false;
+    if (unreadOnly && item.isRead) return false;
+    if (q && !`${item.title} ${item.detail} ${item.statusLabel || item.status}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+  const totalUnread = notifications.filter((item) => !item.isRead).length;
+  const urgentUnread = notifications.filter((item) => item.category === "urgent" && !item.isRead).length;
+  const dismissedCount = getDismissedNotifications().size;
+  const { soundEnabled, pushEnabled, pushSupported } = getNotificationPreferences();
+
+  const tabMeta = [
+    ["all", "All"],
+    ["urgent", "Urgent"],
+    ["orders", "Orders"],
+    ["stock", "Low Stock"],
+    ["system", "System"],
   ];
-  const filtered = notifications.filter((item) => filter === "all" || item.type === filter);
-  const unread = notifications.filter((item) => !read.has(item.id)).length;
+
   return `<div class="notification-panel">
-    <div class="notification-summary"><strong>${unread} unread</strong><button class="inline-link" data-action="mark-all-notifications">Mark all as read</button></div>
-    <div class="notification-filters">${["all", "orders", "system"].map((item) => `<button type="button" class="chip ${filter === item ? "active" : ""}" data-action="notification-filter" data-id="${item}">${item === "all" ? "All" : item === "orders" ? "Orders" : "System"}</button>`).join("")}</div>
-    <div class="notification-list">${filtered.map((item) => `<article class="notification-item ${read.has(item.id) ? "read" : "unread"}"><div><strong>${esc(item.title)}</strong><small>${esc(item.detail)}</small></div><div class="notification-item-actions">${badge(item.status)}${read.has(item.id) ? "" : `<button class="inline-link" data-action="mark-notification-read" data-id="${esc(item.id)}">Mark read</button>`}</div></article>`).join("") || empty("No notifications", "bell")}</div>
-    <button type="button" class="notification-clear" data-action="clear-notifications">Clear notification history</button>
+    <div class="notification-summary">
+      <div class="notification-summary-left">
+        <strong>${totalUnread} unread</strong>
+        ${urgentUnread ? `<span class="badge closed">${urgentUnread} urgent</span>` : ""}
+      </div>
+      <div class="notification-tools">
+        <button type="button" class="button small secondary" data-action="toggle-notification-sound" title="Toggle alert chime">
+          ${soundEnabled ? "🔔 Sound On" : "🔕 Muted"}
+        </button>
+        ${
+          pushSupported
+            ? `<button type="button" class="button small secondary" data-action="toggle-browser-push" title="Desktop push alerts when backgrounded">
+                ${pushEnabled ? "🖥 Desktop On" : "🖥 Desktop Alerts"}
+              </button>`
+            : ""
+        }
+        ${totalUnread ? `<button type="button" class="inline-link" data-action="mark-all-notifications">Mark all read</button>` : ""}
+      </div>
+    </div>
+
+    <div class="notification-controls">
+      <div class="notification-filters">
+        ${tabMeta
+          .map(
+            ([key, label]) =>
+              `<button type="button" class="chip ${filter === key ? "active" : ""}" data-action="notification-filter" data-id="${key}">${label} <span class="chip-count">${counts[key]}</span></button>`,
+          )
+          .join("")}
+        <button type="button" class="chip ${unreadOnly ? "active" : ""}" data-action="notification-unread-toggle">Unread Only</button>
+      </div>
+      <input id="notification-search" class="notification-search" type="search" placeholder="Search table, #ORD, item or staff…" value="${esc(query)}" autocomplete="off">
+    </div>
+
+    <div class="notification-list">${
+      filtered
+        .map((item) => {
+          const badgeText = item.statusLabel || item.status;
+          const timeText = item.createdAt ? ago(item.createdAt) : "";
+          return `<article class="notification-item severity-${esc(item.category)} ${item.isRead ? "read" : "unread"}">
+            <div class="notification-item-main">
+              <div class="notification-item-top">
+                <strong>${esc(item.title)}</strong>
+                ${timeText ? `<small class="notification-time">${esc(timeText)}</small>` : ""}
+              </div>
+              <small>${esc(item.detail)}</small>
+              <div class="notification-item-links">
+                ${item.actionView ? `<button type="button" class="inline-link" data-search-view="${esc(item.actionView)}" data-search-query="${esc(item.actionQuery || "")}">${esc(item.actionLabel)}</button>` : ""}
+                ${item.isRead ? "" : `<button type="button" class="inline-link" data-action="mark-notification-read" data-id="${esc(item.id)}">Mark read</button>`}
+                <button type="button" class="inline-link notification-dismiss" data-action="dismiss-notification" data-id="${esc(item.id)}">Dismiss</button>
+              </div>
+            </div>
+            <div class="notification-item-actions">
+              ${badge(badgeText, item.status === "INFO" ? "" : item.status.toLowerCase())}
+            </div>
+          </article>`;
+        })
+        .join("") || empty(q || unreadOnly ? "No matching notifications" : "All caught up — no notifications", "bell")
+    }</div>
+
+    <div class="notification-footer">
+      <div class="row-start" style="gap:12px">
+        <button type="button" class="notification-clear" data-action="clear-read-notifications">Clear read</button>
+        <button type="button" class="notification-clear" data-action="clear-notifications">Clear all</button>
+      </div>
+      ${dismissedCount ? `<button type="button" class="inline-link" data-action="restore-notifications">Restore cleared (${dismissedCount})</button>` : ""}
+    </div>
   </div>`;
 }
+
+function refreshOpenNotificationsModal(workspace) {
+  const modal = modalEl();
+  if (!modal?.open) return;
+  const panel = modal.querySelector(".notification-panel");
+  if (!panel) return;
+  const tpl = document.createElement("template");
+  tpl.innerHTML = renderNotifications(workspace);
+  const nextPanel = tpl.content.querySelector(".notification-panel");
+  if (!nextPanel) return;
+  for (const sel of [".notification-summary", ".notification-filters", ".notification-list", ".notification-footer"]) {
+    const curNode = panel.querySelector(sel);
+    const nextNode = nextPanel.querySelector(sel);
+    if (curNode && nextNode) curNode.replaceWith(nextNode);
+  }
+}
+
+let liveNotificationKeys = null;
 
 modalEl()?.addEventListener("cancel", (event) => {
   if (modalEl()?.dataset.locked === "1") event.preventDefault();
@@ -285,7 +596,7 @@ export function confirmAction(title, text, action, id) {
 }
 
 export function loginRedirectUrl() {
-  return "portals.html";
+  return "/pages/auth/portals.html";
 }
 
 /**
@@ -394,13 +705,18 @@ export function enforceRoleRouteGuard(activeSession, page = document.body?.datas
 export function renderWithSearchFocus(renderFn) {
   const active = document.activeElement;
   const keepSearch = active?.id === "view-search";
-  const cursor = keepSearch ? active.selectionStart : null;
+  const oldInput = keepSearch ? active : null;
+  const selStart = keepSearch ? active.selectionStart : null;
+  const selEnd = keepSearch ? active.selectionEnd : null;
   renderFn();
-  if (keepSearch) {
-    const input = document.querySelector("#view-search");
-    input?.focus();
+  if (keepSearch && oldInput) {
+    const replacement = document.querySelector("#view-search");
+    if (replacement && replacement !== oldInput) {
+      replacement.replaceWith(oldInput);
+    }
+    oldInput.focus();
     try {
-      if (cursor !== null) input?.setSelectionRange(cursor, cursor);
+      if (selStart !== null) oldInput.setSelectionRange(selStart, selEnd ?? selStart);
     } catch {
       /* ignore */
     }
@@ -408,20 +724,33 @@ export function renderWithSearchFocus(renderFn) {
 }
 
 export function renderSummary(t) {
+  const incl = t.inclusiveTax ? " Incl." : "";
   return `<div class="bill-summary">
-    <div class="row"><span>Subtotal</span><span>${fmt(t.subtotal)}</span></div>
+    <div class="row"><span>${t.inclusiveTax ? "Item Total (Incl. Tax)" : "Subtotal"}</span><span>${fmt(t.inclusiveTax ? t.lineTotal : t.subtotal)}</span></div>
     ${t.discount ? `<div class="row"><span>Discount</span><span>- ${fmt(t.discount)}</span></div>` : ""}
     ${t.serviceCharge ? `<div class="row"><span>Service Charge</span><span>${fmt(t.serviceCharge)}</span></div>` : ""}
-    <div class="row"><span>CGST (${t.taxRate / 2}%)</span><span>${fmt(t.cgst)}</span></div>
-    <div class="row"><span>SGST (${t.taxRate / 2}%)</span><span>${fmt(t.sgst)}</span></div>
+    <div class="row"><span>CGST (${t.taxRate / 2}%${incl})</span><span>${fmt(t.cgst)}</span></div>
+    <div class="row"><span>SGST (${t.taxRate / 2}%${incl})</span><span>${fmt(t.sgst)}</span></div>
     <div class="row total"><span>Grand Total</span><span>${fmt(t.grandTotal)}</span></div>
   </div>`;
 }
 
 export function renderTicketCard(o, w, activeSession, kitchen = false) {
   const badgeMeta = OrderModel.badgeInfo(o);
-  return `<article class="card ticket ${o.status.toLowerCase()}">
-    <div class="row"><h3 style="margin:0">${esc(formatOrderId(o))}</h3>${badge(badgeMeta.label, badgeMeta.style)}</div>
+  const slaMins = Number(w.settings?.kotAlertMinutes) || 15;
+  const elapsedMins = Math.floor((Date.now() - (o.createdAt || Date.now())) / 60000);
+  const isSlaOverdue = ["NEW", "PREPARING"].includes(o.status) && !o.paid && elapsedMins >= slaMins;
+  const canKitchenProgress = kitchen || ["Owner", "Manager"].includes(activeSession.role);
+  const canSettle =
+    !kitchen &&
+    !o.paid &&
+    !["REJECTED", "CANCELLED"].includes(o.status) &&
+    (OrderModel.isDineIn(o)
+      ? ["SERVED", "BILLING"].includes(o.sourceStatus)
+      : ["READY", "SERVED", "BILLING"].includes(o.sourceStatus)) &&
+    ["Cashier", "Owner", "Manager"].includes(activeSession.role);
+  return `<article class="card ticket ${o.status.toLowerCase()}${isSlaOverdue ? " sla-overdue" : ""}">
+    <div class="row"><h3 style="margin:0">${esc(formatOrderId(o))}</h3><div class="row-start" style="gap:6px">${isSlaOverdue ? badge("DELAYED", "rejected") : ""}${badge(badgeMeta.label, badgeMeta.style)}</div></div>
     <div class="ticket-meta"><span>${esc(tableName(o, w))} · ${esc(o.orderType)}</span><span>${ago(o.createdAt)}</span></div>
     <div class="ticket-lines">${o.items
       .map(
@@ -431,16 +760,17 @@ export function renderTicketCard(o, w, activeSession, kitchen = false) {
       .join("")}</div>
     ${o.note ? `<div class="ticket-note">${esc(o.note)}</div>` : ""}
     ${o.rejectionReason ? `<div class="ticket-note">Rejected: ${esc(o.rejectionReason)}</div>` : ""}
-    <div class="row" style="margin-top:16px"><strong>${fmt(OrderModel.calculateTotals(o, w.settings).grandTotal)}</strong>${badge(o.paid ? "PAID" : "UNPAID", o.paid ? "paid" : "orange")}</div>
+    <div class="row" style="margin-top:16px"><strong>${fmt(OrderModel.calculateTotals(o, w.settings).grandTotal)}</strong>${o.paid && String(badgeMeta.label || "").includes("PAID") ? "" : badge(o.paid ? "PAID" : "UNPAID", o.paid ? "paid" : "orange")}</div>
     <div class="ticket-footer">
       ${btn("Details", "order-detail", o.id, "small secondary")}
-      ${kitchen && o.status === "NEW" ? btn("Accept & Prepare", "transition", o.id + ":PREPARING", "small") + (!o.paid ? btn("Reject", "reject-order", o.id, "small danger") : "") : ""}
-      ${kitchen && o.status === "PREPARING" ? btn("Ready to Serve", "transition", o.id + ":READY", "small") : ""}
+      ${canKitchenProgress && o.status === "NEW" ? btn("Accept & Prepare", "transition", o.id + ":PREPARING", "small") + (kitchen && !o.paid ? btn("Reject", "reject-order", o.id, "small danger") : "") : ""}
+      ${canKitchenProgress && o.status === "PREPARING" ? btn("Ready to Serve", "transition", o.id + ":READY", "small") : ""}
       ${o.status === "READY" && ["Waiter", "Owner", "Manager"].includes(activeSession.role) ? btn("Mark as Served", "transition", o.id + ":SERVED", "small") : ""}
-      ${!kitchen && !o.paid && !["REJECTED", "CANCELLED"].includes(o.status) && ["Cashier", "Owner", "Manager"].includes(activeSession.role) ? btn("Settle Bill", "settle", o.id, "small") : ""}
+      ${canSettle ? btn("Settle Bill", "settle", o.id, "small") : ""}
       ${o.paid ? btn("Receipt", "receipt", o.id, "small secondary") : ""}
       ${o.paid && !OrderModel.isDineIn(o) && o.sourceStatus !== "COMPLETED" && ["Owner", "Manager", "Cashier"].includes(activeSession.role) ? btn("Confirm Hand Over", "handover", o.id, "small") : ""}
     </div>
+    ${kitchen ? renderItemProgressPanel(o, activeSession) : ""}
   </article>`;
 }
 
@@ -460,12 +790,13 @@ export function renderItemProgressPanel(o, activeSession) {
 }
 
 export function showOrderDetailModal(o, w, activeSession) {
+  const isKitchen = activeSession.role === "Kitchen";
   showModal(
     `Order ${formatOrderId(o)}`,
-    `${renderTicketCard(o, w, activeSession, activeSession.role === "Kitchen")}
+    `${renderTicketCard(o, w, activeSession, isKitchen)}
      <div class="review-row"><span>Customer</span><span>${esc(o.customerName || "Walk-in")}</span></div>
      <div class="review-row"><span>Ordered At</span><span>${dateStr(o.createdAt)}</span></div>
-     ${renderItemProgressPanel(o, activeSession)}
+     ${isKitchen ? "" : renderItemProgressPanel(o, activeSession)}
      ${renderSummary(OrderModel.calculateTotals(o, w.settings))}
      <div class="form-actions">
        ${!o.paid && !["CANCELLED", "REJECTED"].includes(o.status) && ["Owner", "Manager", "Waiter", "Cashier"].includes(activeSession.role) ? btn("Add Items", "append-order", o.id, "secondary") : ""}
@@ -475,21 +806,26 @@ export function showOrderDetailModal(o, w, activeSession) {
   );
 }
 
-export function showReceiptModal(o, w) {
+export function showReceiptModal(o, w, { settledJustNow = false } = {}) {
   if (!o?.paid) throw new Error("Settle the order before printing");
   const s = o.receiptSettings || w.settings;
   const t = OrderModel.calculateTotals(o, w.settings);
 
-  // Determine waiter name from staff list (workspace may not be available here, so fallback gracefully)
   const tableLabel = tableName(o, w);
   const waiterName = o.waiterName || o.orderedBy || o.staffName || "";
+  const cleanPrefix = String(s.receiptPrefix || "").replace(/-+$/, "");
+  const cleanOrd = formatOrderId(o).replace(/^#/, "");
+  const billNo = cleanPrefix ? `${cleanPrefix}-${cleanOrd}` : `#${cleanOrd}`;
+  const incl = t.inclusiveTax ? " Incl." : "";
+
+  const paperClass = s.paperSize === "58mm" ? " receipt-58mm" : "";
 
   showModal(
-    "Bill Generated Successfully",
-    `<article class="receipt thermal-receipt" id="thermal-receipt">
+    settledJustNow ? "Bill Generated Successfully" : `Thermal Receipt · ${formatOrderId(o)}`,
+    `<article class="receipt thermal-receipt${paperClass}" id="thermal-receipt">
       <!-- ── RESTAURANT HEADER ── -->
       <header class="receipt-header">
-        ${s.showLogo ? '<img src="./assets/images/logo-256.png" alt="Logo" class="receipt-logo">' : ""}
+        ${s.showLogo ? `<img src="${esc(s.logoUrl || "/assets/images/logo-256.png")}" alt="Logo" class="receipt-logo">` : ""}
         <h2 class="receipt-restaurant-name">${esc(s.restaurantName)}</h2>
         ${s.address ? `<p class="receipt-address">${esc(s.address)}</p>` : ""}
         ${s.phone ? `<p class="receipt-phone">Tel: ${esc(s.phone)}</p>` : ""}
@@ -502,10 +838,10 @@ export function showReceiptModal(o, w) {
 
       <!-- ── BILL META ── -->
       <div class="receipt-meta">
-        <div class="receipt-meta-row"><span>Bill No:</span><span>${esc(s.receiptPrefix ? `${s.receiptPrefix}-${formatOrderId(o)}` : formatOrderId(o))}</span></div>
+        <div class="receipt-meta-row"><span>Bill No:</span><span>${esc(billNo)}</span></div>
         <div class="receipt-meta-row"><span>Date/Time:</span><span>${dateStr(o.paidAt)}</span></div>
         <div class="receipt-meta-row"><span>Table:</span><span>${esc(tableLabel)}</span></div>
-        ${waiterName ? `<div class="receipt-meta-row"><span>Waiter:</span><span>${esc(waiterName)}</span></div>` : ""}
+        ${waiterName && s.showWaiterName !== false ? `<div class="receipt-meta-row"><span>Waiter:</span><span>${esc(waiterName)}</span></div>` : ""}
         <div class="receipt-meta-row"><span>Order Type:</span><span>${esc(o.orderType || "Dine In")}</span></div>
         ${s.showCustomer && o.customerName ? `<div class="receipt-meta-row"><span>Customer:</span><span>${esc(o.customerName)}</span></div>` : ""}
         ${s.showCustomer && o.customerPhone ? `<div class="receipt-meta-row"><span>Mobile:</span><span>${esc(o.customerPhone)}</span></div>` : ""}
@@ -546,11 +882,11 @@ export function showReceiptModal(o, w) {
 
       <!-- ── BILL TOTALS ── -->
       <div class="receipt-totals">
-        <div class="receipt-total-row"><span>Subtotal</span><span>${fmt(t.subtotal)}</span></div>
+        <div class="receipt-total-row"><span>${t.inclusiveTax ? "Taxable Base" : "Subtotal"}</span><span>${fmt(t.subtotal)}</span></div>
         ${t.discount ? `<div class="receipt-total-row"><span>Discount</span><span>- ${fmt(t.discount)}</span></div>` : ""}
         ${t.serviceCharge ? `<div class="receipt-total-row"><span>Service Charge</span><span>${fmt(t.serviceCharge)}</span></div>` : ""}
-        <div class="receipt-total-row"><span>CGST (${t.taxRate / 2}%)</span><span>${fmt(t.cgst)}</span></div>
-        <div class="receipt-total-row"><span>SGST (${t.taxRate / 2}%)</span><span>${fmt(t.sgst)}</span></div>
+        <div class="receipt-total-row"><span>CGST (${t.taxRate / 2}%${incl})</span><span>${fmt(t.cgst)}</span></div>
+        <div class="receipt-total-row"><span>SGST (${t.taxRate / 2}%${incl})</span><span>${fmt(t.sgst)}</span></div>
       </div>
 
       <!-- ── GRAND TOTAL ── -->
@@ -563,8 +899,8 @@ export function showReceiptModal(o, w) {
 
       <!-- ── PAYMENT INFO ── -->
       <div class="receipt-payment">
-        <div class="receipt-total-row receipt-payment-method"><span>Payment Mode</span><span>${esc(o.paymentMethod)} ✓ PAID</span></div>
-        ${o.paymentMethod === "Cash" ? `
+        <div class="receipt-total-row receipt-payment-method"><span>Payment Mode</span><span>${esc(o.paymentMethod || "Cash")} ✓ PAID</span></div>
+        ${(o.paymentMethod || "Cash") === "Cash" && o.received > 0 ? `
           <div class="receipt-total-row"><span>Received</span><span>${fmt(o.received)}</span></div>
           <div class="receipt-total-row"><span>Change</span><span>${fmt(o.change)}</span></div>
         ` : ""}
@@ -574,7 +910,7 @@ export function showReceiptModal(o, w) {
       <div class="receipt-divider">--------------------------------</div>
       ${s.receiptFooter ? `<p class="receipt-footer-msg">${esc(s.receiptFooter)}</p>` : ""}
       <p class="receipt-footer-brand">Thank you for dining with us!</p>
-      <p class="receipt-footer-brand" style="font-size:9px;margin-top:4px">Powered by RestroOne · masterdashboard-836dd</p>
+      <p class="receipt-footer-brand" style="font-size:9px;margin-top:4px">Powered by RestroOne POS</p>
     </article>
     <div class="form-actions print-actions">
       ${btn("Close", "close", "", "secondary")}
@@ -586,12 +922,22 @@ export function showReceiptModal(o, w) {
 
 export function renderShell(activeSession, snapshot, workspace, activeView, allowedViews, content) {
   const previousShell = document.querySelector(".shell");
-  const sidebarStartsHidden = window.innerWidth > 850 && (!previousShell || previousShell.classList.contains("sidebar-collapsed"));
+  const savedCollapsed = typeof localStorage !== "undefined" ? localStorage.getItem("restroone_sidebar_collapsed") : null;
+  const page = typeof document !== "undefined" ? document.body?.dataset.page || "" : "";
+  const defaultCollapsed = page === "pos" && window.innerWidth <= 1360 ? true : savedCollapsed === "1";
+  const sidebarStartsHidden =
+    window.innerWidth > 850
+      ? previousShell
+        ? previousShell.classList.contains("sidebar-collapsed")
+        : defaultCollapsed
+      : false;
+  const desktopOpen = window.innerWidth > 850 && !sidebarStartsHidden;
+  const notificationCount = getLiveNotificationKeys(workspace).size;
   return `<div class="shell${sidebarStartsHidden ? " sidebar-collapsed" : ""}">
     <button type="button" class="nav-backdrop" data-action="close-nav" aria-label="Close navigation" tabindex="-1"></button>
     <aside class="sidebar" id="workspace-sidebar">
       <div class="brand">
-        <img src="./assets/images/logo-256.png" alt="RestroOne">
+        <img src="${esc(workspace.settings?.logoUrl || "/assets/images/logo-256.png")}" alt="RestroOne">
         <div><strong>RestroOne</strong><small>RESTAURANT WORKSPACE</small></div>
       </div>
       <div class="sidebar-scroll">
@@ -608,12 +954,12 @@ export function renderShell(activeSession, snapshot, workspace, activeView, allo
         <div class="sidebar-bottom">
           ${
             allowedViews.includes("subscription")
-              ? `<div class="trial-card"><strong>${esc(workspace.plan)}</strong><p>Restaurant subscription</p><button class="inline-link" data-view="subscription">View subscription plans →</button></div>`
+              ? `<div class="trial-card ${activeView === "subscription" ? "active" : ""}"><strong>${esc(workspace.plan)}</strong><p>Restaurant subscription</p><button class="inline-link" data-view="subscription">View subscription plans →</button></div>`
               : ""
           }
-          <button class="nav-item" data-view="help">${navIcon("lock")}Help &amp; Support</button>
+          <button class="nav-item ${activeView === "help" ? "active" : ""}" data-view="help" ${activeView === "help" ? 'aria-current="page"' : ""}>${navIcon("lock")}Help &amp; Support</button>
           <button class="nav-item" data-action="logout">${navIcon("logout")}Sign Out</button>
-          <button class="nav-item profile-row" data-view="profile">
+          <button class="nav-item profile-row ${activeView === "profile" ? "active" : ""}" data-view="profile" ${activeView === "profile" ? 'aria-current="page"' : ""}>
             <span class="avatar">${esc(activeSession.role.slice(0, 2).toUpperCase())}</span>
             <span><strong>${esc(activeSession.name)}</strong><small>${esc(activeSession.role)} · Connected</small></span>
           </button>
@@ -623,13 +969,16 @@ export function renderShell(activeSession, snapshot, workspace, activeView, allo
     <main class="main">
       <header class="topbar">
         <div class="topbar-left">
-          <button class="icon-button mobile-menu" data-action="toggle-nav" aria-label="Open navigation" aria-controls="workspace-sidebar" aria-expanded="false"><span class="hamburger-icon" aria-hidden="true"><span></span><span></span><span></span></span></button>
-          <div class="topbar-title"><span class="topbar-title-main">${topbarIcon(VIEW_META[activeView][1], "topbar-title-icon")}${VIEW_META[activeView][0]}</span><small>Restaurant operations</small></div>
+          <button class="icon-button mobile-menu" data-action="toggle-nav" aria-label="${desktopOpen ? "Hide sidebar" : "Open navigation"}" aria-controls="workspace-sidebar" aria-expanded="${desktopOpen ? "true" : "false"}"><span class="hamburger-icon" aria-hidden="true"><span></span><span></span><span></span></span></button>
+          <div class="topbar-title"><span class="topbar-title-badge">${topbarIcon(VIEW_META[activeView][1], "topbar-title-icon")}</span><div class="topbar-title-copy"><span class="topbar-title-text">${VIEW_META[activeView][0]}</span><small>Restaurant operations</small></div></div>
         </div>
         <div class="topbar-right">
-          ${["Owner", "Manager", "Waiter", "Cashier"].includes(activeSession.role) ? '<button type="button" class="button small secondary scan-qr-button" data-action="scan-qr" title="Scan Table QR" aria-label="Scan Table QR"><span class="scan-qr-icon" aria-hidden="true">📷</span><span class="scan-qr-label">Scan Table QR</span></button>' : ""}
-          <span class="date-label muted"><img class="topbar-svg" src="./assets/svg/calendar.svg" alt="" aria-hidden="true"><small>${new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}</small></span>
-          <label class="workspace-picker"><img class="topbar-svg" src="./assets/svg/restaurant.svg" alt="" aria-hidden="true"><select class="workspace-select" id="workspace-select" aria-label="Restaurant workspace">
+          <span class="badge orange" data-offline-badge hidden title="Working from offline cache">Offline</span>
+          <button type="button" class="button small secondary" data-action="pwa-install" data-pwa-install hidden title="Install RestroOne App" aria-label="Install RestroOne App">⬇ Install</button>
+          ${["Owner", "Manager", "Waiter", "Cashier"].includes(activeSession.role) ? '<button type="button" class="button small secondary scan-qr-button" data-action="scan-qr" title="Scan Table QR" aria-label="Scan Table QR"><svg class="scan-qr-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="4" height="4" rx="0.5"/><rect x="13" y="7" width="4" height="4" rx="0.5"/><rect x="7" y="13" width="4" height="4" rx="0.5"/><path d="M13 13h4v4h-4z"/></svg><span class="scan-qr-label">Scan QR</span></button>' : ""}
+          <button type="button" class="button small topbar-new-order-button" data-action="new-order" title="New Order" aria-label="New Order">${icon("add")}<span>New Order</span></button>
+          <span class="date-label muted"><img class="topbar-svg" src="/assets/svg/calendar.svg" alt="" aria-hidden="true"><small>${new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}</small></span>
+          <label class="workspace-picker" title="Switch Restaurant"><img class="topbar-svg" src="/assets/svg/restaurant.svg" alt="" aria-hidden="true"><select class="workspace-select" id="workspace-select" aria-label="Restaurant workspace">
             ${snapshot.restaurants
               .filter((r) => !["DISABLED", "DELETED", "SUSPENDED"].includes(r.status))
               .map(
@@ -638,11 +987,11 @@ export function renderShell(activeSession, snapshot, workspace, activeView, allo
               )
               .join("")}
           </select></label>
-          <button class="icon-button notification-dot" data-action="notifications" aria-label="Notifications" title="Notifications">${topbarIcon("bell")}</button>
+          <button class="icon-button notification-dot${notificationCount ? " has-unread" : ""}" data-action="notifications" aria-label="Notifications" title="Notifications">${topbarIcon("bell")}${notificationCount ? `<span class="notification-count">${notificationCount > 99 ? "99+" : notificationCount}</span>` : ""}</button>
           <div class="global-search">
             <button class="icon-button" data-action="toggle-search" aria-label="Open universal search" aria-expanded="false" aria-controls="universal-search-panel" title="Search (Ctrl+K)">${topbarIcon("search")}</button>
             <div class="global-search-panel" id="universal-search-panel" hidden>
-              <label class="global-search-field"><span class="sr-only">Search workspace</span><img class="topbar-svg" src="./assets/svg/search.svg" alt="" aria-hidden="true"><input id="universal-search" type="search" autocomplete="off" placeholder="Search pages and workspace records…"><button type="button" class="global-search-close" data-action="close-search" aria-label="Close search">${topbarIcon("close")}</button></label>
+              <label class="global-search-field"><span class="sr-only">Search workspace</span><img class="topbar-svg" src="/assets/svg/search.svg" alt="" aria-hidden="true"><input id="universal-search" type="text" autocomplete="off" placeholder="Search pages and workspace records…"><button type="button" class="global-search-close" data-action="close-search" aria-label="Close search">${topbarIcon("close")}</button></label>
               <div class="global-search-results" id="universal-search-results" role="listbox" aria-label="Search results"></div>
               <small class="global-search-hint">Search pages and records available in this workspace view</small>
             </div>
@@ -656,10 +1005,57 @@ export function renderShell(activeSession, snapshot, workspace, activeView, allo
   </div>`;
 }
 
+export function playAlertChime() {
+  try {
+    if (typeof localStorage !== "undefined" && localStorage.getItem("restroone_sound_alerts") === "0") return;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(784, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(1046.5, ctx.currentTime + 0.14);
+    gain.gain.setValueAtTime(0.08, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.31);
+  } catch {
+    /* ignore audio autoplay blocks */
+  }
+}
+
 export function mountWorkspaceShell(activeSession, snapshot, workspace, activeView, allowedViews, content) {
   const root = document.querySelector("#root");
   if (!root || !activeSession) return;
   root.innerHTML = renderShell(activeSession, snapshot, workspace, activeView, allowedViews, content);
+  PwaManager.refreshUI();
+  syncBellBadge(workspace);
+  const currentKeys = getLiveNotificationKeys(workspace);
+  if (liveNotificationKeys) {
+    const newlyArrived = [...currentKeys].filter((key) => !liveNotificationKeys.has(key));
+    if (newlyArrived.length) {
+      playAlertChime();
+      const firstAlert = buildUniqueNotifications(workspace).find((item) => newlyArrived.includes(item.id));
+      const msg =
+        newlyArrived.length === 1 && firstAlert
+          ? `${firstAlert.title}`
+          : `${newlyArrived.length} new operational notifications`;
+      notify(msg);
+      const { pushEnabled } = getNotificationPreferences();
+      if (pushEnabled && document.hidden) {
+        try {
+          new window.Notification("RestroOne Alert", { body: msg, icon: "/assets/images/logo-256.png" });
+        } catch {
+          /* ignore OS notification errors */
+        }
+      }
+    }
+  }
+  liveNotificationKeys = currentKeys;
+  refreshOpenNotificationsModal(workspace);
 }
 
 export function bindSharedShellEvents({
@@ -684,6 +1080,11 @@ export function bindSharedShellEvents({
       shell.classList.remove("nav-open");
       shell.classList.toggle("sidebar-collapsed", !open);
       document.body.classList.remove("nav-open");
+      try {
+        localStorage.setItem("restroone_sidebar_collapsed", open ? "0" : "1");
+      } catch {
+        /* ignore */
+      }
     }
     const toggle = shell.querySelector('[data-action="toggle-nav"]');
     if (toggle) {
@@ -729,9 +1130,9 @@ export function bindSharedShellEvents({
 
   const navigateToSearchResult = (targetView, searchQuery) => {
     closeUniversalSearch();
+    if (modalEl()?.open) closeModal();
     const route = PAGE_ROUTES[targetView];
-    const currentFile = window.location.pathname.split("/").pop();
-    if (route && currentFile === route) {
+    if (route && window.location.pathname === route) {
       if (searchQuery) applyPageSearch(searchQuery);
       return;
     }
@@ -745,10 +1146,14 @@ export function bindSharedShellEvents({
       window.location.href = `${route}${query}`;
       return;
     }
-    window.location.href = `dashboard.html${query}#${targetView}`;
+    window.location.href = `/pages/admin/dashboard.html${query}#${targetView}`;
   };
 
-  setNavOpen(false);
+  const initialDesktopOpen =
+    page === "pos" && window.innerWidth <= 1360
+      ? false
+      : localStorage.getItem("restroone_sidebar_collapsed") !== "1";
+  setNavOpen(mobileNavigation ? false : initialDesktopOpen);
 
   document.addEventListener("keydown", (event) => {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
@@ -765,7 +1170,11 @@ export function bindSharedShellEvents({
     const nextMobileNavigation = window.innerWidth <= 850;
     if (nextMobileNavigation === mobileNavigation) return;
     mobileNavigation = nextMobileNavigation;
-    setNavOpen(false);
+    const initialDesktopOpen =
+    page === "pos" && window.innerWidth <= 1360
+      ? false
+      : localStorage.getItem("restroone_sidebar_collapsed") !== "1";
+  setNavOpen(mobileNavigation ? false : initialDesktopOpen);
   });
 
   document.addEventListener("click", async (event) => {
@@ -789,7 +1198,7 @@ export function bindSharedShellEvents({
           return;
         }
       } else if (page !== "dashboard") {
-        window.location.href = `dashboard.html#${targetView}`;
+        window.location.href = `/pages/admin/dashboard.html#${targetView}`;
         return;
       }
       if (onNavigateLocal) onNavigateLocal(targetView);
@@ -820,6 +1229,10 @@ export function bindSharedShellEvents({
         setNavOpen(!isOpen);
         return;
       }
+      if (a === "new-order") {
+        window.location.href = "/pages/operations/pos.html";
+        return;
+      }
       if (a === "toggle-search") {
         const panel = document.querySelector("#universal-search-panel");
         if (panel?.hidden) openUniversalSearch();
@@ -831,7 +1244,11 @@ export function bindSharedShellEvents({
         return;
       }
       if (a === "close-nav") {
-        setNavOpen(false);
+        const initialDesktopOpen =
+    page === "pos" && window.innerWidth <= 1360
+      ? false
+      : localStorage.getItem("restroone_sidebar_collapsed") !== "1";
+  setNavOpen(mobileNavigation ? false : initialDesktopOpen);
         return;
       }
       if (a === "scan-qr") {
@@ -845,33 +1262,126 @@ export function bindSharedShellEvents({
       if (a === "notifications") {
         const w = getWorkspace();
         showModal("Notifications", renderNotifications(w));
+        syncBellBadge(w);
         return;
       }
       if (a === "notification-filter") {
-        showModal("Notifications", renderNotifications(getWorkspace(), id));
+        notificationViewState.filter = id || "all";
+        showModal("Notifications", renderNotifications(getWorkspace()));
+        return;
+      }
+      if (a === "notification-unread-toggle") {
+        notificationViewState.unreadOnly = !notificationViewState.unreadOnly;
+        showModal("Notifications", renderNotifications(getWorkspace()));
+        return;
+      }
+      if (a === "toggle-notification-sound") {
+        const { soundEnabled } = getNotificationPreferences();
+        localStorage.setItem(notificationSoundKey, soundEnabled ? "0" : "1");
+        if (!soundEnabled) playAlertChime();
+        notify(soundEnabled ? "Notification sound muted" : "Notification sound enabled");
+        showModal("Notifications", renderNotifications(getWorkspace()));
+        return;
+      }
+      if (a === "toggle-browser-push") {
+        if (!("Notification" in window)) {
+          notify("Browser desktop notifications are not supported here");
+          return;
+        }
+        const { pushEnabled } = getNotificationPreferences();
+        if (pushEnabled) {
+          localStorage.setItem(notificationPushKey, "0");
+          notify("Desktop alerts paused");
+          showModal("Notifications", renderNotifications(getWorkspace()));
+          return;
+        }
+        const permission =
+          window.Notification.permission === "granted"
+            ? "granted"
+            : await window.Notification.requestPermission();
+        if (permission === "granted") {
+          localStorage.setItem(notificationPushKey, "1");
+          notify("Desktop background alerts enabled");
+        } else {
+          localStorage.setItem(notificationPushKey, "0");
+          notify("Desktop notification permission was not granted");
+        }
+        showModal("Notifications", renderNotifications(getWorkspace()));
         return;
       }
       if (a === "mark-notification-read") {
+        const w = getWorkspace();
         const read = getReadNotifications();
         read.add(id);
         saveReadNotifications(read);
-        showModal("Notifications", renderNotifications(getWorkspace()));
+        if (id.startsWith("cloud-") && cloudNotificationSyncFn) {
+          void cloudNotificationSyncFn([id.slice(6)]);
+        }
+        syncBellBadge(w);
+        showModal("Notifications", renderNotifications(w));
+        return;
+      }
+      if (a === "dismiss-notification") {
+        const w = getWorkspace();
+        const read = getReadNotifications();
+        const dismissed = getDismissedNotifications();
+        read.add(id);
+        dismissed.add(id);
+        saveReadNotifications(read);
+        saveDismissedNotifications(dismissed);
+        if (id.startsWith("cloud-") && cloudNotificationSyncFn) {
+          void cloudNotificationSyncFn([id.slice(6)]);
+        }
+        syncBellBadge(w);
+        showModal("Notifications", renderNotifications(w));
         return;
       }
       if (a === "mark-all-notifications") {
         const w = getWorkspace();
         const read = getReadNotifications();
-        [...(w.orders || []).filter((o) => ["NEW", "READY", "PREPARING"].includes(o.status)).map((o) => `order-${o.id}`), ...(w.logs || []).map((l, index) => `log-${l.id || index}-${l.createdAt || ""}`)].forEach((notificationId) => read.add(notificationId));
+        const allItems = buildUniqueNotifications(w);
+        allItems.forEach((item) => read.add(item.id));
         saveReadNotifications(read);
+        const cloudIds = allItems.filter((item) => item.cloudId && !item.isRead).map((item) => item.cloudId);
+        if (cloudIds.length && cloudNotificationSyncFn) void cloudNotificationSyncFn(cloudIds);
+        syncBellBadge(w);
         showModal("Notifications", renderNotifications(w));
+        return;
+      }
+      if (a === "clear-read-notifications") {
+        const w = getWorkspace();
+        const dismissed = getDismissedNotifications();
+        const readItems = buildUniqueNotifications(w).filter((item) => item.isRead);
+        readItems.forEach((item) => dismissed.add(item.id));
+        saveDismissedNotifications(dismissed);
+        syncBellBadge(w);
+        showModal("Notifications", renderNotifications(w));
+        notify(readItems.length ? `Cleared ${readItems.length} read notification(s)` : "No read notifications to clear");
         return;
       }
       if (a === "clear-notifications") {
         const w = getWorkspace();
         const read = getReadNotifications();
-        [...(w.orders || []).map((o) => `order-${o.id}`), ...(w.logs || []).map((l, index) => `log-${l.id || index}-${l.createdAt || ""}`)].forEach((notificationId) => read.add(notificationId));
+        const dismissed = getDismissedNotifications();
+        const allItems = buildUniqueNotifications(w);
+        allItems.forEach((item) => {
+          read.add(item.id);
+          dismissed.add(item.id);
+        });
         saveReadNotifications(read);
+        saveDismissedNotifications(dismissed);
+        const cloudIds = allItems.filter((item) => item.cloudId && !item.isRead).map((item) => item.cloudId);
+        if (cloudIds.length && cloudNotificationSyncFn) void cloudNotificationSyncFn(cloudIds);
+        syncBellBadge(w);
         showModal("Notifications", renderNotifications(w));
+        return;
+      }
+      if (a === "restore-notifications") {
+        const w = getWorkspace();
+        saveDismissedNotifications(new Set());
+        syncBellBadge(w);
+        showModal("Notifications", renderNotifications(w));
+        notify("Cleared notification history restored");
         return;
       }
       if (a === "receipt" && onShowReceipt) {
@@ -883,7 +1393,14 @@ export function bindSharedShellEvents({
   });
 
   document.addEventListener("input", (event) => {
-    if (event.target.id === "universal-search") renderUniversalSearch();
+    if (event.target.id === "universal-search") {
+      renderUniversalSearch();
+      return;
+    }
+    if (event.target.id === "notification-search") {
+      notificationViewState.query = event.target.value || "";
+      refreshOpenNotificationsModal(getWorkspace());
+    }
   });
 
   document.addEventListener("change", async (event) => {

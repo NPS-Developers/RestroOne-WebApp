@@ -1,8 +1,9 @@
 /**
- * Dashboard & Manager Workspace View Rendering (`dashboard.html`)
+ * Dashboard & Manager Workspace View Rendering (`/pages/admin/dashboard.html`)
  * Pure UI templates & modal dialogs — NO Firestore/Cloud Function calls.
  */
 import { OrderModel } from "../models/OrderModel.js";
+import { generateQRDataUrl } from "../utils/QRCodeGenerator.js";
 import {
   VIEW_META,
   ago,
@@ -23,6 +24,7 @@ import {
   matches,
   metricCard,
   orderTypeChips,
+  playAlertChime,
   renderTicketCard,
   searchBar,
   select,
@@ -59,6 +61,7 @@ export class DashboardView {
     }
 
     const max = Math.max(1, ...trendBars.map((b) => b.value));
+    const sevenDayTotal = trendBars.reduce((sum, b) => sum + b.value, 0);
     const isOpen = workspace.settings.isOpen !== false;
     const statusControl = ["Owner", "Manager"].includes(session.role)
       ? btn(isOpen ? "Status: OPEN" : "Status: CLOSED", "toggle-open-status", "", isOpen ? "secondary" : "danger")
@@ -68,9 +71,8 @@ export class DashboardView {
       heading(
         `Welcome back, ${session.role}`,
         `${workspace.settings.restaurantName} · Synced live via Firestore.`,
-        `<div class="row-start">${statusControl}${btn("New Order", "new-order", "", "", "add")}</div>`,
       ) +
-      `<h2 class="section-title">Today's Overview</h2>
+      `<div class="section-header-row"><h2 class="section-title">Today's Overview</h2><div class="row-start">${statusControl}</div></div>
        <div class="grid grid-4">
          ${metricCard("Today's Sales", fmt(metrics.sales), `${metrics.paid.length} settled bills today`, "payments", "green")}
          ${metricCard("Active Orders", metrics.active.length, `${count("PREPARING")} preparing in kitchen`, "chef", "purple")}
@@ -81,7 +83,7 @@ export class DashboardView {
          <div class="stack">
            <article class="card">
              <div class="card-header"><h2>Sales Trend</h2><small>Last 7 days</small></div>
-             <div class="chart-axis"><span>Settled sales</span><span>${fmt(metrics.sales)} today · Avg ${fmt(metrics.paid.length ? metrics.sales / metrics.paid.length : 0)}</span></div>
+             <div class="chart-axis"><span>7d Total: ${fmt(sevenDayTotal)}</span><span>Today: ${fmt(metrics.sales)} · Avg ${fmt(metrics.paid.length ? metrics.sales / metrics.paid.length : 0)}</span></div>
              <div class="trend-chart">${trendBars.map((b) => `<div class="trend-column"><span class="bar" style="height:${Math.max(2, (b.value / max) * 145)}px" title="${fmt(b.value)}"></span><small>${esc(b.label)}</small></div>`).join("")}</div>
              <div class="shift-grid">${shiftTotals.map(([label, total]) => `<div>${esc(label)}<strong>${fmt(total)}</strong></div>`).join("")}</div>
            </article>
@@ -113,7 +115,7 @@ export class DashboardView {
        </div>
        <h2 class="section-title">Quick Actions</h2>
        <div class="quick-actions">${[
-         ["pos", "New Order (POS)", "add", "purple"],
+         ["pos", "New Order", "add", "purple"],
          ["tables", "Manage Tables", "table", "orange"],
          ["kitchen", "Kitchen Display", "chef", "green"],
          ["billing", "Cashier Billing", "payments", ""],
@@ -133,31 +135,42 @@ export class DashboardView {
         (filter === "All" || t.status === filter) &&
         matches(query, t.name, t.floor, t.type),
     );
+    const filteredSeats = list.reduce((s, t) => s + t.seats, 0);
     return (
       `<div class="tables-workspace">` +
       heading(
         "Floor & Tables",
         "Manage floor tables, reservations and active orders.",
       ) +
-      `<div class="toolbar">${chips(["All", ...workspace.floors], "floor", floor)}${searchBar("Search table or floor…", query)}${["Owner", "Manager"].includes(session.role) ? `<div class="row-start table-actions">${btn("Add Floor", "add-floor", "", "secondary", "add") + btn("Add Table", "edit-table", "", "", "add")}</div>` : ""}</div>
-       <div class="toolbar">${chips(["All", "FREE", "OCCUPIED", "BILLING", "RESERVED"], "filter", filter)}<small class="muted">${list.length} tables · ${workspace.tables.reduce((s, t) => s + t.seats, 0)} seats total</small></div>
+      `<div class="toolbar">${chips(["All", ...workspace.floors], "floor", floor)}${searchBar("Search table or floor…", query)}${["Owner", "Manager"].includes(session.role) ? `<div class="toolbar-end table-actions">${btn("Add Floor", "add-floor", "", "secondary", "add") + btn("Add Table", "edit-table", "", "", "add")}</div>` : ""}</div>
+       <div class="toolbar">${chips(["All", "FREE", "OCCUPIED", "BILLING", "RESERVED"], "filter", filter)}<div class="toolbar-end"><small class="muted">${list.length} ${list.length === 1 ? "table" : "tables"} · ${filteredSeats} ${filteredSeats === 1 ? "seat" : "seats"}</small></div></div>
        <div class="grid grid-4">${list
          .map((t) => {
            const status = t.status;
            const o = workspace.orders.find((ord) => ord.tableId === t.id && !ord.paid && !["PAID", "COMPLETED", "CANCELLED", "REJECTED"].includes(ord.sourceStatus));
+           const resInfo = t.reservation
+             ? [
+                 `Reserved: ${t.reservation.customerName}`,
+                 t.reservation.guests ? `${t.reservation.guests} guests` : "",
+                 t.reservation.time ? t.reservation.time.replace("T", " ") : "",
+               ]
+                 .filter(Boolean)
+                 .join(" · ")
+             : "";
            return `<article class="card table-card ${status.toLowerCase()}">
-             <div class="table-card-header"><div class="table-card-title"><span class="icon-tile ${status === "FREE" ? "green" : status === "RESERVED" ? "orange" : ""}">${icon("table")}</span><h3>${esc(t.name)}</h3></div>${badge(status)}</div>
+             <div class="table-card-header"><div class="table-card-title"><span class="icon-tile ${status === "FREE" ? "green" : status === "OCCUPIED" ? "blue" : status === "BILLING" ? "plum" : status === "RESERVED" ? "orange" : ""}">${icon("table")}</span><h3>${esc(t.name)}</h3></div>${badge(status)}</div>
              <div class="table-card-meta"><p>${icon("restaurant")}${esc(t.floor)}</p><p>${icon("person")}${t.seats} seats · ${esc(t.type)}</p></div>
              ${
-               t.reservation
-                 ? `<small class="muted">Reserved for ${esc(t.reservation.customerName)}</small>`
+               resInfo
+                 ? `<small class="muted">${esc(resInfo)}</small>`
                  : o
                    ? `<small class="muted">${esc(formatOrderId(o))} · ${fmt(OrderModel.calculateTotals(o, workspace.settings).grandTotal)}</small>`
                    : ""
              }
              <div class="table-actions">
-               ${(status === "FREE" || status === "RESERVED") && ["Owner", "Manager", "Waiter"].includes(session.role) ? btn("New Order", "table-order", t.id, "small") : ""}
-               ${status === "FREE" ? btn("Reserve", "reserve", t.id, "small secondary") : ""}
+               ${status === "FREE" && ["Owner", "Manager", "Waiter"].includes(session.role) ? btn("Order", "table-order", t.id, "small") + btn("Reserve", "reserve", t.id, "small secondary") : ""}
+               ${status === "RESERVED" && ["Owner", "Manager", "Waiter"].includes(session.role) ? btn("Order", "table-order", t.id, "small") + btn("Release", "release-table", t.id, "small secondary") : ""}
+               ${["OCCUPIED", "BILLING"].includes(status) && o ? btn(status === "BILLING" ? "Settle" : "Order", status === "BILLING" ? "settle" : "order-detail", o.id, "small secondary") : ""}
                <button type="button" class="table-more" data-action="table-more" data-id="${esc(t.id)}" aria-label="More actions for ${esc(t.name)}" title="More actions">⋮</button>
              </div>
            </article>`;
@@ -170,16 +183,21 @@ export class DashboardView {
   static openTableQRModal(table, restaurantId) {
     const floorId = table.floorId || "default_floor";
     const floorName = table.floor || "Ground Floor";
-    const relativePath = `customer-order.html?restaurantId=${encodeURIComponent(restaurantId)}&floorId=${encodeURIComponent(floorId)}&tableId=${encodeURIComponent(table.id)}&tableName=${encodeURIComponent(table.name)}&floorName=${encodeURIComponent(floorName)}`;
+    const relativePath = `/pages/operations/customer-order.html?restaurantId=${encodeURIComponent(restaurantId)}&floorId=${encodeURIComponent(floorId)}&tableId=${encodeURIComponent(table.id)}&tableName=${encodeURIComponent(table.name)}&floorName=${encodeURIComponent(floorName)}`;
     const fullUrl = new URL(relativePath, window.location.href).href;
-    const qrImgSrc = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=10&data=${encodeURIComponent(fullUrl)}`;
+    let qrImgSrc = "";
+    try {
+      qrImgSrc = generateQRDataUrl(fullUrl, 240);
+    } catch {
+      qrImgSrc = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=10&data=${encodeURIComponent(fullUrl)}`;
+    }
 
     showModal(
       `Table QR Code · ${table.name}`,
-      `<div style="display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center">
-         <p class="muted" style="margin:0">Table: <strong>${esc(table.name)}</strong> • Floor: <strong>${esc(floorName)}</strong></p>
-         <div style="padding:16px;background:#ffffff;border-radius:16px;display:inline-flex;align-items:center;justify-content:center;margin:0 auto">
-           <img id="table-qr-img" src="${esc(qrImgSrc)}" crossorigin="anonymous" alt="QR code for ${esc(table.name)}" width="220" height="220" style="display:block">
+      `<div style="display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center">
+         <p class="muted" style="margin:0">Table: <strong>${esc(table.name)}</strong> · Floor: <strong>${esc(floorName)}</strong></p>
+         <div style="padding:14px;background:#ffffff;border:1px solid var(--line);border-radius:16px;display:inline-flex;align-items:center;justify-content:center;margin:0 auto">
+           <img id="table-qr-img" src="${esc(qrImgSrc)}" alt="QR code for ${esc(table.name)}" width="220" height="220" style="display:block;image-rendering:pixelated">
          </div>
          <div class="form-actions" style="justify-content:center;width:100%;margin-top:4px">
            ${btn("Download QR", "download-table-qr", table.id, "secondary", "export")}
@@ -189,15 +207,18 @@ export class DashboardView {
     );
   }
 
-  static renderOrders({ workspace, session, filter, typeFilter = "All", query }) {
+  static renderOrders({ workspace, session, filter = "Active", typeFilter = "All", query }) {
+    const isActiveOrder = (o) => !o.paid && !["PAID", "COMPLETED", "CANCELLED", "REJECTED"].includes(o.sourceStatus);
     const statusMatched = workspace.orders.filter(
-      (o) => (filter === "All" || o.status === filter) && matches(query, o.id, tableName(o, workspace), o.customerName),
+      (o) =>
+        (filter === "All" || (filter === "Active" ? isActiveOrder(o) : o.status === filter)) &&
+        matches(query, formatOrderId(o), o.id, tableName(o, workspace), o.customerName),
     );
     const list = statusMatched.filter((o) => OrderModel.matchesTypeFilter(o, typeFilter));
     return (
-      heading("Active Orders", "Track every order from acceptance to table service.", btn("New Order", "new-order", "", "", "add")) +
-      `<div class="toolbar">${searchBar("Search orders, tables or customers…", query)}${chips(["All", "NEW", "PREPARING", "READY", "SERVED", "BILLING", "REJECTED", "CANCELLED"], "filter", filter)}</div>
-       <div class="toolbar">${orderTypeChips(statusMatched, typeFilter)}</div>
+      heading("Active Orders", "Track every order from acceptance to table service.") +
+      `<div class="toolbar">${chips(["Active", "All", "NEW", "PREPARING", "READY", "SERVED", "BILLING", "PAID", "CANCELLED"], "filter", filter)}<div class="toolbar-end">${searchBar("Search orders, tables or customers…", query)}</div></div>
+       <div class="toolbar">${orderTypeChips(statusMatched, typeFilter)}<div class="toolbar-end"><small class="muted">${list.length} ${list.length === 1 ? "order" : "orders"}</small></div></div>
        <div class="grid grid-3">${list.map((o) => renderTicketCard(o, workspace, session)).join("")}</div>
        ${list.length ? "" : empty("No orders match this view", "waiter")}`
     );
@@ -209,20 +230,27 @@ export class DashboardView {
     const foods = {};
     paidOrders.forEach((o) => o.items.forEach((i) => (foods[i.name] = (foods[i.name] || 0) + i.quantity)));
     return (
-      heading("Reports & Analytics", "Revenue, taxes and payment breakdown from settled bills.", btn("Export CSV", "export-reports", "", "secondary", "export")) +
-      `<div class="toolbar">${chips(["All", "Today", "7 Days", "30 Days"], "filter", filter)}</div>
+      heading("Reports & Analytics", "Revenue, taxes and payment breakdown from settled bills.") +
+      `<div class="toolbar">${chips(["All", "Today", "7 Days", "30 Days"], "filter", filter)}<div class="toolbar-end">${btn("Export CSV", "export-reports", "", "secondary", "export")}</div></div>
        <div class="grid grid-4">
          ${metricCard("Net Collections", fmt(sum("grandTotal")), `${paidOrders.length} settled bills`, "payments", "green")}
-         ${metricCard("Average Bill", fmt(paidOrders.length ? sum("grandTotal") / paidOrders.length : 0), "Per settled order", "analytics")}
+         ${metricCard("Average Bill", fmt(paidOrders.length ? sum("grandTotal") / paidOrders.length : 0), "Per settled order", "analytics", "blue")}
          ${metricCard("Total GST", fmt(sum("tax")), "CGST + SGST", "restaurant", "purple")}
          ${metricCard("Total Discounts", fmt(sum("discount")), "Applied to bills", "payments", "orange")}
        </div>
-       <div class="grid grid-2" style="margin-top:20px">
+       <div class="grid grid-3" style="margin-top:20px">
          <article class="card"><h2>Payment Breakdown</h2>${["Cash", "UPI", "Card", "Wallet"]
            .map(
              (method) =>
                `<div class="review-row"><span>${method}</span><strong>${fmt(paidOrders.filter((o) => o.paymentMethod === method).reduce((s, o) => s + OrderModel.calculateTotals(o, workspace.settings).grandTotal, 0))}</strong></div>`,
            )
+           .join("")}</article>
+         <article class="card"><h2>Order Type Mix</h2>${["Dine In", "Take Away", "Delivery"]
+           .map((type) => {
+             const matched = paidOrders.filter((o) => OrderModel.matchesTypeFilter(o, type));
+             const rev = matched.reduce((s, o) => s + OrderModel.calculateTotals(o, workspace.settings).grandTotal, 0);
+             return `<div class="review-row"><span>${type} (${matched.length})</span><strong>${fmt(rev)}</strong></div>`;
+           })
            .join("")}</article>
          <article class="card"><h2>Top Selling Items</h2>${
            Object.entries(foods)
@@ -240,8 +268,8 @@ export class DashboardView {
       (l) => (session.role === "Admin" || l.restaurantId === snapshot.activeRestaurantId) && matches(query, l.message, l.actor),
     );
     return (
-      heading("Activity Logs", "Monitor workspace actions and order updates.", btn("Export Logs", "export-logs", "", "secondary", "export")) +
-      `<div class="toolbar">${searchBar("Search actions or users…", query)}</div>` +
+      heading("Activity Logs", "Monitor workspace actions and order updates.") +
+      `<div class="toolbar">${searchBar("Search actions or users…", query)}<div class="toolbar-end">${btn("Export Logs", "export-logs", "", "secondary", "export")}</div></div>` +
       dataTable(
         ["Action", "User", "Time"],
         list.map((l) => `<tr><td>${esc(l.message)}</td><td>${esc(l.actor)}</td><td>${dateStr(l.createdAt)}</td></tr>`),
@@ -249,52 +277,270 @@ export class DashboardView {
     );
   }
 
-  static renderSettings() {
-    const rows = [
-      ["Restaurant & Business Profile", "Restaurant details, contact and identity", "restaurant", "business"],
-      ["Sales Tax", "CGST / SGST and inclusive or exclusive prices", "analytics", "tax"],
-      ["Service Charge", "Percentage, dine-in rules and tax application", "payments", "service"],
-      ["Receipt & Bill Layout", "Bill prefix, customer details and receipt footer", "menu", "receipt"],
-      ["UPI Payment Settings", "Save your UPI identity for billing", "payments", "upi"],
-      ["Kitchen & Order Rules", "Order lifecycle and role access rules", "chef", "rules"],
+  static renderSettings({ workspace, snapshot, session, settingsTab = "All" } = {}) {
+    const s = workspace?.settings || {};
+    const rid = snapshot?.activeRestaurantId || "";
+    const isOpen = s.isOpen !== false;
+    const soundOn = typeof localStorage === "undefined" || localStorage.getItem("restroone_sound_alerts") !== "0";
+    const canEdit = ["Owner", "Manager"].includes(session?.role);
+
+    let upiQrUrl = "";
+    if (s.upiId) {
+      try {
+        upiQrUrl = generateQRDataUrl(
+          `upi://pay?pa=${encodeURIComponent(s.upiId)}&pn=${encodeURIComponent(s.upiPayeeName || s.restaurantName || "RestroOne")}&cu=INR`,
+          120,
+        );
+      } catch {
+        upiQrUrl = "";
+      }
+    }
+
+    const tabs = [
+      "All",
+      "Business & Hours",
+      "Tax & Billing",
+      "Receipts & Printer",
+      "Payments & UPI",
+      "QR & Kitchen",
     ];
+
+    const cards = [
+      {
+        id: "business",
+        tab: "Business & Hours",
+        title: "Restaurant & Business Profile",
+        sub: "Outlet name, logo, GSTIN, FSSAI & contact details",
+        icon: "restaurant",
+        tone: "",
+        status: [s.restaurantName ? "Configured" : "Incomplete", s.restaurantName ? "green" : "orange"],
+        rows: [
+          ["Outlet Name", s.restaurantName || "—"],
+          ["Type", s.businessType || "Restaurant"],
+          ["Phone", s.phone || "—"],
+          ["GSTIN / FSSAI", [s.gstin, s.fssai].filter(Boolean).join(" · ") || "Not set"],
+        ],
+      },
+      {
+        id: "hours",
+        tab: "Business & Hours",
+        title: "Operating Hours & Availability",
+        sub: "Opening/closing schedule & live outlet availability",
+        icon: "calendar",
+        tone: isOpen ? "green" : "orange",
+        status: [isOpen ? "OPEN" : "CLOSED", isOpen ? "green" : "inactive"],
+        rows: [
+          ["Timings", `${s.openingTime || "09:00"} – ${s.closingTime || "23:00"}`],
+          ["Open Days", s.openDays || "7 / 7"],
+          ["WhatsApp", s.whatsappNumber || "—"],
+        ],
+      },
+      {
+        id: "tax",
+        tab: "Tax & Billing",
+        title: "Sales Tax & GST Rules",
+        sub: "CGST / SGST rate split & tax-inclusive pricing",
+        icon: "analytics",
+        tone: "blue",
+        status: [s.taxEnabled ? `${s.taxRate}% ${s.taxLabel || "GST"}` : "Tax Off", s.taxEnabled ? "green" : "inactive"],
+        rows: [
+          ["Tax Split", s.taxEnabled ? `${s.taxRate / 2}% CGST + ${s.taxRate / 2}% SGST` : "Disabled"],
+          ["Pricing Mode", s.inclusiveTax ? "Tax Inclusive" : "Tax Exclusive"],
+          ["Label", s.taxLabel || "GST"],
+        ],
+      },
+      {
+        id: "service",
+        tab: "Tax & Billing",
+        title: "Service Charge",
+        sub: "Automatic service charge & dine-in rules",
+        icon: "payments",
+        tone: "blue",
+        status: [s.serviceEnabled ? `${s.serviceRate}% Active` : "Disabled", s.serviceEnabled ? "green" : "inactive"],
+        rows: [
+          ["Rate", s.serviceEnabled ? `${s.serviceRate}%` : "Off"],
+          ["Applies To", s.dineInOnly ? "Dine-In Only" : "All Order Types"],
+          ["Tax on Service", s.serviceTax ? "Yes" : "No"],
+        ],
+      },
+      {
+        id: "billingRules",
+        tab: "Tax & Billing",
+        title: "Billing, Discounts & Round-Off",
+        sub: "Cashier discount cap, invoice round-off & POS defaults",
+        icon: "payments",
+        tone: "blue",
+        status: [s.roundOffTotal ? "Auto Round-Off" : "Exact Paise", "purple"],
+        rows: [
+          ["Max Cashier Discount", `${s.maxDiscountPercent ?? 100}%`],
+          ["Bill Round-Off", s.roundOffTotal ? "Nearest ₹1" : "Disabled"],
+          ["Default POS Mode", s.defaultOrderType || "Dine In"],
+        ],
+      },
+      {
+        id: "receipt",
+        tab: "Receipts & Printer",
+        title: "Receipt & Thermal Printer",
+        sub: "Invoice prefix, 80mm / 58mm roll width & layout",
+        icon: "menu",
+        tone: "slate",
+        status: [s.paperSize || "80mm", "purple"],
+        rows: [
+          ["Bill Prefix", s.receiptPrefix || "INV-"],
+          ["Paper Width", s.paperSize || "80mm Thermal"],
+          ["Header / Footer", `${s.showLogo ? "Logo On" : "No Logo"} · ${s.showWaiterName !== false ? "Waiter On" : "No Waiter"}`],
+        ],
+        previewHtml: `<div class="settings-receipt-mini">
+          <strong>${esc(s.restaurantName || "RestroOne")}</strong>
+          <small>${esc((s.receiptPrefix || "INV-").replace(/-+$/, ""))}-ORD-1024 · ${esc(s.paperSize || "80mm")}</small>
+          <div><span>2× Paneer Tikka</span><span>₹320.00</span></div>
+          <small class="muted">${esc(s.receiptFooter || "Thank You Visit Again")}</small>
+        </div>`,
+      },
+      {
+        id: "upi",
+        tab: "Payments & UPI",
+        title: "UPI & Payment Modes",
+        sub: "Merchant UPI QR code & accepted counter modes",
+        icon: "payments",
+        tone: "green",
+        status: [s.upiId ? "UPI Ready" : "No UPI ID", s.upiId ? "green" : "orange"],
+        rows: [
+          ["UPI ID", s.upiId || "Not configured"],
+          ["Payee Name", s.upiPayeeName || s.restaurantName || "—"],
+          ["Accepted Modes", (s.acceptedMethods || ["Cash", "UPI", "Card", "Wallet"]).join(", ")],
+        ],
+        previewHtml: upiQrUrl
+          ? `<div class="settings-upi-mini"><img src="${esc(upiQrUrl)}" alt="UPI QR" width="76" height="76"><div><strong>Counter UPI QR</strong><small class="muted">${esc(s.upiId)}</small></div></div>`
+          : "",
+      },
+      {
+        id: "qrOrdering",
+        tab: "QR & Kitchen",
+        title: "Table QR Self-Ordering",
+        sub: "Control customer QR menu ordering & prep estimates",
+        icon: "table",
+        tone: "orange",
+        status: [s.qrOrderingEnabled !== false ? "Enabled" : "Paused", s.qrOrderingEnabled !== false ? "green" : "inactive"],
+        rows: [
+          ["Guest Ordering", s.qrOrderingEnabled !== false ? "Active" : "Browse Only"],
+          ["Guest Details", s.qrRequireGuestInfo !== false ? "Required (Name + Mobile)" : "Optional"],
+          ["Est. Prep Time", `~${s.qrPrepMinutes || 20} mins`],
+        ],
+      },
+      {
+        id: "alerts",
+        tab: "QR & Kitchen",
+        title: "Kitchen SLA, Sound & Order Rules",
+        sub: "Overdue KOT timer, chime alerts & role lifecycle",
+        icon: "chef",
+        tone: "orange",
+        status: [soundOn ? "Sound On" : "Muted", soundOn ? "green" : "orange"],
+        rows: [
+          ["KOT Delay Alert", `After ${s.kotAlertMinutes || 15} mins`],
+          ["Browser Sound Chime", soundOn ? "Enabled" : "Muted"],
+          ["Order Workflow", "NEW → PREPARING → READY → SERVED → PAID"],
+        ],
+        extraBtn: `${btn("Test Sound", "test-sound", "", "small secondary")}${btn("View Rules", "settings", "rules", "small secondary")}`,
+      },
+    ];
+
+    const visibleCards = cards.filter((c) => settingsTab === "All" || c.tab === settingsTab);
+
     return (
-      heading("Settings", "Configure billing and operating preferences.") +
-      `<article class="card" style="max-width:850px;padding:0">${rows
-        .map(
-          ([title, sub, ic, k]) =>
-            `<button class="settings-row" style="background:none;border:0;width:100%;text-align:left" data-action="settings" data-id="${k}"><span class="icon-tile">${icon(ic)}</span><div style="flex:1"><h3>${title}</h3><p>${sub}</p></div><span class="muted">→</span></button>`,
-        )
-        .join("")}</article>`
+      `<div class="settings-studio">
+        <article class="card settings-hero">
+          <div class="settings-hero-left">
+            <img class="settings-hero-logo" src="${esc(s.logoUrl || "/assets/images/logo-256.png")}" alt="Outlet logo">
+            <div class="settings-hero-meta">
+              <div class="row-start" style="gap:8px">
+                <h2>${esc(s.restaurantName || "Restaurant")}</h2>
+                ${badge(isOpen ? "OPEN" : "CLOSED", isOpen ? "open" : "closed")}
+                ${badge(s.businessType || "Restaurant", "purple")}
+              </div>
+              <p class="muted">${esc(s.address || "Add your outlet address in Business Profile")}</p>
+              <div class="settings-hero-pills">
+                <span>${icon("calendar")} ${esc(s.openingTime || "09:00")} – ${esc(s.closingTime || "23:00")} (${esc(s.openDays || "7 / 7")})</span>
+                <span>${icon("payments")} ${s.taxEnabled ? `${s.taxRate}% ${esc(s.taxLabel || "GST")}` : "Tax Off"}</span>
+                ${rid ? `<button type="button" class="inline-link" data-action="copy-rid" data-id="${esc(rid)}">Copy Outlet ID (${esc(rid.slice(0, 8))}…)</button>` : ""}
+              </div>
+            </div>
+          </div>
+          <div class="settings-hero-actions">
+            ${btn("Export Settings", "export-settings", "", "secondary", "export")}
+            ${canEdit ? btn(isOpen ? "Mark Outlet CLOSED" : "Mark Outlet OPEN", "toggle-open-status", "", isOpen ? "secondary" : "") : ""}
+          </div>
+        </article>
+
+        <div class="toolbar settings-tabs">
+          ${chips(tabs, "settings-tab", settingsTab)}
+        </div>
+
+        <div class="settings-grid">
+          ${visibleCards
+            .map(
+              (c) => `<article class="card settings-card">
+                <div class="settings-card-head">
+                  <div class="row-start" style="gap:12px;flex:1;min-width:0">
+                    <span class="icon-tile ${esc(c.tone || "")}">${icon(c.icon)}</span>
+                    <div style="min-width:0">
+                      <h3>${esc(c.title)}</h3>
+                      <p class="muted">${esc(c.sub)}</p>
+                    </div>
+                  </div>
+                  ${badge(c.status[0], c.status[1])}
+                </div>
+                <div class="settings-card-rows">
+                  ${c.rows.map(([k, v]) => `<div class="review-row"><span>${esc(k)}</span><strong>${esc(v)}</strong></div>`).join("")}
+                </div>
+                ${c.previewHtml || ""}
+                <div class="settings-card-footer">
+                  ${c.extraBtn || ""}
+                  ${canEdit ? btn("Configure →", "settings", c.id, "small") : ""}
+                </div>
+              </article>`,
+            )
+            .join("")}
+        </div>
+      </div>`
     );
   }
 
   static renderProfile({ session, workspace }) {
     return (
       heading("Profile Settings", "Verified account and restaurant access.") +
-      `<article class="card" style="max-width:620px">
-        <div class="row-start">
-          <span class="avatar" style="width:60px;height:60px">${esc(session.role.slice(0, 2))}</span>
+      `<article class="card" style="max-width:640px">
+        <div class="row-start" style="gap:16px">
+          <span class="avatar" style="width:60px;height:60px;font-size:18px;font-weight:700">${esc(session.role.slice(0, 2).toUpperCase())}</span>
           <div><h2 style="margin:0">${esc(session.name)}</h2><p class="muted" style="margin:6px 0 0;font-size:12px">${esc(session.role)} · ${esc(workspace.settings.restaurantName)}</p></div>
         </div>
-        <div class="notice" style="margin-top:24px">Signed in through Firebase Auth. Restaurant access follows your linked account.</div>
+        <div style="margin-top:20px">
+          <div class="review-row"><span>Mobile</span><strong>${esc(session.mobile || "—")}</strong></div>
+          <div class="review-row"><span>Email</span><strong>${esc(session.email || "Not linked")}</strong></div>
+          <div class="review-row"><span>Active Outlet</span><strong>${esc(workspace.settings.restaurantName)} (${esc(workspace.settings.operationalStatus || "OPEN")})</strong></div>
+          <div class="review-row"><span>Linked Outlets</span><strong>${session.restaurantIds?.length || 1}</strong></div>
+        </div>
+        <div class="notice" style="margin-top:20px">Signed in through Firebase Auth. Restaurant access follows your verified outlet membership.</div>
         <div class="row-start">${btn("Sign Out", "logout", "", "danger", "logout")}</div>
       </article>`
     );
   }
 
   static renderSubscription({ workspace }) {
+    const activePlan = String(workspace.plan || "").toLowerCase();
     return (
       heading("Subscription & Plans", "Plan overview synced with your restaurant account.") +
       `<div class="notice warn">Paid plans and entitlements are verified by the RestroOne backend and managed through your RestroOne Android app.</div>
        <div class="grid grid-3">${[
-         ["Free Trial", "30 days", ["Full restaurant workspace", "Tables, menu and live KDS", "Synced with Firebase backend"]],
-         ["Monthly", "Monthly billing", ["Continue restaurant operations", "Features supplied by backend", "Managed in RestroOne app"]],
-         ["Yearly", "Annual billing", ["Annual restaurant access", "Features supplied by backend", "Managed in RestroOne app"]],
+         ["Free Trial", "30-day starter access", "Included", ["Full restaurant workspace", "Tables, menu and live KDS", "Synced with Firebase backend"]],
+         ["Monthly", "Flexible monthly cycle", "App Managed", ["Continue restaurant operations", "Unlimited tables & KOTs", "Managed in RestroOne app"]],
+         ["Yearly", "Annual outlet license", "Best Value", ["Full year restaurant access", "Priority support & updates", "Managed in RestroOne app"]],
        ]
          .map(
-           ([name, term, features]) =>
-             `<article class="card plan-card ${workspace.plan === name ? "selected" : ""}">${badge(name === "Free Trial" ? "STARTER" : "OWNER PASS", "orange")}<h3>${name}</h3><div class="plan-price">${name === "Free Trial" ? "Free" : "—"} <small>${term}</small></div><small class="muted">${name === "Free Trial" ? "Starter trial" : "Synced from backend"}</small><ul>${features.map((f) => `<li>${f}</li>`).join("")}</ul></article>`,
+           ([name, term, priceLabel, features]) => {
+             const isCurrent = activePlan.includes(name.toLowerCase()) || (name === "Free Trial" && activePlan.includes("trial"));
+             return `<article class="card plan-card ${isCurrent ? "selected" : ""}">${badge(isCurrent ? "ACTIVE PLAN" : name === "Free Trial" ? "STARTER" : "OWNER PASS", isCurrent ? "green" : "orange")}<h3>${name}</h3><div class="plan-price">${priceLabel} <small>${term}</small></div><small class="muted">${isCurrent ? "Currently active on this outlet" : "Available in RestroOne Android app"}</small><ul>${features.map((f) => `<li>${f}</li>`).join("")}</ul></article>`;
+           },
          )
          .join("")}</div>`
     );
@@ -305,14 +551,14 @@ export class DashboardView {
       heading("Help & Support", "RestroOne Web · Live Restaurant Workspace") +
       `<article class="card" style="max-width:800px">
         <h2>How the workspace works</h2>
-        <p class="muted">Orders, kitchen tickets, table statuses, staff accounts, and settlements sync 1:1 with the RestroOne Android app on Firebase project <code>masterdashboard-836dd</code>.</p>
+        <p class="muted">Orders, kitchen tickets, table statuses, staff accounts, and settlements sync 1:1 with the RestroOne Android app in real time.</p>
         ${[
-          ["Waiter / Cashier (pos.html)", "Table → menu → KOT"],
-          ["Kitchen (kds.html)", "New → preparing → ready"],
-          ["Waiter", "Ready → served"],
-          ["Cashier (billing.html)", "Review bill → record settlement → print receipt"],
+          ["Waiter / Cashier (Table POS)", "Select table or Take Away → customize menu → Send KOT"],
+          ["Kitchen Staff (KDS)", "Accept incoming KOT → Preparing → Ready to Serve"],
+          ["Waiter / Floor Team", "Mark Ready orders as Served → Request Bill"],
+          ["Cashier (Billing & Settlement)", "Apply discount / service charge → settle Cash/UPI/Card → print 80mm receipt"],
         ]
-          .map(([a, b]) => `<div class="review-row"><span>${a}</span><span>${b}</span></div>`)
+          .map(([a, b]) => `<div class="review-row"><span><strong>${a}</strong></span><span>${b}</span></div>`)
           .join("")}
       </article>`
     );
@@ -328,38 +574,73 @@ export class DashboardView {
   }
 
   static openSettingsModal(kind, settings) {
+    const titles = {
+      business: "Restaurant & Business Profile",
+      hours: "Operating Hours & Contact",
+      tax: "Sales Tax (GST)",
+      service: "Service Charge",
+      billingRules: "Billing, Discounts & Round-Off",
+      receipt: "Receipt & Thermal Printer",
+      upi: "UPI & Payment Modes",
+      qrOrdering: "Table QR Self-Ordering",
+      alerts: "Kitchen SLA & Sound Alerts",
+      rules: "Kitchen & Order Rules",
+    };
+    const soundOn = typeof localStorage === "undefined" || localStorage.getItem("restroone_sound_alerts") !== "0";
     let fields = "";
     if (kind === "business") {
-      fields = `${field("Restaurant Name *", "restaurantName", settings.restaurantName, "text", 'required maxlength="100"')}${field("Owner Name", "ownerName", settings.ownerName, "text", 'maxlength="100"')}${field("Contact Number", "phone", settings.phone, "tel", 'maxlength="15"')}<label>Address<textarea name="address" maxlength="400">${esc(settings.address)}</textarea></label>${field("GSTIN", "gstin", settings.gstin, "text", 'maxlength="15"')}${field("FSSAI Number", "fssai", settings.fssai, "text", 'maxlength="20"')}`;
+      fields = `<div class="row-start" style="gap:14px;align-items:center"><img src="${esc(settings.logoUrl || "/assets/images/logo-256.png")}" alt="Outlet Logo" style="width:58px;height:58px;border-radius:12px;object-fit:cover;border:1px solid var(--line);background:#fff"><label style="flex:1">Update Restaurant Logo (1:1 Crop)<input name="logoFile" type="file" accept="image/png,image/jpeg,image/webp"></label></div><div class="form-grid two">${field("Restaurant Name *", "restaurantName", settings.restaurantName, "text", 'required maxlength="100"')}${select("Business Type", "businessType", ["Restaurant", "Fine Dining", "Fast Food / QSR", "Café & Bakery", "Dhaba / Local Eatery", "Bar & Pub", "Cloud Kitchen", "Other"], settings.businessType || "Restaurant")}${field("Owner Name", "ownerName", settings.ownerName, "text", 'maxlength="100"')}${field("Contact Number", "phone", settings.phone, "tel", 'maxlength="15"')}${field("GSTIN", "gstin", settings.gstin, "text", 'maxlength="15"')}${field("FSSAI Number", "fssai", settings.fssai, "text", 'maxlength="20"')}</div><label>Address<textarea name="address" maxlength="400">${esc(settings.address)}</textarea></label>`;
+    } else if (kind === "hours") {
+      fields = `<div class="form-grid two">${field("Opening Time", "openingTime", settings.openingTime || "09:00", "time")}${field("Closing Time", "closingTime", settings.closingTime || "23:00", "time")}${field("Open Days", "openDays", settings.openDays || "7 / 7", "text", 'maxlength="40" placeholder="Mon – Sun or 7 / 7"')}${field("WhatsApp Order / Support No.", "whatsappNumber", settings.whatsappNumber || "", "tel", 'maxlength="15" placeholder="+91 9876543210"')}</div>`;
     } else if (kind === "tax") {
-      fields = `${check("Charge Tax on Bills", "taxEnabled", settings.taxEnabled)}${field("Default Tax Rate (%)", "taxRate", settings.taxRate, "number", 'required min="0" max="100" step="0.01"')}${check("Price Includes Tax", "inclusiveTax", settings.inclusiveTax)}<div class="notice">Tax is split into CGST and SGST.</div>`;
+      fields = `${check("Charge Tax on Bills", "taxEnabled", settings.taxEnabled)}<div class="form-grid two">${select("Tax Label", "taxLabel", ["GST", "VAT", "Sales Tax"], settings.taxLabel || "GST")}${field("Default Tax Rate (%)", "taxRate", settings.taxRate, "number", 'required min="0" max="100" step="0.01"')}</div>${check("Price Includes Tax", "inclusiveTax", settings.inclusiveTax)}<div class="notice">Tax is automatically split equally into CGST and SGST on thermal receipts.</div>`;
     } else if (kind === "service") {
       fields = `${check("Enable Service Charge", "serviceEnabled", settings.serviceEnabled)}${field("Service Charge (%)", "serviceRate", settings.serviceRate, "number", 'required min="0" max="100" step="0.01"')}${check("Apply Only to Dine-In Orders", "dineInOnly", settings.dineInOnly)}${check("Apply Tax to Service Charge", "serviceTax", settings.serviceTax)}`;
+    } else if (kind === "billingRules") {
+      fields = `<div class="form-grid two">${field("Max Cashier Discount (%)", "maxDiscountPercent", settings.maxDiscountPercent ?? 100, "number", 'required min="0" max="100" step="1"')}${select("Default POS Order Type", "defaultOrderType", ["Dine In", "Take Away", "Delivery"], settings.defaultOrderType || "Dine In")}</div>${check("Auto Round-Off Grand Total to Nearest ₹1", "roundOffTotal", settings.roundOffTotal)}<div class="notice">Max Cashier Discount prevents accidental excessive discounts during settlement.</div>`;
     } else if (kind === "receipt") {
-      fields = `${field("Bill Prefix", "receiptPrefix", settings.receiptPrefix, "text", 'required maxlength="12"')}${field("Receipt Footer", "receiptFooter", settings.receiptFooter, "text", 'maxlength="160"')}${check("Show Logo on Receipts", "showLogo", settings.showLogo)}${check("Show Customer Details", "showCustomer", settings.showCustomer)}`;
+      fields = `<div class="form-grid two">${field("Bill Prefix", "receiptPrefix", settings.receiptPrefix, "text", 'required maxlength="12"')}${select("Thermal Paper Size", "paperSize", ["80mm", "58mm"], settings.paperSize || "80mm")}</div>${field("Receipt Footer", "receiptFooter", settings.receiptFooter, "text", 'maxlength="160"')}${check("Show Logo on Receipts", "showLogo", settings.showLogo)}${check("Show Customer Details", "showCustomer", settings.showCustomer)}${check("Show Waiter Name on Receipts", "showWaiterName", settings.showWaiterName !== false)}`;
     } else if (kind === "upi") {
-      fields = `${field("UPI ID", "upiId", settings.upiId, "text", 'maxlength="100"')}<div class="notice warn">Saves your UPI identity only; payment verification happens externally.</div>`;
+      const accepted = settings.acceptedMethods || ["Cash", "UPI", "Card", "Wallet"];
+      fields = `<div class="form-grid two">${field("UPI ID", "upiId", settings.upiId, "text", 'maxlength="100" placeholder="merchant@upi"')}${field("Merchant Payee Name", "upiPayeeName", settings.upiPayeeName || settings.restaurantName, "text", 'maxlength="80"')}</div><div><span style="display:block;font-size:12px;color:var(--muted);margin-bottom:8px">Accepted Payment Modes</span><div class="grid grid-2" style="gap:8px">${["Cash", "UPI", "Card", "Wallet"].map((m) => check(m, "acceptedMethods", accepted.includes(m)).replace(`>${m}<`, ` value="${m}">${m}<`)).join("")}</div></div><div class="notice warn">Saves your UPI identity for generating counter QR codes; payment verification happens externally.</div>`;
+    } else if (kind === "qrOrdering") {
+      fields = `${check("Enable Public Table QR Self-Ordering", "qrOrderingEnabled", settings.qrOrderingEnabled !== false)}${check("Require Guest Name & 10-Digit Mobile Before Ordering", "qrRequireGuestInfo", settings.qrRequireGuestInfo !== false)}${field("Estimated Preparation Time (Minutes)", "qrPrepMinutes", settings.qrPrepMinutes || 20, "number", 'required min="1" max="180" step="1"')}<label>Welcome Message on QR Menu (Optional)<textarea name="qrWelcomeNote" maxlength="160" placeholder="Freshly prepared to order!">${esc(settings.qrWelcomeNote || "")}</textarea></label>`;
+    } else if (kind === "alerts") {
+      fields = `${field("Kitchen SLA Overdue Warning (Minutes)", "kotAlertMinutes", settings.kotAlertMinutes || 15, "number", 'required min="1" max="180" step="1"')}${check("Enable Browser Sound Chime for New KOTs & Bill Requests", "soundAlerts", soundOn)}<div class="notice">Tickets waiting longer than the SLA threshold are highlighted as DELAYED on KDS &amp; Active Orders.</div>`;
     } else if (kind === "rules") {
-      showModal("Kitchen & Order Rules", `<p class="muted">NEW → PREPARING → READY → SERVED → BILLING</p><p class="muted">A table is free once all its orders are served and paid.</p>`);
+      showModal(
+        titles.rules,
+        `<div class="stack">
+           <div class="notice">Orders follow a strict kitchen-to-cashier lifecycle synchronized across Web and Android.</div>
+           <div class="review-row"><span>Order Lifecycle</span><strong>NEW → PREPARING → READY → SERVED → BILLING → PAID</strong></div>
+           <div class="review-row"><span>Table Release Rule</span><strong>Automatic FREE once all active table orders settle</strong></div>
+           <div class="review-row"><span>Waiter / Floor Role</span><strong>POS Orders, Tables, Serve Ready Orders</strong></div>
+           <div class="review-row"><span>Kitchen / Chef Role</span><strong>KDS Acceptance, Prep Progress, Inventory</strong></div>
+           <div class="review-row"><span>Cashier Role</span><strong>Discounts, Settlement, 80mm Receipts, Customers</strong></div>
+           <div class="review-row"><span>Owner / Manager</span><strong>Full Workspace, Staff, Menu, Reports &amp; Settings</strong></div>
+         </div>`,
+      );
       return;
     }
-    showModal(`${VIEW_META.settings[0]} · ${kind}`, `<form data-form="settings" data-kind="${kind}"><div class="form-grid">${fields}</div>${formActions()}</form>`);
+    showModal(titles[kind] || VIEW_META.settings[0], `<form data-form="settings" data-kind="${kind}"><div class="form-grid">${fields}</div>${formActions()}</form>`);
   }
 
   static openReserveModal(tableId) {
     showModal(
       "Reserve Table",
-      `<form data-form="reserve" data-id="${esc(tableId)}"><div class="form-grid">${field("Customer Name *", "customerName", "", "text", 'required maxlength="100"')}${field("Phone (Optional)", "phone", "", "tel", 'maxlength="15"')}</div>${formActions("Reserve Table")}</form>`,
+      `<form data-form="reserve" data-id="${esc(tableId)}"><div class="form-grid two">${field("Customer Name *", "customerName", "", "text", 'required maxlength="100" placeholder="Guest full name"')}${field("Phone (Optional)", "phone", "", "tel", 'maxlength="15" placeholder="10-digit mobile"')}${field("Party Size (Guests)", "guests", "2", "number", 'min="1" max="50" step="1"')}${field("Reservation Date & Time", "reservationTime", "", "datetime-local")}</div><label style="margin-top:12px">Special Requests / Notes<textarea name="notes" maxlength="200" placeholder="Window seat, birthday, high chair…"></textarea></label>${formActions("Reserve Table")}</form>`,
     );
   }
 
   static openTableActionsModal(table, session, activeOrderId = "") {
     const actions = [
+      ["FREE", "RESERVED"].includes(table.status) && ["Owner", "Manager", "Waiter"].includes(session.role) ? btn("New Order", "table-order", table.id) : "",
       activeOrderId ? btn("View Order", "order-detail", activeOrderId, "secondary") : "",
       ["Owner", "Manager", "Waiter"].includes(session.role) ? btn("Table QR", "table-qr", table.id, "secondary") : "",
       ["Owner", "Manager"].includes(session.role) ? btn("Edit", "edit-table", table.id, "secondary") : "",
       table.status === "FREE" && ["Owner", "Manager"].includes(session.role) ? btn("Delete", "delete-table", table.id, "danger") : "",
       table.status === "RESERVED" && ["Owner", "Manager", "Waiter"].includes(session.role) ? btn("Release", "release-table", table.id, "secondary") : "",
+      ["OCCUPIED", "BILLING"].includes(table.status) && !activeOrderId && ["Owner", "Manager"].includes(session.role) ? btn("Mark Table Free", "force-free-table", table.id, "secondary") : "",
     ].filter(Boolean).join("");
     showModal(`Table ${table.name}`, `<div class="table-action-menu">${actions || empty("No actions available", "table")}</div>`);
   }

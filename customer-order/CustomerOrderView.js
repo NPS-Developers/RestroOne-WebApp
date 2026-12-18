@@ -113,10 +113,10 @@ export class CustomerOrderView {
         <div class="qr-header-inner">
           <div class="qr-brand-row">
             <div class="qr-brand">
-              <img src="${esc(context.logoUrl || "./assets/images/logo.png")}" alt="${esc(context.restaurantName)}">
+              <img src="${esc(context.logoUrl || "/assets/images/logo.png")}" alt="${esc(context.restaurantName)}">
               <div>
                 <div class="qr-brand-title">${esc(context.restaurantName)}</div>
-                ${guest?.name ? `<small style="color:#6750a4;font-weight:700">Ordering as ${esc(guest.name)}</small>` : ""}
+                ${guest?.name ? `<small class="qr-guest-tag">Ordering as ${esc(guest.name)}</small>` : ""}
               </div>
             </div>
             <span class="qr-table-badge">${esc(badgeText)}</span>
@@ -147,6 +147,15 @@ export class CustomerOrderView {
       </div>
 
       <main class="qr-main">
+        ${
+          context.settings?.isOpen === false
+            ? `<div class="qr-closed-banner"><strong>Outlet Currently Closed</strong><span>You can browse the menu, and ordering will reopen once the restaurant marks itself OPEN.</span></div>`
+            : context.settings?.qrOrderingEnabled === false
+              ? `<div class="qr-closed-banner"><strong>QR Self-Ordering Paused</strong><span>Menu is browse-only right now. Please call your table waiter to place an order.</span></div>`
+              : context.settings?.qrWelcomeNote
+                ? `<div class="qr-track-banner" style="background:#faf2e6;border-color:#e5d5c5;color:#5c3a25"><span>${esc(context.settings.qrWelcomeNote)}</span><strong>~${Number(context.settings.qrPrepMinutes) || 20} min prep</strong></div>`
+                : ""
+        }
         ${
           trackedOrder
             ? `<div class="qr-track-banner">
@@ -204,10 +213,10 @@ export class CustomerOrderView {
       "Welcome! Please enter your details",
       `<form class="qr-modal-form" data-form="qr-guest-info">
          <div class="qr-brand" style="padding:10px 12px;border-radius:14px;background:#faf2e6;border:1px solid #eddfcb">
-           <img src="${esc(context.logoUrl || "./assets/images/logo.png")}" alt="${esc(context.restaurantName)}">
+           <img src="${esc(context.logoUrl || "/assets/images/logo.png")}" alt="${esc(context.restaurantName)}">
            <div>
              <div class="qr-brand-title">${esc(context.restaurantName)}</div>
-             <small style="color:#6750a4;font-weight:700">${esc(tableBadge)}</small>
+             <small class="qr-guest-tag">${esc(tableBadge)}</small>
            </div>
          </div>
          <p class="muted" style="margin:0;font-size:13px">Enter your name and mobile number to start ordering at your table.</p>
@@ -235,12 +244,16 @@ export class CustomerOrderView {
            </select>
          </label>`
       : "";
+    const addonsHtml = item.addons?.length
+      ? `<div><span style="display:block;font-size:13px;font-weight:600;color:#3f3833;margin-bottom:6px">Add-ons (Optional)</span><div class="stack" style="gap:6px">${item.addons.map((a, idx) => `<label class="check-label"><input type="checkbox" name="addon" value="${idx}">${esc(a.name)} (+${fmt(a.price)})</label>`).join("")}</div></div>`
+      : "";
 
     showModal(
       item.name,
       `<form class="qr-modal-form" data-form="qr-customize" data-id="${esc(item.id)}">
          ${item.description ? `<p class="muted" style="margin:0;font-size:13px">${esc(item.description)}</p>` : ""}
          ${variantsHtml}
+         ${addonsHtml}
          <label>Quantity
            <input name="quantity" type="number" value="1" min="1" max="50" step="1" required>
          </label>

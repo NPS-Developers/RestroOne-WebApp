@@ -5,8 +5,11 @@
  */
 import { db, firestoreSDK, callFunction } from "../config/firebase.js";
 import { OrderModel } from "../models/OrderModel.js";
+import { DataCompressor } from "../utils/Compressor.js";
 import { Logger } from "../utils/Logger.js";
 import { TableRepository } from "./TableRepository.js";
+
+const lastSavedSettingsHash = new Map();
 
 const num = (v) => Number(String(v ?? 0).replace(/[^0-9.\-]/g, "")) || 0;
 const millis = (v) =>
@@ -32,16 +35,25 @@ export function settingsFromSource(d = {}) {
   const profile = d.restaurantProfile || {};
   const owner = d.ownerProfile || {};
   const address = d.addressInfo || {};
+  const ops = d.operatingDetails || {};
+  const billingRules = d.billingRules || {};
+  const qr = d.qrSettings || {};
+  const kitchen = d.kitchenSettings || {};
+  const upi = d.upiSettings || {};
   return {
     restaurantName: d.restaurantName || d.name || profile.restaurantName || "Restaurant",
+    displayName: d.displayName || d.restaurantName || "Restaurant",
+    businessType: d.businessType || "Restaurant",
     ownerName: d.ownerName || owner.ownerFullName || "",
     phone: profile.contactPhone || d.contactPhone || d.phone || d.ownerPhone || "",
+    whatsappNumber: address.whatsappNumber || d.whatsappNumber || "",
     address:
       d.address ||
       [address.addressLine1, address.city, address.state, address.pincode].filter(Boolean).join(", "),
     currency: "INR",
     gstin: tax.gstNumber || d.gstNumber || "",
     fssai: tax.fssaiNumber || d.fssaiNumber || "",
+    taxLabel: tax.taxLabel || "GST",
     taxEnabled: tax.chargeTaxOnBills ?? d.chargeTaxOnBills ?? d.taxEnabled ?? false,
     taxRate: num(tax.defaultTaxRate ?? d.defaultTaxRate ?? d.taxRate ?? 5),
     inclusiveTax: tax.priceIncludesTax ?? d.priceIncludesTax ?? d.taxInclusive ?? false,
@@ -51,9 +63,27 @@ export function settingsFromSource(d = {}) {
     dineInOnly: d.serviceChargeDineInOnly ?? service.dineInOnly ?? false,
     receiptPrefix: bill.invoicePrefix || d.invoicePrefix || "INV-",
     receiptFooter: bill.customFooterMessage || d.receiptFooter || "Thank You Visit Again",
+    paperSize: bill.paperSize || d.paperSize || "80mm",
+    showWaiterName: bill.showWaiterName ?? true,
+    logoUrl: d.restaurantLogoUri || d.logoUrl || "",
     showLogo: bill.showLogoOnReceipts ?? true,
     showCustomer: bill.showCustomerInfo ?? true,
-    upiId: d.upiSettings?.upiId || d.upiId || "",
+    upiId: upi.upiId || d.upiId || "",
+    upiPayeeName: upi.payeeName || d.restaurantName || "",
+    acceptedMethods: Array.isArray(upi.acceptedMethods) && upi.acceptedMethods.length
+      ? upi.acceptedMethods
+      : ["Cash", "UPI", "Card", "Wallet"],
+    openingTime: ops.openingTime || d.openingTime || "09:00",
+    closingTime: ops.closingTime || d.closingTime || "23:00",
+    openDays: ops.openDays || d.openDays || "7 / 7",
+    roundOffTotal: Boolean(billingRules.roundOffTotal),
+    maxDiscountPercent: Math.min(100, Math.max(0, num(billingRules.maxDiscountPercent ?? 100))),
+    defaultOrderType: billingRules.defaultOrderType || "Dine In",
+    qrOrderingEnabled: qr.enabled ?? true,
+    qrRequireGuestInfo: qr.requireGuestInfo ?? true,
+    qrPrepMinutes: num(qr.prepMinutes ?? 20) || 20,
+    qrWelcomeNote: qr.welcomeNote || "",
+    kotAlertMinutes: num(kitchen.kotAlertMinutes ?? 15) || 15,
     isOpen:
       typeof d.isOpen === "boolean"
         ? d.isOpen
@@ -88,9 +118,15 @@ export class OrderRepository {
       }
     } else {
       const restaurantIds = [...new Set([profile.restaurantId, ...(profile.restaurantIds || [])].filter(Boolean))];
-      const docs = await Promise.all(
-        restaurantIds.map((rId) => f.getDoc(f.doc(db, OrderRepositoryPaths.restaurant(rId))).catch(() => null)),
-      );
+      const readFast = async (rId) => {
+        const ref = f.doc(db, OrderRepositoryPaths.restaurant(rId));
+        if (f.getDocFromCache) {
+          const cached = await f.getDocFromCache(ref).catch(() => null);
+          if (cached?.exists()) return cached;
+        }
+        return f.getDoc(ref).catch(() => null);
+      };
+      const docs = await Promise.all(restaurantIds.map(readFast));
       docs.filter((d) => d?.exists()).forEach((d) => docMap.set(d.id, d));
     }
 
@@ -111,7 +147,7 @@ export class OrderRepository {
 
   static watchRestaurantData(
     rid,
-    { onSettings, onActiveRoot, onCompleted, onCustomers, onLogs },
+    { onSettings, onActiveRoot, onCompleted, onCustomers, onLogs, onNotifications },
     onError,
   ) {
     const f = firestoreSDK;
@@ -156,14 +192,44 @@ export class OrderRepository {
               const d = docSnap.data();
               return {
                 id: docSnap.id,
-                name: d.customerName || d.fullName || d.name || "",
-                phone: d.customerMobile || d.mobile || d.phone || "",
-                visits: num(d.visitCount ?? d.totalVisits),
-                totalSpent: num(d.totalSpent ?? d.spent),
+                name: d.customerName || d.fullName || d.name || "Guest",
+                phone: d.customerMobile || d.customerPhone || d.mobile || d.phone || "",
+                visits: num(d.visitCount ?? d.visits ?? d.totalVisits),
+                totalSpent: num(d.totalSpent ?? d.lifetimeSpend ?? d.spent),
+                lastVisit: millis(d.lastVisit || d.lastVisitAt || d.updatedAt),
               };
             }),
           ),
         wrapErr("customers"),
+      ));
+    }
+
+    if (onNotifications) {
+      unsubs.push(f.onSnapshot(
+        f.collection(db, `${base}/notifications`),
+        (snap) =>
+          onNotifications(
+            snap.docs
+              .map((docSnap) => {
+                const d = docSnap.data();
+                return {
+                  id: docSnap.id,
+                  title: d.title || "Notification",
+                  message: d.message || "",
+                  type: d.type || "system",
+                  tableId: d.tableId || "",
+                  tableName: d.tableName || "",
+                  orderId: d.orderId || "",
+                  orderDocPath: d.orderDocPath || "",
+                  targetRole: d.targetRole || "",
+                  isRead: d.isRead === true,
+                  createdAt: millis(d.createdAt || d.timestamp),
+                };
+              })
+              .sort((a, b) => b.createdAt - a.createdAt)
+              .slice(0, 50),
+          ),
+        wrapErr("notifications"),
       ));
     }
 
@@ -286,21 +352,30 @@ export class OrderRepository {
       }
 
       const prior = current.exists() ? OrderModel.fromFirestore(current).items : [];
+      const existingData = current.exists() ? current.data() : {};
       const cleanItems = enrichedItems.map(({ menuCloudPath: _m, ...rest }) => rest);
       const combined = [...prior, ...cleanItems];
-      const totals = OrderModel.calculateTotals({ ...draft, items: combined, discount: existing?.discount || 0 }, settings);
+      const isComplimentary = Boolean(draft.complimentary || existingData.complimentary);
+      const totals = OrderModel.calculateTotals(
+        { ...draft, items: combined, discount: existing?.discount || 0, complimentary: isComplimentary },
+        settings,
+      );
+      const resolvedCustomerName = draft.customerName || existing?.customerName || existingData.customerName || "";
+      const resolvedCustomerPhone = draft.customerPhone || existing?.customerPhone || existingData.customerMobile || "";
+      const resolvedNote = draft.note || existing?.note || existingData.specialNotes || "";
       const payload = {
         orderId,
         tableId: table?.id || existing?.tableId || "",
         floorId: table?.floorId || existing?.floorId || "",
         tableName: table?.name || (OrderModel.isDelivery(draft.orderType) ? "Delivery" : "Takeaway"),
         tableLabel: table?.name || (OrderModel.isDelivery(draft.orderType) ? "Delivery" : "Takeaway"),
-        customerName: draft.customerName || "",
-        customerMobile: draft.customerPhone || "",
+        customerName: resolvedCustomerName,
+        customerMobile: resolvedCustomerPhone,
         orderType: OrderModel.typeCode(draft.orderType) || "DINE_IN",
         items: OrderModel.toItemsPayload(combined),
-        specialNotes: draft.note || "",
-        note: draft.note || "",
+        specialNotes: resolvedNote,
+        note: resolvedNote,
+        complimentary: isComplimentary,
         subtotal: Number(totals.subtotal),
         gst: Number(totals.tax),
         tax: Number(totals.tax),
@@ -314,17 +389,17 @@ export class OrderRepository {
         waiterName: session.name || "Staff",
         orderedBy: session.name || "Staff",
         orderSource: session.role === "Cashier" ? "CASHIER" : "WAITER",
-        timestamp: current.data()?.timestamp || new Date().toISOString(),
-        createdAt: current.data()?.createdAt || f.serverTimestamp(),
+        timestamp: existingData.timestamp || new Date().toISOString(),
+        createdAt: existingData.createdAt || f.serverTimestamp(),
         updatedAt: f.serverTimestamp(),
         orderDocPath: ref.path,
       };
-      tx.set(ref, payload, { merge: true });
+      tx.set(ref, DataCompressor.compactDocument(payload), { merge: true });
       if (tableRef) {
         tx.update(tableRef, {
           status: "OCCUPIED",
           currentBillAmount: String(totals.grandTotal),
-          customerName: draft.customerName || "",
+          customerName: resolvedCustomerName,
         });
       }
     });
@@ -436,8 +511,13 @@ export class OrderRepository {
       }
       const source = OrderModel.fromFirestore(snap);
       const base = OrderModel.calculateTotals({ ...source, discount: 0, waiveService }, settings);
+      const maxPct = Number(settings?.maxDiscountPercent ?? 100);
+      const maxAllowed = Math.round((base.subtotal * (maxPct / 100) + Number.EPSILON) * 100) / 100;
       if (!Number.isFinite(discount) || discount < 0 || discount > base.subtotal) {
         throw new Error("Invalid discount");
+      }
+      if (discount > maxAllowed + 0.01) {
+        throw new Error(`Discount exceeds the outlet limit of ${maxPct}% (max ${OrderModel.formatCurrency(maxAllowed)})`);
       }
       const totals = OrderModel.calculateTotals({ ...source, discount, waiveService }, settings);
       updates = {
@@ -499,7 +579,7 @@ export class OrderRepository {
         billingMonth: billingDay.slice(0, 7),
         receiptSettings: JSON.parse(JSON.stringify(settings)),
       };
-      tx.set(completedRef, payload);
+      tx.set(completedRef, DataCompressor.compactDocument(payload));
       tx.delete(ref);
       if (tableRef) tx.update(tableRef, { status: "FREE", customerName: "", currentBillAmount: "" });
       if (order.customerPhone) {
@@ -534,7 +614,15 @@ export class OrderRepository {
 
   static async saveSettings(rid, payload) {
     const f = firestoreSDK;
-    await f.setDoc(f.doc(db, OrderRepositoryPaths.restaurant(rid)), payload, { merge: true });
+    const compacted = DataCompressor.compactDocument(payload);
+    const nextHash = DataCompressor.fingerprint(compacted);
+    if (lastSavedSettingsHash.get(rid) === nextHash) {
+      Logger.debug("OrderRepo", "Skipped unchanged settings write", { rid, hash: nextHash });
+      return false;
+    }
+    await f.setDoc(f.doc(db, OrderRepositoryPaths.restaurant(rid)), compacted, { merge: true });
+    lastSavedSettingsHash.set(rid, nextHash);
+    return true;
   }
 
   static async updateOpenStatus(rid, nextStatus) {
@@ -543,6 +631,14 @@ export class OrderRepository {
       f.doc(db, OrderRepositoryPaths.restaurant(rid)),
       { status: nextStatus, isOpen: nextStatus === "OPEN", updatedAt: f.serverTimestamp() },
       { merge: true },
+    );
+  }
+
+  static async markNotificationRead(rid, notificationId) {
+    const f = firestoreSDK;
+    await f.updateDoc(
+      f.doc(db, `${OrderRepositoryPaths.restaurant(rid)}/notifications/${segment(notificationId)}`),
+      { isRead: true, readAt: f.serverTimestamp() },
     );
   }
 }

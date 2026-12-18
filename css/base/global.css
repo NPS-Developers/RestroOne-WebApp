@@ -6,6 +6,10 @@
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 img,
 svg,
 video,
@@ -74,13 +78,19 @@ button:disabled {
 }
 
 a {
-  color: var(--purple);
+  color: #1d5ea8;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 2px;
   -webkit-tap-highlight-color: transparent;
+}
+
+a:hover {
+  color: #14447c;
 }
 
 button:focus-visible,
 a:focus-visible {
-  outline: 2px solid var(--purple);
+  outline: 2px solid var(--blue);
   outline-offset: 4px;
 }
 
@@ -101,8 +111,9 @@ textarea {
 input:focus,
 textarea:focus,
 select:focus {
-  outline: 2px solid var(--blue);
+  outline: 2px solid var(--copper);
   outline-offset: 1px;
+  box-shadow: 0 0 0 4px rgba(173, 92, 46, 0.14);
 }
 
 textarea {
@@ -113,7 +124,7 @@ textarea {
 input[type="checkbox"] {
   width: 18px;
   min-height: 18px;
-  accent-color: var(--blue);
+  accent-color: var(--copper);
   flex-shrink: 0;
 }
 

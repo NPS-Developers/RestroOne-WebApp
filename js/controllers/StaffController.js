@@ -1,5 +1,5 @@
 /**
- * Staff Login Portal Controller (`staff-login.html`)
+ * Staff Login Portal Controller (`/pages/auth/staff-login.html`)
  */
 import { AuthRepository } from "../repo/AuthRepository.js";
 import { redirectToRoleWorkspace } from "../services/AuthService.js";

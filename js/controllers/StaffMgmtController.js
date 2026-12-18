@@ -1,5 +1,5 @@
 /**
- * Staff Management Controller (`staff.html`)
+ * Staff Management Controller (`/pages/admin/staff.html`)
  * Orchestrates live Firestore staff data via StaffRepository and StaffView.
  * Supports create, edit, toggle status, and delete staff members.
  */
@@ -8,11 +8,12 @@ import { AuthRepository } from "../repo/AuthRepository.js";
 import { StaffRepository } from "../repo/StaffRepository.js";
 import { ErrorHandler } from "../utils/ErrorHandler.js";
 import { Logger } from "../utils/Logger.js";
-import { StaffView } from "../views/StaffView.js";
+import { ROLE_PERMISSION_PRESETS, StaffView } from "../views/StaffView.js";
 import {
   bindSharedShellEvents,
   closeModal,
   confirmAction,
+  downloadCSV,
   getInitialSearchQuery,
   mountWorkspaceShell,
   notify,
@@ -21,14 +22,29 @@ import {
 import { WorkspaceCoordinator } from "../services/WorkspaceService.js";
 
 let session = null;
+let roleFilter = "All";
+let statusFilter = "All";
 let query = getInitialSearchQuery();
+
+function applyRolePresetToForm(form, role) {
+  if (!form) return;
+  const preset = ROLE_PERMISSION_PRESETS[role] || [];
+  for (const cb of form.querySelectorAll('input[name="permissions"]')) {
+    cb.checked = preset.includes(cb.value);
+  }
+  const deptSelect = form.querySelector('select[name="department"]');
+  const deptMap = { Manager: "Management", Waiter: "Floor", Kitchen: "Kitchen", Cashier: "Billing" };
+  if (deptSelect && deptMap[role] && [...deptSelect.options].some((o) => o.value === deptMap[role])) {
+    deptSelect.value = deptMap[role];
+  }
+}
 
 function renderPage() {
   if (!session) return;
   renderWithSearchFocus(() => {
     const w = WorkspaceCoordinator.getWorkspace();
     const s = WorkspaceCoordinator.getSnapshot();
-    const body = StaffView.render({ workspace: w, query });
+    const body = StaffView.render({ workspace: w, roleFilter, statusFilter, query });
     mountWorkspaceShell(session, s, w, "staff", ROLE_VIEWS[session.role], body);
   });
 }
@@ -52,7 +68,7 @@ function initStaffPage() {
       renderPage();
     },
     onNavigateLocal: (view) => {
-      if (view !== "staff") window.location.href = `dashboard.html#${view}`;
+      if (view !== "staff") window.location.href = `/pages/admin/dashboard.html#${view}`;
     },
   });
 
@@ -72,6 +88,71 @@ function initStaffPage() {
     try {
       const w = WorkspaceCoordinator.getWorkspace();
       const rid = WorkspaceCoordinator.getSnapshot().activeRestaurantId;
+
+      if (a === "staff-role-filter") {
+        roleFilter = id || "All";
+        renderPage();
+        return;
+      }
+
+      if (a === "staff-status-filter") {
+        statusFilter = id || "All";
+        renderPage();
+        return;
+      }
+
+      if (a === "export-staff") {
+        const rows = [
+          ["Staff ID", "Name", "Role", "Department", "Shift", "Mobile", "Email", "Salary", "Status", "Permissions"],
+          ...(w.staff || []).map((p) => [
+            p.staffId || "",
+            p.name || "",
+            p.role || "",
+            p.department || "",
+            p.shift || "",
+            p.mobile || "",
+            p.email || "",
+            p.salary || 0,
+            p.active ? "Active" : "Disabled",
+            (p.permissions || []).join(" | "),
+          ]),
+        ];
+        downloadCSV("restroone-staff-roster.csv", rows);
+        notify("Staff roster CSV exported");
+        return;
+      }
+
+      if (a === "toggle-password") {
+        const input = el.parentElement?.querySelector("input");
+        if (input) input.type = input.type === "password" ? "text" : "password";
+        return;
+      }
+
+      if (a === "apply-role-preset") {
+        const form = el.closest("form");
+        const role = form?.querySelector('select[name="role"]')?.value || "Waiter";
+        applyRolePresetToForm(form, role);
+        notify(`Applied ${role} default permissions`);
+        return;
+      }
+
+      if (a === "select-all-perms") {
+        el.closest("form")?.querySelectorAll('input[name="permissions"]').forEach((cb) => (cb.checked = true));
+        return;
+      }
+
+      if (a === "clear-all-perms") {
+        el.closest("form")?.querySelectorAll('input[name="permissions"]').forEach((cb) => (cb.checked = false));
+        return;
+      }
+
+      if (a === "copy-staff-id") {
+        if (navigator.clipboard?.writeText && id) {
+          await navigator.clipboard.writeText(id);
+          notify(`Copied Staff ID: ${id}`);
+        }
+        return;
+      }
 
       if (a === "edit-staff") {
         WorkspaceCoordinator.roleGuard(["Owner", "Manager"]);
@@ -95,6 +176,7 @@ function initStaffPage() {
         const updatedData = { ...p, active: !p.active };
         Logger.info("Staff", "Toggling staff status", { id, active: updatedData.active });
         await StaffRepository.updateStaff(rid, id, updatedData, p);
+        if (document.querySelector("#modal")?.open) closeModal();
         notify(`${p.name} ${p.active ? "disabled" : "activated"}`);
         return;
       }
@@ -183,6 +265,16 @@ function initStaffPage() {
       ErrorHandler.setFormError(form, err);
     } finally {
       if (submit) submit.disabled = false;
+    }
+  });
+
+  document.addEventListener("change", (event) => {
+    const el = event.target;
+    if (el.name === "role") {
+      const form = el.closest('form[data-kind="staff"]');
+      if (form?.dataset.isNew === "1") {
+        applyRolePresetToForm(form, el.value);
+      }
     }
   });
 

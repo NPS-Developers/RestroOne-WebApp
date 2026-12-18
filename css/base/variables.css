@@ -2,28 +2,42 @@
    RestroOne Design Tokens (Colors, Typography, Spacing, Radii, Shadows)
    ========================================================================== */
 
-@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap");
-
 :root {
   color-scheme: light;
-  font-family: "Poppins", "Inter", "Segoe UI", Arial, Helvetica, sans-serif;
+  font-family: "Poppins", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
 
-  --bg: #f7f2eb;
-  --card: #fffdf9;
-  --sidebar: #f2e8dc;
-  --line: #e5d8c9;
-  --text: #332820;
-  --muted: #74685e;
+  /* RestroOne Logo Palette: Crisp White Cards on Warm Parchment + Espresso Ink & Burnished Copper */
+  --bg: #f3ede5;
+  --card: #ffffff;
+  --surface-soft: #faf6f1;
+  --sidebar: #fbf8f4;
+  --line: #e4d8ca;
+  --line-strong: #d4c0ac;
+  --text: #231710;
+  --muted: #68574c;
 
-  --blue: #607f98;
-  --purple: #8b6828;
-  --purple-bright: #b48b37;
-  --green: #32804f;
-  --gold: #bd9135;
-  --gold-dark: #87621f;
-  --red: #b5473b;
+  --copper: #ad5c2e;
+  --copper-dark: #88421d;
+  --copper-light: #ce7b48;
+  --copper-tint: #ad5c2e18;
+
+  /* Semantic Status & Legacy Token Aliases */
+  --blue: #2364a8;
+  --blue-tint: #e8f2fc;
+  --purple: #ad5c2e;
+  --purple-bright: #ce7b48;
+  --green: #1d7a47;
+  --green-tint: #e6f6ed;
+  --amber: #b8690a;
+  --amber-tint: #fef3dc;
+  --gold: #ad5c2e;
+  --gold-dark: #88421d;
+  --red: #bd3228;
+  --red-tint: #fdebe9;
+  --plum: #853c64;
+  --plum-tint: #f8ebf2;
 
   --radius: 16px;
-  --shadow-card: 0 10px 28px #173b2b1c;
-  --shadow-modal: 0 24px 72px #38271938;
+  --shadow-card: 0 4px 18px rgba(35, 23, 16, 0.06), 0 1px 3px rgba(35, 23, 16, 0.04);
+  --shadow-modal: 0 24px 72px rgba(28, 18, 12, 0.28);
 }

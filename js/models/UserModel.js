@@ -49,7 +49,7 @@ export const ROLE_VIEWS = {
 export function landingPageFor(userData) {
   const role = String(userData?.sourceRole || userData?.role || "").toLowerCase();
   if (userData?.isSetupComplete === false && (role === "owner_single" || role === "owner")) {
-    return "onboarding.html";
+    return "/pages/auth/onboarding.html";
   }
   return getLandingPageForRole(role);
 }

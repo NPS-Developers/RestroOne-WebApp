@@ -1,5 +1,5 @@
 /**
- * Menu Management Controller (`menu.html`)
+ * Menu Management Controller (`/pages/admin/menu.html`)
  * Orchestrates live Firestore menu data via MenuRepository and MenuView.
  * Supports add/edit/delete of categories and food items.
  */
@@ -21,6 +21,7 @@ import { WorkspaceCoordinator } from "../services/WorkspaceService.js";
 
 let session = null;
 let category = "All";
+let diet = "All";
 let query = getInitialSearchQuery();
 
 function parseVariants(text) {
@@ -60,7 +61,7 @@ function renderPage() {
   renderWithSearchFocus(() => {
     const w = WorkspaceCoordinator.getWorkspace();
     const s = WorkspaceCoordinator.getSnapshot();
-    const body = MenuView.render({ workspace: w, category, query });
+    const body = MenuView.render({ workspace: w, category, diet, query });
     mountWorkspaceShell(session, s, w, "menu", ROLE_VIEWS[session.role], body);
   });
 }
@@ -84,7 +85,7 @@ function initMenuPage() {
       renderPage();
     },
     onNavigateLocal: (view) => {
-      if (view !== "menu") window.location.href = `dashboard.html#${view}`;
+      if (view !== "menu") window.location.href = `/pages/admin/dashboard.html#${view}`;
     },
   });
 
@@ -106,6 +107,7 @@ function initMenuPage() {
       const rid = WorkspaceCoordinator.getSnapshot().activeRestaurantId;
 
       if (a === "category") { category = id; renderPage(); return; }
+      if (a === "menu-diet") { diet = id; renderPage(); return; }
 
       if (a === "add-category") { MenuView.openAddCategoryModal(); return; }
 
@@ -178,9 +180,13 @@ function initMenuPage() {
         if (existing && existing.categoryId !== cat.id) throw new Error("Cannot change live item category — delete and re-add");
         if (!Number.isFinite(numVal("price")) || numVal("price") < 0) throw new Error("Enter a valid price");
         let imageUrl = val("imageUrl");
+        let compressedNote = "";
         const imageFile = fd.get("imageFile");
         if (imageFile instanceof File && imageFile.size > 0) {
           imageUrl = await StorageService.uploadMenuImage(rid, imageFile);
+          if (StorageService.lastCompressionReport?.summary) {
+            compressedNote = ` · Photo ${StorageService.lastCompressionReport.summary}`;
+          }
         }
         await MenuRepository.saveMenuItem(
           rid,
@@ -202,7 +208,7 @@ function initMenuPage() {
           existing,
         );
         closeModal();
-        notify(id ? "Menu item updated" : "Menu item added");
+        notify((id ? "Menu item updated" : "Menu item added") + compressedNote);
       } else if (action === "add-category") {
         WorkspaceCoordinator.roleGuard(["Owner", "Manager"]);
         const name = val("name");

@@ -2,6 +2,15 @@
 
 Based on the supplied `DashBoardMaster-master.zip`. The website adapts the Android operations into a sidebar, wider desktop work areas, responsive cards and mobile layouts while preserving RestroOne branding.
 
+## HTML page categories
+
+- `pages/auth/` — home, owner/staff login, signup and onboarding.
+- `pages/operations/` — POS, billing/cashier, KDS and QR customer ordering.
+- `pages/admin/` — dashboard, menu, staff, inventory and customer management.
+- `pages/legal/` — privacy, terms, support and account deletion.
+
+Root `.html` files remain as compatibility redirects for existing links and bookmarks.
+
 ## Data paths
 
 | Source path | Website use |

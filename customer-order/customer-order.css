@@ -6,7 +6,7 @@
 .qr-page {
   color-scheme: light;
   min-height: 100vh;
-  background: #f8efdf url("../assets/images/app-background.png") center/cover fixed;
+  background: #f8efdf url("../assets/images/app-background.jpg") center/cover fixed;
   color: #2d2825;
   padding-bottom: 96px;
 }
@@ -66,11 +66,28 @@
   gap: 6px;
   padding: 6px 12px;
   border-radius: 999px;
-  background: #f4ebd4;
-  color: #76581d;
+  background: #f4e6d7;
+  color: #7d4829;
   font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
+}
+
+.qr-guest-tag {
+  color: #9f603b;
+  font-weight: 700;
+}
+
+.qr-closed-banner {
+  display: grid;
+  gap: 3px;
+  padding: 12px 15px;
+  margin-bottom: 14px;
+  border-radius: 14px;
+  background: #fbe9e6;
+  border: 1px solid #edc8c1;
+  color: #8f3229;
+  font-size: 13px;
 }
 
 .qr-search {
@@ -86,8 +103,8 @@
 
 .qr-search:focus {
   outline: none;
-  border-color: #bd9135;
-  box-shadow: 0 0 0 3px #bd913522;
+  border-color: #9f603b;
+  box-shadow: 0 0 0 3px #9f603b22;
 }
 
 .qr-sticky-controls {
@@ -165,9 +182,9 @@
 }
 
 .qr-cat-tab.active {
-  color: #87621f;
+  color: #7d4829;
   font-weight: 700;
-  border-bottom-color: #bd9135;
+  border-bottom-color: #9f603b;
 }
 
 .qr-diet-btn {
@@ -186,8 +203,8 @@
 }
 
 .qr-diet-btn.active {
-  background: #87621f;
-  border-color: #87621f;
+  background: #8c4f2b;
+  border-color: #8c4f2b;
   color: #ffffff;
 }
 
@@ -334,15 +351,15 @@
   min-height: 34px;
   padding: 6px 10px;
   border-radius: 10px;
-  border: 1.5px solid #87621f;
+  border: 1.5px solid #9f603b;
   background: #ffffff;
-  color: #76581d;
+  color: #7d4829;
   font-size: 13px;
   font-weight: 700;
 }
 
 .qr-add-btn:hover {
-  background: #87621f;
+  background: #9f603b;
   color: #ffffff;
 }
 
@@ -352,7 +369,7 @@
   align-items: center;
   justify-content: space-between;
   border-radius: 10px;
-  background: #87621f;
+  background: #9f603b;
   color: #ffffff;
   overflow: hidden;
   min-height: 34px;
@@ -480,8 +497,8 @@
 }
 
 .qr-step.active {
-  background: #87621f;
-  border-color: #87621f;
+  background: #9f603b;
+  border-color: #9f603b;
   color: #ffffff;
 }
 

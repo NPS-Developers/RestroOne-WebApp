@@ -1,6 +1,6 @@
 /**
  * Owner Login & Sign Up Controller
- * Handles `index.html` and `signup.html` using AuthRepository & UIHelper.
+ * Handles `/index.html` and `/pages/auth/signup.html` using AuthRepository & UIHelper.
  */
 import { AuthRepository } from "../repo/AuthRepository.js";
 import { landingPageFor } from "../models/UserModel.js";
@@ -96,6 +96,13 @@ export function bindSharedAuthEvents(portalType = "owner") {
     }
     if (action === "forgot-password") {
       openResetPasswordModal();
+      return;
+    }
+    if (action === "signup-back") {
+      signupConfirmation = null;
+      clearVerifiers();
+      document.querySelector("#signup-otp-form")?.classList.add("hidden");
+      document.querySelector("#signup-form")?.classList.remove("hidden");
     }
   });
 
@@ -183,6 +190,28 @@ function initOwnerAuthPages() {
     ) {
       const digitsOnly = el.value.replace(/\D/g, "").slice(0, 10);
       if (el.value !== digitsOnly) el.value = digitsOnly;
+    }
+    if (page === "signup" && ["password", "confirm"].includes(el.name)) {
+      const pw = document.querySelector("#signup-password")?.value || "";
+      const cf = document.querySelector("#signup-confirm")?.value || "";
+      const hint = document.querySelector("#signup-match-hint");
+      if (!hint) return;
+      hint.classList.remove("ok", "warn");
+      if (!pw && !cf) {
+        hint.textContent = "Use 8+ characters for strong account security.";
+      } else if (pw.length < 8) {
+        hint.textContent = `Password too short (${pw.length}/8 characters minimum)`;
+        hint.classList.add("warn");
+      } else if (!cf) {
+        hint.textContent = "Strong length ✓ — now confirm your password";
+        hint.classList.add("ok");
+      } else if (pw === cf) {
+        hint.textContent = "Passwords match ✓ Ready to verify OTP";
+        hint.classList.add("ok");
+      } else {
+        hint.textContent = "Passwords do not match yet";
+        hint.classList.add("warn");
+      }
     }
   });
 
@@ -302,7 +331,7 @@ function initOwnerAuthPages() {
         Logger.info("SignUp", "Opening 5-step onboarding wizard...");
         notify("Account verified! Let's set up your restaurant.");
         navigating = true;
-        window.location.href = "onboarding.html";
+        window.location.href = "/pages/auth/onboarding.html";
       }
     } catch (err) {
       setAuthLoading(false);

@@ -1,5 +1,5 @@
 /**
- * Restaurant Registration & 5-Step Onboarding Wizard Controller (`onboarding.html`)
+ * Restaurant Registration & 5-Step Onboarding Wizard Controller (`/pages/auth/onboarding.html`)
  */
 import { RegistrationModel } from "../models/RegistrationModel.js";
 import { AuthRepository } from "../repo/AuthRepository.js";
@@ -71,7 +71,7 @@ function initRegistrationPage() {
     .then(async (user) => {
       if (!user) {
         Logger.warn("RegistrationController", "No active user session; redirecting to portals.html");
-        window.location.replace("portals.html");
+        window.location.replace("/pages/auth/portals.html");
         return;
       }
       restoredSession = await AuthRepository.resolveSession(user).catch((err) => {
@@ -80,7 +80,7 @@ function initRegistrationPage() {
       });
       if (!restoredSession) {
         await AuthRepository.signOut();
-        window.location.replace("portals.html");
+        window.location.replace("/pages/auth/portals.html");
         return;
       }
       Logger.success("RegistrationController", "Owner session restored", {
@@ -118,24 +118,57 @@ function initRegistrationPage() {
     }
   });
 
+  const snapshotCurrentForm = () => {
+    const form = document.querySelector("#onboarding-form");
+    if (!form) return;
+    const fd = new FormData(form);
+    for (const [k, v] of fd) {
+      if (k !== "restaurantLogoFile") data[k] = String(v).trim();
+    }
+    if (step === 3) {
+      data.chargeTaxOnBills = fd.has("chargeTaxOnBills");
+      data.priceIncludesTax = fd.has("priceIncludesTax");
+    } else if (step === 4) {
+      data.showLogoOnReceipts = fd.has("showLogoOnReceipts");
+      data.showCustomer = fd.has("showCustomer");
+    }
+  };
+
+  document.addEventListener("input", (event) => {
+    const el = event.target;
+    if (el.id === "gstNumber" || el.id === "panNumber") {
+      el.value = el.value.toUpperCase();
+    } else if (el.id === "pinCode" || el.id === "fssaiNumber") {
+      el.value = el.value.replace(/\D/g, "");
+    }
+  });
+
   document.addEventListener("click", async (event) => {
     const el = event.target.closest("[data-action]");
     if (!el) return;
     const action = el.dataset.action;
     if (action === "onboard-back") {
+      snapshotCurrentForm();
       step = Math.max(1, step - 1);
       RegistrationView.renderStep(root, step, data, logoPreviewUrl);
     } else if (action === "onboard-jump") {
+      snapshotCurrentForm();
       const targetStep = Number(el.dataset.id);
       if (targetStep >= 1 && targetStep <= 4) {
         step = targetStep;
         RegistrationView.renderStep(root, step, data, logoPreviewUrl);
       }
+    } else if (action === "set-tax-slab") {
+      const rate = Number(el.dataset.id);
+      data.defaultTaxRate = rate;
+      const input = document.querySelector("#defaultTaxRate");
+      if (input) input.value = String(rate);
+      el.closest(".tax-preset-row")?.querySelectorAll(".chip").forEach((c) => c.classList.toggle("active", c === el));
     } else if (action === "onboard-logout") {
       Logger.info("RegistrationController", "Owner signed out during onboarding");
       await AuthRepository.signOut();
       localStorage.removeItem("restroone_staff_permissions");
-      window.location.href = "portals.html";
+      window.location.href = "/pages/auth/portals.html";
     }
   });
 
@@ -191,7 +224,7 @@ function initRegistrationPage() {
       if (!uid) {
         Logger.error("RegistrationController", "User unauthenticated during setup submission");
         notify("Authentication session expired. Please sign in again.");
-        window.location.href = "portals.html";
+        window.location.href = "/pages/auth/portals.html";
         return;
       }
 
@@ -207,7 +240,7 @@ function initRegistrationPage() {
       localStorage.setItem("restroone_restaurant_id", restaurantId);
       notify("Restaurant setup complete!");
       Logger.success("RegistrationController", "Registration complete! Opening Dashboard...");
-      window.location.href = "dashboard.html";
+      window.location.href = "/pages/admin/dashboard.html";
     } catch (err) {
       Logger.error("RegistrationController", "Registration failed", err);
       ErrorHandler.setFormError(form, err);

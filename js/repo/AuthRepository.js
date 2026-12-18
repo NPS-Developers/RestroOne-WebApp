@@ -44,12 +44,24 @@ export class AuthRepository {
       hasStaffProfileHint: Boolean(hints.staffProfile),
     });
     const f = firestoreSDK;
-    const [token, userDoc] = await Promise.all([
-      user.getIdTokenResult(),
-      f.getDoc(f.doc(db, "users", user.uid)).catch((err) => {
+    const userDocRef = f.doc(db, "users", user.uid);
+    const readCachedUser = async () => {
+      if (f.getDocFromCache) {
+        const cached = await f.getDocFromCache(userDocRef).catch(() => null);
+        if (cached?.exists()) {
+          // Keep cache fresh in background without blocking page render
+          f.getDoc(userDocRef).catch(() => null);
+          return cached;
+        }
+      }
+      return f.getDoc(userDocRef).catch((err) => {
         Logger.warn("AuthRepo", "Failed to read users/{uid} doc", { uid: user.uid, code: err?.code, message: err?.message });
         return null;
-      }),
+      });
+    };
+    const [token, userDoc] = await Promise.all([
+      user.getIdTokenResult(),
+      readCachedUser(),
     ]);
     let profile = null;
     let staffDocId = "";

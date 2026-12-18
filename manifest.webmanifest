@@ -1,0 +1,70 @@
+{
+  "id": "/",
+  "name": "RestroOne — Restaurant POS & Operations",
+  "short_name": "RestroOne",
+  "description": "Fast Table POS, Kitchen Display System (KDS), Billing, Floor Tables, Inventory & Staff Workspace synced live with Firebase.",
+  "start_url": "/pages/auth/portals.html",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#f3ede5",
+  "theme_color": "#ad5c2e",
+  "categories": ["business", "productivity", "food"],
+  "icons": [
+    {
+      "src": "/assets/images/logo-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/images/logo-256.png",
+      "sizes": "256x256",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/images/logo-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/images/logo-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Table POS",
+      "short_name": "POS",
+      "description": "Take Dine-In, Take Away and Delivery orders",
+      "url": "/pages/operations/pos.html",
+      "icons": [{ "src": "/assets/images/logo-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Kitchen Display (KDS)",
+      "short_name": "Kitchen",
+      "description": "Manage live incoming KOT tickets",
+      "url": "/pages/operations/kds.html",
+      "icons": [{ "src": "/assets/images/logo-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Billing History",
+      "short_name": "Billing",
+      "description": "Settle bills and print thermal receipts",
+      "url": "/pages/operations/billing.html",
+      "icons": [{ "src": "/assets/images/logo-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Dashboard",
+      "short_name": "Overview",
+      "description": "Live sales, tables and workspace settings",
+      "url": "/pages/admin/dashboard.html",
+      "icons": [{ "src": "/assets/images/logo-192.png", "sizes": "192x192" }]
+    }
+  ]
+}

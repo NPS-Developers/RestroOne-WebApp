@@ -2,16 +2,21 @@
  * Shared Workspace State, Real-Time Firestore Sync & Cross-Page Operations Service
  * Used by all authenticated workspace controllers (`dashboard`, `pos`, `kds`, `billing`, `menu`, `staff`, `inventory`, `customers`).
  */
+import { InventoryModel } from "../models/InventoryModel.js";
+import { MenuItemModel } from "../models/MenuItemModel.js";
 import { OrderModel } from "../models/OrderModel.js";
+import { StaffModel } from "../models/StaffModel.js";
+import { TableModel } from "../models/TableModel.js";
 import { AuthRepository } from "../repo/AuthRepository.js";
 import { InventoryRepository } from "../repo/InventoryRepository.js";
 import { MenuRepository } from "../repo/MenuRepository.js";
 import { OrderRepository, settingsFromSource } from "../repo/OrderRepository.js";
 import { StaffRepository } from "../repo/StaffRepository.js";
 import { TableRepository } from "../repo/TableRepository.js";
+import { CacheStore } from "../utils/CacheStore.js";
 import { ErrorHandler } from "../utils/ErrorHandler.js";
 import { Logger } from "../utils/Logger.js";
-import { enforceRoleRouteGuard, formatOrderId, notify } from "../views/UIHelper.js";
+import { enforceRoleRouteGuard, formatOrderId, notify, registerCloudNotificationSync } from "../views/UIHelper.js";
 
 const genId = (prefix) => `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
 
@@ -20,21 +25,88 @@ let state = null;
 let unsubs = [];
 let subscriberCallbacks = new Set();
 let updateScheduled = false;
+let burstCoalesceUntil = 0;
+let batchTimer = null;
 let settingsOnlyDashboardWatch = false;
 
-const emitUpdate = () => {
+const flushUpdate = () => {
+  updateScheduled = false;
+  batchTimer = null;
+  subscriberCallbacks.forEach((cb) => cb());
+  if (state?.activeRestaurantId && state.workspaces?.[state.activeRestaurantId]) {
+    CacheStore.scheduleWorkspaceSave(state.activeRestaurantId, state.workspaces[state.activeRestaurantId]);
+  }
+};
+
+function hydrateCachedWorkspace(target, cached = {}) {
+  if (!target || !cached) return false;
+  let hydrated = false;
+  if (cached.settings && Object.keys(cached.settings).length) {
+    target.settings = { ...target.settings, ...cached.settings };
+    hydrated = true;
+  }
+  if (!target.categoryRecords.length && Array.isArray(cached.categoryRecords) && cached.categoryRecords.length) {
+    target.categoryRecords = cached.categoryRecords;
+    target.categories = Array.isArray(cached.categories) && cached.categories.length
+      ? cached.categories
+      : cached.categoryRecords.map((c) => c.name);
+    hydrated = true;
+  }
+  if (!target.menu.length && Array.isArray(cached.menu) && cached.menu.length) {
+    target.menu = cached.menu.map((m) => new MenuItemModel(m));
+    hydrated = true;
+  }
+  if (!target.floorRecords.length && Array.isArray(cached.floorRecords) && cached.floorRecords.length) {
+    target.floorRecords = cached.floorRecords;
+    target.floors = Array.isArray(cached.floors) && cached.floors.length
+      ? cached.floors
+      : cached.floorRecords.map((f) => f.name);
+    hydrated = true;
+  }
+  if (!target.tables.length && Array.isArray(cached.tables) && cached.tables.length) {
+    target.tables = cached.tables.map((t) => new TableModel(t));
+    hydrated = true;
+  }
+  if (!target.orders.length && Array.isArray(cached.orders) && cached.orders.length) {
+    target.orders = cached.orders.map((o) => new OrderModel(o));
+    hydrated = true;
+  }
+  if (!target.inventory.length && Array.isArray(cached.inventory) && cached.inventory.length) {
+    target.inventory = cached.inventory.map((i) => new InventoryModel(i));
+    hydrated = true;
+  }
+  if (!target.staff.length && Array.isArray(cached.staff) && cached.staff.length) {
+    target.staff = cached.staff.map((s) => new StaffModel(s));
+    hydrated = true;
+  }
+  if (!target.customers.length && Array.isArray(cached.customers) && cached.customers.length) {
+    target.customers = cached.customers;
+    hydrated = true;
+  }
+  return hydrated;
+}
+
+const emitUpdate = (immediate = false) => {
+  const inBurst = !immediate && Date.now() < burstCoalesceUntil;
+  if (inBurst) {
+    if (batchTimer) return;
+    batchTimer = setTimeout(flushUpdate, 18);
+    return;
+  }
+  if (batchTimer) {
+    clearTimeout(batchTimer);
+    batchTimer = null;
+  }
   if (updateScheduled) return;
   updateScheduled = true;
-  requestAnimationFrame(() => {
-    updateScheduled = false;
-    subscriberCallbacks.forEach((cb) => cb());
-  });
+  requestAnimationFrame(flushUpdate);
 };
 
 export const WorkspaceCoordinator = {
   id: genId,
   getSession: () => session,
   getSnapshot: () => (state ? state : { activeRestaurantId: "", restaurants: [], workspaces: {}, logs: [] }),
+  getCacheStats: () => CacheStore.getStats(state?.activeRestaurantId || ""),
   getWorkspace: () =>
     state?.workspaces?.[state.activeRestaurantId] || {
       settings: settingsFromSource({}),
@@ -48,6 +120,7 @@ export const WorkspaceCoordinator = {
       staff: [],
       inventory: [],
       customers: [],
+      notifications: [],
       plan: "Account Plan",
     },
   roleGuard(allowed) {
@@ -101,11 +174,19 @@ export const WorkspaceCoordinator = {
   },
   async watchRestaurant(rid, options = {}) {
     WorkspaceCoordinator.stopListeners();
+    burstCoalesceUntil = Date.now() + 130;
     if (!rid || typeof rid !== "string" || !state?.workspaces?.[rid]) {
       Logger.warn("Workspace", "Skipping listeners: invalid or missing activeRestaurantId", { rid });
       return;
     }
     const w = state.workspaces[rid];
+    CacheStore.loadWorkspaceSnapshot(rid).then((cached) => {
+      if (!cached?.data || state?.activeRestaurantId !== rid) return;
+      if (hydrateCachedWorkspace(w, cached.data)) {
+        Logger.debug("Workspace", "Hydrated from compressed local snapshot", cached.stats);
+        emitUpdate(true);
+      }
+    }).catch(() => {});
     const activeRoot = new Map();
     const tableActive = new Map();
     const completed = new Map();
@@ -115,13 +196,14 @@ export const WorkspaceCoordinator = {
     settingsOnlyDashboardWatch = settingsOnly;
     const needsDashboardData = page === "dashboard" && !settingsOnly;
     const needsOrders = !page || needsDashboardData || ["pos", "kds", "billing"].includes(page);
-    const needsCompleted = !page || needsDashboardData || page === "billing";
+    const needsCompleted = !page || needsDashboardData || ["billing", "customers"].includes(page);
     const needsMenu = !page || needsDashboardData || ["pos", "menu"].includes(page);
     const needsTables = needsOrders;
     const needsInventory = !page || needsDashboardData || page === "inventory";
     const needsStaff = !page || needsDashboardData || page === "staff";
     const needsCustomers = !page || needsDashboardData || page === "customers";
     const needsLogs = !page || needsDashboardData;
+    const needsNotifications = !page || ["dashboard", "billing", "pos", "kds", "menu", "staff", "inventory", "customers"].includes(page);
 
     Logger.debug("Workspace", "Starting Firestore listeners", {
       rid,
@@ -185,6 +267,10 @@ export const WorkspaceCoordinator = {
           } : undefined,
           onLogs: needsLogs ? (list) => {
             state.logs = list;
+            emitUpdate();
+          } : undefined,
+          onNotifications: needsNotifications ? (list) => {
+            w.notifications = list;
             emitUpdate();
           } : undefined,
         },
@@ -375,7 +461,7 @@ export const WorkspaceCoordinator = {
     }
 
     const totals = OrderModel.calculateTotals(
-      { ...draft, items: enrichedItems, discount: existing?.discount || 0 },
+      { ...draft, items: enrichedItems, discount: existing?.discount || 0, complimentary: Boolean(draft.complimentary) },
       w.settings,
     );
     const orderTypeCode = OrderModel.typeCode(draft.orderType) || "DINE_IN";
@@ -395,9 +481,10 @@ export const WorkspaceCoordinator = {
         items: itemsPayload,
         waiterId: session.uid || session.staffDocId || "",
         waiterName: session.name || "Staff",
-        customerName: draft.customerName || "",
-        customerMobile: draft.customerPhone || "",
-        specialNotes: draft.note || "",
+        customerName: draft.customerName || existing?.customerName || "",
+        customerMobile: draft.customerPhone || existing?.customerPhone || "",
+        specialNotes: draft.note || existing?.note || "",
+        complimentary: Boolean(draft.complimentary),
         appendOrderId: draft.appendOrderId || "",
         subtotal: Number(totals.subtotal),
         tax: Number(totals.tax),
@@ -512,6 +599,11 @@ export const WorkspaceCoordinator = {
     food.addons = await MenuRepository.loadAddons(food.cloudPath);
     return food.addons;
   },
+  async markCloudNotificationRead(notificationId) {
+    const rid = state?.activeRestaurantId;
+    if (!rid || !notificationId) return;
+    await OrderRepository.markNotificationRead(rid, notificationId).catch(() => {});
+  },
   async bootstrap(onReady, onData) {
     subscriberCallbacks.add(onData);
     const currentPage = typeof document !== "undefined" ? document.body?.dataset.page || "" : "";
@@ -520,7 +612,7 @@ export const WorkspaceCoordinator = {
       const user = await AuthRepository.observeAuthState();
       if (!user) {
         Logger.warn("Workspace", "No authenticated user; redirecting to portals.html", { page: currentPage });
-        window.location.replace("portals.html");
+        window.location.replace("/pages/auth/portals.html");
         return;
       }
       session = await AuthRepository.resolveSession(user);
@@ -556,6 +648,7 @@ export const WorkspaceCoordinator = {
           staff: [],
           inventory: [],
           customers: [],
+          notifications: [],
           plan: r.raw.subscription?.status || "Account Plan",
         };
       }
@@ -565,7 +658,12 @@ export const WorkspaceCoordinator = {
         workspaces,
         logs: [],
       };
-      WorkspaceCoordinator.watchRestaurant(state.activeRestaurantId);
+      const activeId = state.activeRestaurantId;
+      const warmCache = await CacheStore.loadWorkspaceSnapshot(activeId).catch(() => null);
+      if (warmCache?.data && hydrateCachedWorkspace(state.workspaces[activeId], warmCache.data)) {
+        Logger.debug("Workspace", "Warm boot from gzip snapshot", warmCache.stats);
+      }
+      WorkspaceCoordinator.watchRestaurant(activeId);
       Logger.success("Workspace", "Live Firestore sync active", {
         restaurantName: restaurants[0]?.name || "Restaurant",
         ownerName: session.name || "Team Member",
@@ -576,12 +674,15 @@ export const WorkspaceCoordinator = {
       Logger.error("Workspace", "Failed to bootstrap workspace", err);
       notify(ErrorHandler.format(err));
       await AuthRepository.signOut().catch(() => { });
-      window.location.replace("portals.html");
+      window.location.replace("/pages/auth/portals.html");
     }
   },
 };
 
 if (typeof window !== "undefined") {
+  registerCloudNotificationSync(async (cloudIds = []) => {
+    await Promise.all((cloudIds || []).map((id) => WorkspaceCoordinator.markCloudNotificationRead(id)));
+  });
   window.addEventListener("pagehide", (event) => {
     if (event.persisted) WorkspaceCoordinator.suspend();
     else WorkspaceCoordinator.disconnect();

@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#ad5c2e">
+  <meta name="description" content="RestroOne Owner & Manager Login â€” manage restaurants, floors, kitchen, and billing.">
+  <title>Owner &amp; Manager Login â€” RestroOne</title>
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js">
+  <link rel="modulepreload" href="../../js/config/firebase.js">
+  <link rel="modulepreload" href="../../js/repo/AuthRepository.js">
+  <link rel="icon" href="../../assets/images/logo-256.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/assets/images/logo-192.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="stylesheet" href="../../css/base/variables.css">
+  <link rel="stylesheet" href="../../css/base/global.css">
+  <link rel="stylesheet" href="../../css/components/loader.css">
+  <link rel="stylesheet" href="../../css/components/buttons.css">
+  <link rel="stylesheet" href="../../css/components/cards.css">
+  <link rel="stylesheet" href="../../css/components/modals.css">
+  <link rel="stylesheet" href="../../css/components/toasts.css">
+  <link rel="stylesheet" href="../../css/pages/auth.css">
+</head>
+<body data-page="owner-login" data-portal="single">
+  <main class="portal-page">
+    <div class="portal-shell">
+      <div class="portal-brand">
+        <img src="../../assets/images/logo-with-name.png" alt="RestroOne" class="desktop-brand-logo">
+        <h1>One workspace.<br><span>Every restaurant role.</span></h1>
+        <p>Live orders, kitchen statuses, floor tables, and billing synchronized 1:1 with the RestroOne Android app.</p>
+        <div class="portal-highlights">
+          <div class="portal-highlight-item"><span class="portal-highlight-dot"></span><span>Real-Time Table POS, KDS &amp; Billing Sync</span></div>
+          <div class="portal-highlight-item"><span class="portal-highlight-dot"></span><span>80mm / 58mm Thermal GST &amp; Counter UPI QR</span></div>
+          <div class="portal-highlight-item"><span class="portal-highlight-dot"></span><span>Staff Permissions &amp; Multi-Outlet Switching</span></div>
+        </div>
+      </div>
+
+      <section>
+        <nav class="portal-nav" aria-label="Portal switch">
+          <a class="portal-tab" href="/pages/auth/portals.html">All Portals</a>
+          <a class="portal-tab active" href="/pages/auth/owner-login.html" aria-current="page">Owner Login</a>
+          <a class="portal-tab" href="/pages/auth/signup.html">Register</a>
+          <a class="portal-tab" href="/pages/auth/staff-login.html">Staff Login</a>
+        </nav>
+
+        <div class="login-card">
+          <img src="../../assets/images/logo-with-name.png" alt="RestroOne" class="mobile-brand-logo">
+          <span class="badge-pill portal-badge">Single Restaurant Portal</span>
+          <h2 class="login-title">Welcome back</h2>
+          <p class="muted">Sign in to your account to continue</p>
+
+          <form id="owner-login-form" data-form="owner-login" class="form-grid">
+            <label>
+              Phone Number
+              <input
+                name="identifier"
+                type="tel"
+                inputmode="numeric"
+                autocomplete="tel-national"
+                required
+                minlength="10"
+                maxlength="10"
+                pattern="[0-9]{10}"
+                placeholder="10-digit phone number"
+              >
+            </label>
+
+            <label>
+              Password
+              <div class="password-field">
+                <input name="password" type="password" autocomplete="current-password" required minlength="6">
+                <button type="button" data-action="toggle-password" aria-label="Show password">
+                  <span class="icon" style="--icon:url('../../assets/svg/visibility.svg')" aria-hidden="true"></span>
+                </button>
+              </div>
+            </label>
+
+            <div class="row">
+              <span></span>
+              <button type="button" class="inline-link forgot-link" data-action="forgot-password">Forgot Password?</button>
+            </div>
+
+            <p class="error-message" data-form-error role="alert"></p>
+
+            <button class="button full login-submit" type="submit">Login</button>
+            <button class="button full secondary" type="button" data-action="phone-otp">Sign in with Mobile OTP</button>
+
+            <div class="notice">
+              Connected to RestroOne Cloud Workspace. Your role and restaurant access come from your verified membership.
+            </div>
+          </form>
+        </div>
+
+        <p class="portal-footer auth-switch">Don't have an account? <a href="/pages/auth/signup.html">Create Account</a> Â· <a href="/pages/auth/portals.html">Change portal</a> Â· <a href="/index.html">Home</a></p>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="modal" aria-labelledby="modal-title"></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <noscript>Please enable JavaScript to use RestroOne.</noscript>
+  <script type="module" src="../../js/controllers/LoginController.js"></script>
+  <script type="module" src="../../js/controllers/AuthPortalController.js"></script>
+</body>
+</html>
+
+
