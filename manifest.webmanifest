@@ -3,7 +3,7 @@
   "name": "RestroOne — Restaurant POS & Operations",
   "short_name": "RestroOne",
   "description": "Fast Table POS, Kitchen Display System (KDS), Billing, Floor Tables, Inventory & Staff Workspace synced live with Firebase.",
-  "start_url": "/pages/auth/portals.html",
+  "start_url": "/index.html",
   "scope": "/",
   "display": "standalone",
   "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],

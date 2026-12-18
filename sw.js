@@ -134,7 +134,7 @@ async function networkFirstNavigation(request) {
     const cache = await caches.open(SHELL_CACHE);
     const exact = await cache.match(request, { ignoreSearch: true });
     if (exact) return exact;
-    return (await cache.match("/pages/auth/portals.html")) || (await cache.match("/index.html"));
+    return (await cache.match("/index.html")) || (await cache.match("/pages/auth/portals.html"));
   }
 }
 

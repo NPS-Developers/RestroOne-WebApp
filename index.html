@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="./css/base/global.css">
   <link rel="stylesheet" href="./css/components/buttons.css">
   <link rel="stylesheet" href="./css/components/cards.css">
+  <link rel="stylesheet" href="./css/components/modals.css">
   <link rel="stylesheet" href="./css/pages/auth.css">
 </head>
 <body id="top" class="landing-page" data-page="landing">
@@ -33,7 +34,6 @@
         <a href="#workflow" data-nav-tab="workflow">Workflow</a>
         <a href="/pages/legal/pricing.html">Plans &amp; FAQ</a>
         <a href="#support" data-nav-tab="support">Support</a>
-        <button type="button" class="button small secondary" data-pwa-install hidden>Install App</button>
         <a class="button small" href="/pages/auth/portals.html">Login</a>
       </nav>
     </div>
@@ -64,7 +64,16 @@
               <strong>Google Play Store</strong>
             </span>
           </a>
-          <span class="landing-store-note">1:1 Live Cloud Sync · Web POS + Android</span>
+          <button type="button" class="play-badge windows-badge" id="windows-download-btn" data-windows-install aria-label="Download RestroOne for Windows">
+            <svg class="play-badge-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path fill="#38bdf8" d="M2 3.5 11 2.2v8.9H2V3.5zm10.2-1.5L22 .6v10.5h-9.8V2zM2 12.2h9v8.9L2 19.8v-7.6zm10.2 0H22v10.6l-9.8-1.4v-9.2z"/>
+            </svg>
+            <span>
+              <small>DOWNLOAD FOR</small>
+              <strong>Windows (PC App)</strong>
+            </span>
+          </button>
+          <span class="landing-store-note">1:1 Live Cloud Sync · Web + Windows + Android</span>
         </div>
       </div>
 
@@ -282,9 +291,54 @@
       <p>RestroOne · Restaurant Management System &amp; POS SaaS · <a href="mailto:support@restroone.co.in">support@restroone.co.in</a></p>
     </div>
   </footer>
+  <dialog id="windows-install-dialog" aria-labelledby="windows-modal-title">
+    <div class="modal-header">
+      <h2 id="windows-modal-title">Download RestroOne for Windows (PC App)</h2>
+      <button type="button" class="icon-button" id="windows-modal-close" aria-label="Close dialog">×</button>
+    </div>
+    <div class="modal-body">
+      <p class="muted" style="margin-top:0">Install RestroOne as a dedicated Windows Desktop app with its own Start Menu shortcut, Taskbar icon, offline POS cache, and fast thermal receipt printing.</p>
+      <div class="windows-install-steps">
+        <div class="windows-step-box">
+          <strong>1. Google Chrome (Windows 10 / 11)</strong>
+          <p>Click the <strong>Install RestroOne</strong> icon in the right side of the address bar, or open menu <strong>⋮ → Cast, save, and share → Install page as app…</strong></p>
+        </div>
+        <div class="windows-step-box">
+          <strong>2. Microsoft Edge (Windows 10 / 11)</strong>
+          <p>Click <strong>App available</strong> in the address bar, or open menu <strong>⋯ → Apps → Install this site as an app</strong>.</p>
+        </div>
+      </div>
+      <div class="form-actions" style="margin-top:16px">
+        <button type="button" class="button secondary" id="windows-modal-cancel">Close</button>
+        <button type="button" class="button" id="windows-direct-install">Install Desktop App Now</button>
+      </div>
+    </div>
+  </dialog>
   <script type="module">
     import { PwaManager } from "./js/utils/PwaManager.js";
     PwaManager.init();
+    const winBtn = document.getElementById("windows-download-btn");
+    const winDialog = document.getElementById("windows-install-dialog");
+    const directBtn = document.getElementById("windows-direct-install");
+    const closeWinDialog = () => { if (winDialog?.open) winDialog.close(); };
+    document.getElementById("windows-modal-close")?.addEventListener("click", closeWinDialog);
+    document.getElementById("windows-modal-cancel")?.addEventListener("click", closeWinDialog);
+    winDialog?.addEventListener("click", (e) => { if (e.target === winDialog) closeWinDialog(); });
+    winBtn?.addEventListener("click", async () => {
+      if (PwaManager.canInstall()) {
+        const accepted = await PwaManager.triggerInstall();
+        if (accepted) return;
+      }
+      if (winDialog && !winDialog.open) winDialog.showModal();
+    });
+    directBtn?.addEventListener("click", async () => {
+      if (PwaManager.canInstall()) {
+        const accepted = await PwaManager.triggerInstall();
+        if (accepted) closeWinDialog();
+        return;
+      }
+      directBtn.textContent = "Use Address Bar Install Icon (⊞)";
+    });
   </script>
   <script>
     document.querySelectorAll('.landing-nav [data-nav-tab]').forEach((link) => {
