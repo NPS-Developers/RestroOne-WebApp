@@ -254,11 +254,11 @@ body[data-page="pos"] .content {
   padding-right: 6px;
   scrollbar-gutter: stable;
 }
-.pos-menu-grid { grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 14px; }
-.pos-menu-grid .menu-card { min-width: 0; min-height: 204px; display: flex; flex-direction: column; padding: 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); box-shadow: 0 7px 20px rgba(52, 38, 30, 0.08); transition: transform .18s ease, box-shadow .18s ease; }
+.pos-menu-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.pos-menu-grid .menu-card { min-width: 0; min-height: 218px; display: flex; flex-direction: column; padding: 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); box-shadow: 0 7px 20px rgba(52, 38, 30, 0.08); transition: transform .18s ease, box-shadow .18s ease; }
 .pos-menu-grid .menu-card:hover { transform: translateY(-2px); box-shadow: 0 11px 25px rgba(52, 38, 30, 0.14); }
 .pos-menu-grid .food-icon { width: 52px; height: 52px; border-radius: 13px; background: var(--sidebar); }
-.pos-menu-grid .food-photo { height: 86px; }
+.pos-menu-grid .food-photo { height: 108px; }
 .pos-menu-grid .menu-card h3 { margin: 10px 0 4px; font-size: 14px; line-height: 1.35; overflow-wrap: break-word; }
 .pos-menu-grid .menu-card > .row:last-child { margin-top: auto; gap: 6px; }
 .pos-menu-grid .menu-card .button { min-height: 34px; border-radius: 999px; padding: 6px 12px; background: linear-gradient(135deg, var(--copper-dark), var(--copper)); border-color: var(--copper-dark); box-shadow: 0 6px 15px rgba(125, 72, 41, 0.22); white-space: nowrap; }
@@ -749,7 +749,7 @@ body[data-page="pos"] .content {
 }
 body[data-page="pos"] .page-heading { display: none; }
 body[data-page="pos"] .pos-layout {
-  grid-template-columns: 168px minmax(0, 1fr) minmax(332px, 378px);
+  grid-template-columns: 168px minmax(0, 1fr) clamp(416px, 33vw, 510px);
   gap: clamp(10px, 1.2vw, 14px);
   height: calc(100vh - 102px);
   height: calc(100dvh - 102px);
@@ -1031,10 +1031,12 @@ body[data-page="pos"] .cart-row { max-width: 100%; }
     margin-right: 0;
   }
   body[data-page="pos"] .pos-layout {
-    grid-template-columns: 152px minmax(0, 1fr) 324px;
+    grid-template-columns: 150px minmax(0, 1fr) 354px;
     gap: 10px;
   }
-  .pos-menu-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+  .pos-menu-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .pos-menu-grid .menu-card { padding: 10px; min-height: 196px; }
+  .pos-menu-grid .menu-card .button { padding: 5px 9px; font-size: 11px; }
 }
 
 @media (max-width: 850px) {
@@ -1137,7 +1139,7 @@ body[data-page="pos"] .cart-row { max-width: 100%; }
 }
 
 @media (min-width: 851px) and (max-width: 1180px) {
-  body[data-page="pos"] .pos-layout { grid-template-columns: 152px minmax(0, 1fr) 334px; height: calc(100dvh - 102px); }
+  body[data-page="pos"] .pos-layout { grid-template-columns: 150px minmax(0, 1fr) 354px; height: calc(100dvh - 102px); }
   .pos-bill-order-types .pos-order-type { font-size: 11px; padding: 0 5px; gap: 4px; }
 }
 
