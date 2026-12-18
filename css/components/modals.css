@@ -527,3 +527,129 @@ dialog[open]::backdrop {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Windows Desktop App Topbar Trigger & Popup Modal */
+.topbar-windows-button {
+  background: #edf5ff !important;
+  border-color: #bfd8f8 !important;
+  color: #1d74d8 !important;
+  box-shadow: 0 2px 6px rgba(29, 116, 216, 0.12);
+}
+
+.topbar-windows-button:hover {
+  background: #dfeeff !important;
+  border-color: #93bff3 !important;
+  transform: translateY(-1px);
+}
+
+.win-modal-title-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.win-modal-title-row small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.5px;
+}
+
+.win-modal-badge {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: #e9f3ff;
+  border: 1px solid #bfdaf9;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.win-modal-body {
+  display: grid;
+  gap: 14px;
+}
+
+.win-highlights-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.win-highlight-card {
+  padding: 11px 12px;
+  border-radius: 12px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  display: grid;
+  gap: 4px;
+}
+
+.win-highlight-card strong {
+  font-size: 12.5px;
+  color: var(--text);
+}
+
+.win-highlight-card span {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.win-install-steps {
+  display: grid;
+  gap: 9px;
+}
+
+.win-step-card {
+  padding: 11px 13px;
+  border-radius: 12px;
+  background: #f8fbff;
+  border: 1px solid #cde0f5;
+}
+
+.win-step-title {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #164f91;
+  margin-bottom: 3px;
+}
+
+.win-step-card p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.win-install-hint {
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--amber-tint);
+  border: 1px solid #e7c077;
+  color: #8a5108;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.win-modal-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.win-already-btn {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+@media (max-width: 600px) {
+  .win-highlights-grid {
+    grid-template-columns: 1fr;
+  }
+}
