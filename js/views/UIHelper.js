@@ -1030,7 +1030,10 @@ export function playAlertChime() {
 export function mountWorkspaceShell(activeSession, snapshot, workspace, activeView, allowedViews, content) {
   const root = document.querySelector("#root");
   if (!root || !activeSession) return;
+  const prevSidebarScroll = root.querySelector(".sidebar-scroll")?.scrollTop || 0;
   root.innerHTML = renderShell(activeSession, snapshot, workspace, activeView, allowedViews, content);
+  const nextSidebar = root.querySelector(".sidebar-scroll");
+  if (nextSidebar && prevSidebarScroll > 0) nextSidebar.scrollTop = prevSidebarScroll;
   PwaManager.refreshUI();
   syncBellBadge(workspace);
   const currentKeys = getLiveNotificationKeys(workspace);

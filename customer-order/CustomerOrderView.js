@@ -44,7 +44,7 @@ function renderFoodCard(item, cart) {
     <div class="qr-food-media">
       ${
         item.imageUrl
-          ? `<img class="qr-food-thumb" src="${esc(item.imageUrl)}" alt="${esc(item.name)}" loading="lazy">`
+          ? `<img class="qr-food-thumb" src="${esc(item.imageUrl)}" alt="${esc(item.name)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><div class="qr-food-emoji" aria-hidden="true" hidden>${item.emoji || "🍽️"}</div>`
           : `<div class="qr-food-emoji" aria-hidden="true">${item.emoji || "🍽️"}</div>`
       }
       ${

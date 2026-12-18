@@ -17,7 +17,7 @@ import {
   formatOrderId,
   heading,
   matches,
-  renderShell,
+  mountWorkspaceShell,
   renderSummary,
   renderWithSearchFocus,
   searchBar,
@@ -79,7 +79,7 @@ export class BillingView {
            })
            .join("")}</div>${list.length ? "" : empty("No bills in this category", "payments")}</div>`;
 
-      root.innerHTML = renderShell(session, snapshot, workspace, "billing", allowedViews, body);
+      mountWorkspaceShell(session, snapshot, workspace, "billing", allowedViews, body);
     });
   }
 

@@ -47,7 +47,7 @@ export class MenuView {
         ["Food Item", "Category", "Price", "Availability", "Actions"],
         list.map((i) => {
           const thumb = String(i.imageUrl || "").toLowerCase().startsWith("https://")
-            ? `<img src="${esc(i.imageUrl)}" alt="" style="width:28px;height:28px;border-radius:6px;object-fit:cover;vertical-align:middle;margin-right:8px;border:1px solid var(--line)" loading="lazy" referrerpolicy="no-referrer">`
+            ? `<img src="${esc(i.imageUrl)}" alt="" style="width:28px;height:28px;border-radius:6px;object-fit:cover;vertical-align:middle;margin-right:8px;border:1px solid var(--line)" loading="lazy" referrerpolicy="no-referrer" onerror="this.hidden=true">`
             : "";
           return `<tr><td>${thumb}<span class="veg-dot ${i.veg ? "" : "nonveg"}"></span><strong>${esc(i.name)}</strong><small>${i.variants.length} variants · ${i.addons.length} add-ons</small></td><td>${badge(i.category || "Menu", "purple")}</td><td><strong>${fmt(i.price)}</strong></td><td>${badge(i.available ? "Available" : "Unavailable", i.available ? "green" : "inactive")}</td><td class="actions">${btn("Edit", "edit-menu", i.id, "small secondary")}${btn(i.available ? "Disable" : "Enable", "toggle-menu", i.id, "small secondary")}${btn("Delete", "delete-menu", i.id, "small danger")}</td></tr>`;
         }),

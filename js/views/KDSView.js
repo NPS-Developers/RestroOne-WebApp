@@ -10,8 +10,8 @@ import {
   formActions,
   heading,
   matches,
+  mountWorkspaceShell,
   orderTypeChips,
-  renderShell,
   renderTicketCard,
   renderWithSearchFocus,
   searchBar,
@@ -53,7 +53,7 @@ export class KDSView {
         <div class="grid grid-3">${list.map((o) => renderTicketCard(o, workspace, session, true)).join("")}</div>
         ${list.length ? "" : empty("All caught up! No tickets to prepare right now.", "chef")}`;
 
-      root.innerHTML = renderShell(session, snapshot, workspace, "kitchen", allowedViews, body);
+      mountWorkspaceShell(session, snapshot, workspace, "kitchen", allowedViews, body);
     });
   }
 

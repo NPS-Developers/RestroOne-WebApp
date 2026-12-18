@@ -71,11 +71,22 @@ export class POSView {
                 const qtyForItem = (cart.items || [])
                   .filter((c) => c.foodId === i.id)
                   .reduce((sum, c) => sum + Number(c.quantity || 0), 0);
-                return `<article class="card menu-card">
-                  <div class="row">${String(i.imageUrl || "").toLowerCase().startsWith("https://") ? `<img class="food-photo" src="${esc(i.imageUrl)}" alt="${esc(i.name)}" loading="lazy" referrerpolicy="no-referrer">` : `<span class="food-icon">${esc(i.emoji || "\u{1F37D}")}</span>`}${badge(i.available ? "Available" : "Unavailable", i.available ? "green" : "inactive")}</div>
-                  <h3><span class="veg-dot ${i.veg ? "" : "nonveg"}"></span>${esc(i.name)}</h3>
-                  <p>${esc(i.category)}${i.variants?.length ? ` · ${i.variants.length} sizes` : ""}</p>
-                  <div class="row">
+                const hasPhoto = String(i.imageUrl || "").toLowerCase().startsWith("https://");
+                return `<article class="card menu-card ${i.available ? "" : "is-unavailable"}">
+                  <div class="pos-menu-media">
+                    ${
+                      hasPhoto
+                        ? `<img class="food-photo" src="${esc(i.imageUrl)}" alt="${esc(i.name)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.hidden=true;this.nextElementSibling.hidden=false">`
+                        : ""
+                    }
+                    <span class="food-icon" ${hasPhoto ? "hidden" : ""}>${esc(i.emoji || "\u{1F37D}")}</span>
+                    ${badge(i.available ? "Available" : "Unavailable", i.available ? "green" : "inactive")}
+                  </div>
+                  <div class="pos-menu-card-body">
+                    <h3><span class="veg-dot ${i.veg ? "" : "nonveg"}"></span><span>${esc(i.name)}</span></h3>
+                    <p>${esc(i.category)}${i.variants?.length ? ` · ${i.variants.length} sizes` : ""}</p>
+                  </div>
+                  <div class="row pos-menu-card-foot">
                     <strong>${fmt(i.price)}</strong>
                     ${
                       simpleLine && i.available

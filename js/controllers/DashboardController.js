@@ -723,8 +723,13 @@ function initDashboardPage() {
     }
   });
 
+  const resolveHashView = (raw) => {
+    const aliases = { overview: "dashboard", plans: "subscription", support: "help" };
+    return aliases[raw] || raw;
+  };
+
   window.addEventListener("hashchange", () => {
-    const target = location.hash.slice(1);
+    const target = resolveHashView(location.hash.slice(1));
     if (session && ROLE_VIEWS[session.role].includes(target) && view !== target) {
       WorkspaceCoordinator.setDashboardView(target);
       view = target;
@@ -738,7 +743,7 @@ function initDashboardPage() {
   WorkspaceCoordinator.bootstrap(
     (activeSession) => {
       session = activeSession;
-      const requested = location.hash.slice(1);
+      const requested = resolveHashView(location.hash.slice(1));
       view = ROLE_VIEWS[session.role].includes(requested) ? requested : ROLE_VIEWS[session.role][0];
       if (view === "orders") filter = "Active";
       Logger.success("Dashboard", "Entered dashboard screen", {
