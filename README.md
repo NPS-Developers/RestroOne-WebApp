@@ -9,8 +9,8 @@ Modern **Restaurant Management, POS, KDS & Billing** Progressive Web App (PWA) b
 ```text
 RestroOne-WebApp/
 ├── index.html                  # Home landing page (Hero, Features, Workflow, Android & Windows Download, Support)
-├── manifest.webmanifest        # PWA install manifest (start_url: /index.html, standalone app & shortcuts)
-├── sw.js                       # Service Worker (app shell pre-cache, Stale-While-Revalidate CSS/JS, offline fallback)
+├── manifest.webmanifest        # PWA install manifest (start_url: ./index.html, standalone app & shortcuts)
+├── sw.js                       # Service Worker (restroone-pwa-v3 relative pre-cache, Stale-While-Revalidate CSS/JS, offline fallback)
 ├── AGENTS.md                   # Core database & authentication invariants (Firestore schema + RBAC)
 ├── source_mapping.md           # Android-to-Web Firestore collections, field mappings & workflows
 │
@@ -25,7 +25,7 @@ RestroOne-WebApp/
 │   │   ├── pos.html            # Table POS order taking (Header Table Picker popup + 2x2 Checkout Dock)
 │   │   ├── kds.html            # Kitchen Display System (live KOT tickets & SLA alerts)
 │   │   ├── billing.html        # Cashier bill settlement & 80mm/58mm thermal receipts
-│   │   └── customer-order.html # Public Table QR guest self-ordering
+│   │   └── customer-order.html # Public Table QR guest self-ordering & Request Bill notifications
 │   ├── admin/                  # Restaurant management workspace
 │   │   ├── dashboard.html      # Overview, Tables, Orders, Reports, Logs, Profile & Settings Studio
 │   │   ├── menu.html           # Menu categories, items, Live Photo Preview & Web Photo Search
@@ -37,6 +37,7 @@ RestroOne-WebApp/
 │       ├── support.html        # Contact & outlet support guides
 │       ├── privacy-policy.html
 │       ├── terms-and-conditions.html
+│       ├── refund-policy.html  # Refund & Cancellation Policy
 │       └── delete-account.html
 │
 ├── css/                        # Modular stylesheet architecture
@@ -45,7 +46,7 @@ RestroOne-WebApp/
 │   └── pages/                  # auth.css, dashboard.css, pos.css, kds.css, billing.css
 │
 ├── js/                         # Layered MVC / Repository application code
-│   ├── config/                 # firebase.js (Firebase v10.8.0 SDK, Firestore persistentLocalCache)
+│   ├── config/                 # firebase.js (Firebase v10.8.0 SDK, persistentLocalCache, writeBatch) & appPaths.js (appUrl subpath resolver)
 │   ├── constants/              # AppRoleConstants.js (roles, portal types, statuses)
 │   ├── models/                 # Domain models (OrderModel, TableModel, MenuItemModel, InventoryModel, StaffModel, UserModel, RegistrationModel)
 │   ├── repo/                   # Firestore CRUD & transactions (Auth, Order, Menu, Table, Inventory, Staff, Customer, Registration)
@@ -66,13 +67,20 @@ RestroOne-WebApp/
 ## Key Architecture Highlights
 
 1. **Firestore 1:1 Android Sync (`AGENTS.md`)**
-   - Uses `restaurants/{restaurantId}` hierarchy (`menu_categories/.../menu_food_items`, `res_floors/.../floor_tables`, `active_orders`, `completed_orders`, `inventory`, `staff`, `customers`, `notifications`).
+   - Uses `restaurants/{restaurantId}` hierarchy (`menu_categories/.../menu_food_items`, `res_floors/.../floor_tables`, `active_orders`, `completed_orders`, `inventory`, `staff`, `customers`, `notifications`, `logs`) with standardized domain-mapped onboarding payloads (`ownerProfile`, `restaurantProfile`, `addressInfo`, `taxSettings`, `billingPrinterSettings`, `serviceChargeSettings`, `upiSettings`).
    - Authentication stores user profiles in `users/{uid}`, while access privileges come strictly from verified claims and protected `restaurants/{restaurantId}/members/{uid}` records.
+   - `loginOwnerByMobile` reuses `data.user` returned by `authenticateUser` to skip extra `users/{uid}` reads, `AuthRepository` resolves staff via direct `restaurants/{rid}/staff` paths, and 5-step onboarding locks the verified `ownerMobile` while preserving a separate `contactNumber`.
 
-2. **Speed, Compression & Offline Caching**
+2. **Spark Free-Tier Read/Write Optimizations**
+   - Bounded `orderBy` + `limit` queries on real-time listeners (`notifications`: 50, `logs`: 100, `completed_orders`: 100) and lazy on-demand loading for `customers` (`limit(100)`).
+   - Removed redundant `refreshOrders()` calls after real-time mutations (relying on live `onSnapshot` listeners), optimized `fetchAllOrders()` with `collectionGroup("active_orders")`, and added `writeBatch` (450-chunked) `"Mark all read"` for notifications.
+   - Graceful `permission-denied` fallbacks on optional listeners/fetches and `enforceRoleRouteGuard` support for permitted `dashboard.html#<subview>` routes (`#profile`, `#help`, `#tables`, `#orders`).
+
+3. **UI, Speed, Compression & Offline Caching**
+   - **Status-Colored Cards & Structured Logging:** Order and billing cards display status-tinted backgrounds/borders (`NEW` yellow, `PREPARING` orange, `READY`/`PAID` green, `BILLING` blue, `REJECTED`/`CANCELLED`/`DELAYED` red), and `Logger.js` provides structured `debug`/`info`/`success`/`warn`/`error` logs across auth, workspace, POS, KDS, and Billing.
    - **DataCompressor & CacheStore (`js/utils/`):** Compacts Firestore write payloads, skips duplicate settings writes via FNV-1a fingerprinting, and stores gzip-compressed workspace snapshots in IndexedDB (`restroone_perf_cache_v1`) for instant warm page hydration.
    - **ImageCompressor (`js/utils/Compressor.js` & `StorageService.js`):** Resizes and adaptively compresses food photos (`<= 140 KB`, WebP/JPEG) and square restaurant logos (`<= 65 KB`) before uploading with immutable cache headers.
-   - **PWA (`manifest.webmanifest`, `sw.js`, `PwaManager.js`):** Opens cleanly at `/index.html` on launch, pre-caches app shell assets for offline resilience, and offers **Download for Windows (PC App)** + **Google Play Store** exclusively on the Home page.
+   - **PWA & GitHub Pages Subpath Routing (`manifest.webmanifest`, `sw.js`, `appPaths.js`, `PwaManager.js`):** Uses relative HTML links and `appUrl()` (`import.meta.url`) so navigation, QR URLs, and PWA assets work on both GitHub Pages subpaths (`/RestroOne-WebApp/`) and root domains.
 
 ---
 
