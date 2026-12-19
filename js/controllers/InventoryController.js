@@ -4,6 +4,7 @@
  * Supports add/adjust stock quantities, set thresholds, and delete items.
  * Items at or below minThreshold are highlighted red.
  */
+import { appUrl } from "../config/appPaths.js";
 import { ROLE_VIEWS } from "../models/UserModel.js";
 import { AuthRepository } from "../repo/AuthRepository.js";
 import { InventoryRepository } from "../repo/InventoryRepository.js";
@@ -52,7 +53,7 @@ function initInventoryPage() {
       renderPage();
     },
     onNavigateLocal: (view) => {
-      if (view !== "inventory") window.location.href = `/pages/admin/dashboard.html#${view}`;
+      if (view !== "inventory") window.location.href = appUrl(`pages/admin/dashboard.html#${view}`);
     },
   });
 

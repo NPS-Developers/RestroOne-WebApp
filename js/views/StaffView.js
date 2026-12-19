@@ -2,6 +2,7 @@
  * Staff Roster Management View (`/pages/admin/dashboard.html#staff`)
  * Pure UI rendering for staff accounts, roles, shifts, permissions, and Active/Disabled toggles.
  */
+import { appUrl } from "../config/appPaths.js";
 import { STAFF_MODULES } from "../repo/StaffRepository.js";
 import {
   badge,
@@ -151,7 +152,7 @@ export class StaffView {
       ${
         id
           ? ""
-          : `<label>Login Password *<div class="password-field"><input name="password" type="password" required minlength="4" maxlength="64" placeholder="Min 4 chars for staff login"><button type="button" data-action="toggle-password" aria-label="Show password"><span class="icon" style="--icon:url('/assets/svg/visibility.svg')" aria-hidden="true"></span></button></div></label>`
+          : `<label>Login Password *<div class="password-field"><input name="password" type="password" required minlength="4" maxlength="64" placeholder="Min 4 chars for staff login"><button type="button" data-action="toggle-password" aria-label="Show password"><span class="icon" style="--icon:url('${appUrl("assets/svg/visibility.svg")}')" aria-hidden="true"></span></button></div></label>`
       }
       <div class="span-2 form-section-label">2. Role, Shift &amp; Payroll</div>
       ${select("Role *", "role", ["Manager", "Waiter", "Kitchen", "Cashier"], role)}

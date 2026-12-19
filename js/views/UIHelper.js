@@ -1150,7 +1150,7 @@ export function bindSharedShellEvents({
       window.location.href = `${route}${query}`;
       return;
     }
-    window.location.href = `/pages/admin/dashboard.html${query}#${targetView}`;
+    window.location.href = appUrl(`pages/admin/dashboard.html${query}#${targetView}`);
   };
 
   const initialDesktopOpen =
@@ -1202,7 +1202,7 @@ export function bindSharedShellEvents({
           return;
         }
       } else if (page !== "dashboard") {
-        window.location.href = `/pages/admin/dashboard.html#${targetView}`;
+        window.location.href = appUrl(`pages/admin/dashboard.html#${targetView}`);
         return;
       }
       if (onNavigateLocal) onNavigateLocal(targetView);

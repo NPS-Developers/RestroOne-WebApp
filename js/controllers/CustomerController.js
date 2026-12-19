@@ -3,6 +3,7 @@
  * Orchestrates live Firestore customer data via OrderRepository (customers collection)
  * and CustomerView. Read-only view — no CRUD operations on customers.
  */
+import { appUrl } from "../config/appPaths.js";
 import { ROLE_VIEWS } from "../models/UserModel.js";
 import { AuthRepository } from "../repo/AuthRepository.js";
 import { ErrorHandler } from "../utils/ErrorHandler.js";
@@ -49,7 +50,7 @@ function initCustomerPage() {
       renderPage();
     },
     onNavigateLocal: (view) => {
-      if (view !== "customers") window.location.href = `/pages/admin/dashboard.html#${view}`;
+      if (view !== "customers") window.location.href = appUrl(`pages/admin/dashboard.html#${view}`);
     },
   });
 

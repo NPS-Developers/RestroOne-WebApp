@@ -234,7 +234,7 @@ function initDashboardPage() {
         return;
       }
       if (a === "new-order") { window.location.href = appUrl("pages/operations/pos.html"); return; }
-      if (a === "table-order") { window.location.href = `/pages/operations/pos.html#table=${encodeURIComponent(id)}`; return; }
+      if (a === "table-order") { window.location.href = appUrl(`pages/operations/pos.html#table=${encodeURIComponent(id)}`); return; }
       if (a === "table-more") {
         const table = w.tables.find((item) => item.id === id);
         if (!table) throw new Error("Table not found");
@@ -292,8 +292,8 @@ function initDashboardPage() {
         return;
       }
       if (a === "order-detail") { showOrderDetailModal(WorkspaceCoordinator.findOrder(id), w, session); return; }
-      if (a === "append-order") { window.location.href = `/pages/operations/pos.html#append=${encodeURIComponent(id)}`; return; }
-      if (a === "settle") { window.location.href = `/pages/operations/billing.html#${encodeURIComponent(id)}`; return; }
+      if (a === "append-order") { window.location.href = appUrl(`pages/operations/pos.html#append=${encodeURIComponent(id)}`); return; }
+      if (a === "settle") { window.location.href = appUrl(`pages/operations/billing.html#${encodeURIComponent(id)}`); return; }
       if (a === "transition") {
         const [orderId, status] = id.split(":");
         await WorkspaceCoordinator.transitionOrder(orderId, status);

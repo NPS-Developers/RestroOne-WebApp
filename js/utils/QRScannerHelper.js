@@ -3,6 +3,7 @@
  * Uses `navigator.mediaDevices.getUserMedia` + `BarcodeDetector` (with manual URL fallback)
  * to scan RestroOne Table QR codes and route staff to `/pages/operations/pos.html#table=<tableId>`.
  */
+import { appUrl } from "../config/appPaths.js";
 import { ErrorHandler } from "./ErrorHandler.js";
 import { Logger } from "./Logger.js";
 import { closeModal, showModal } from "../views/UIHelper.js";
@@ -40,7 +41,7 @@ export function handleScannedQRText(rawText) {
     stopQRScanner();
     closeModal();
     ErrorHandler.showToast(`Opening ${tableName || tableId} in POS...`);
-    window.location.href = `/pages/operations/pos.html#table=${encodeURIComponent(tableId)}`;
+    window.location.href = appUrl(`pages/operations/pos.html#table=${encodeURIComponent(tableId)}`);
     return true;
   } catch (err) {
     Logger.warn("QRScanner", "Unrecognized QR payload", { text, error: err?.message });

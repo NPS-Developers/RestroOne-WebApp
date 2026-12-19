@@ -106,7 +106,7 @@ function initBillingPage() {
       }
       if (a === "append-order") {
         Logger.info("Billing", "Navigating to append items in POS", { orderId: id });
-        window.location.href = `/pages/operations/pos.html#append=${encodeURIComponent(id)}`;
+        window.location.href = appUrl(`pages/operations/pos.html#append=${encodeURIComponent(id)}`);
         return;
       }
       if (a === "request-bill") {

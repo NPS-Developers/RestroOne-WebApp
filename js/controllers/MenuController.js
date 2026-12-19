@@ -3,6 +3,7 @@
  * Orchestrates live Firestore menu data via MenuRepository and MenuView.
  * Supports add/edit/delete of categories and food items.
  */
+import { appUrl } from "../config/appPaths.js";
 import { ROLE_VIEWS } from "../models/UserModel.js";
 import { AuthRepository } from "../repo/AuthRepository.js";
 import { MenuRepository } from "../repo/MenuRepository.js";
@@ -85,7 +86,7 @@ function initMenuPage() {
       renderPage();
     },
     onNavigateLocal: (view) => {
-      if (view !== "menu") window.location.href = `/pages/admin/dashboard.html#${view}`;
+      if (view !== "menu") window.location.href = appUrl(`pages/admin/dashboard.html#${view}`);
     },
   });
 

@@ -3,6 +3,7 @@
  * Orchestrates live Firestore staff data via StaffRepository and StaffView.
  * Supports create, edit, toggle status, and delete staff members.
  */
+import { appUrl } from "../config/appPaths.js";
 import { ROLE_VIEWS } from "../models/UserModel.js";
 import { AuthRepository } from "../repo/AuthRepository.js";
 import { StaffRepository } from "../repo/StaffRepository.js";
@@ -68,7 +69,7 @@ function initStaffPage() {
       renderPage();
     },
     onNavigateLocal: (view) => {
-      if (view !== "staff") window.location.href = `/pages/admin/dashboard.html#${view}`;
+      if (view !== "staff") window.location.href = appUrl(`pages/admin/dashboard.html#${view}`);
     },
   });
 

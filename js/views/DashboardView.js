@@ -184,8 +184,7 @@ export class DashboardView {
   static openTableQRModal(table, restaurantId) {
     const floorId = table.floorId || "default_floor";
     const floorName = table.floor || "Ground Floor";
-    const relativePath = `/pages/operations/customer-order.html?restaurantId=${encodeURIComponent(restaurantId)}&floorId=${encodeURIComponent(floorId)}&tableId=${encodeURIComponent(table.id)}&tableName=${encodeURIComponent(table.name)}&floorName=${encodeURIComponent(floorName)}`;
-    const fullUrl = new URL(relativePath, window.location.href).href;
+    const fullUrl = appUrl(`pages/operations/customer-order.html?restaurantId=${encodeURIComponent(restaurantId)}&floorId=${encodeURIComponent(floorId)}&tableId=${encodeURIComponent(table.id)}&tableName=${encodeURIComponent(table.name)}&floorName=${encodeURIComponent(floorName)}`);
     let qrImgSrc = "";
     try {
       qrImgSrc = generateQRDataUrl(fullUrl, 240);
