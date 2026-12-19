@@ -2,6 +2,7 @@
  * Restaurant Registration 5-Step Wizard View (`/pages/auth/onboarding.html`)
  * Pure DOM rendering for Steps 1–5 and 4-card summary review with Edit jumps.
  */
+import { appUrl } from "../config/appPaths.js";
 import { RegistrationModel } from "../models/RegistrationModel.js";
 import { Logger } from "../utils/Logger.js";
 import { check, esc, field, select } from "./UIHelper.js";
@@ -137,7 +138,7 @@ export class RegistrationView {
         </div>
       `;
     } else if (step === 4) {
-      const preview = logoPreviewUrl || data.restaurantLogoUri || "/assets/images/logo.png";
+      const preview = logoPreviewUrl || data.restaurantLogoUri || appUrl("assets/images/logo.png");
       fields = `
         <div class="row-start" style="gap:16px;align-items:center">
           <img id="onboarding-logo-preview" src="${esc(preview)}" alt="Restaurant logo preview" style="width:72px;height:72px;border-radius:14px;object-fit:cover;border:1px solid var(--line);background:#fff">

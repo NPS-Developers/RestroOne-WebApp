@@ -2,6 +2,7 @@
  * Dashboard & Manager Workspace View Rendering (`/pages/admin/dashboard.html`)
  * Pure UI templates & modal dialogs — NO Firestore/Cloud Function calls.
  */
+import { appUrl } from "../config/appPaths.js";
 import { OrderModel } from "../models/OrderModel.js";
 import { generateQRDataUrl } from "../utils/QRCodeGenerator.js";
 import {
@@ -451,7 +452,7 @@ export class DashboardView {
       `<div class="settings-studio">
         <article class="card settings-hero">
           <div class="settings-hero-left">
-            <img class="settings-hero-logo" src="${esc(s.logoUrl || "/assets/images/logo-256.png")}" alt="Outlet logo">
+            <img class="settings-hero-logo" src="${esc(s.logoUrl || appUrl("assets/images/logo-256.png"))}" alt="Outlet logo">
             <div class="settings-hero-meta">
               <div class="row-start" style="gap:8px">
                 <h2>${esc(s.restaurantName || "Restaurant")}</h2>
@@ -589,7 +590,7 @@ export class DashboardView {
     const soundOn = typeof localStorage === "undefined" || localStorage.getItem("restroone_sound_alerts") !== "0";
     let fields = "";
     if (kind === "business") {
-      fields = `<div class="row-start" style="gap:14px;align-items:center"><img src="${esc(settings.logoUrl || "/assets/images/logo-256.png")}" alt="Outlet Logo" style="width:58px;height:58px;border-radius:12px;object-fit:cover;border:1px solid var(--line);background:#fff"><label style="flex:1">Update Restaurant Logo (1:1 Crop)<input name="logoFile" type="file" accept="image/png,image/jpeg,image/webp"></label></div><div class="form-grid two">${field("Restaurant Name *", "restaurantName", settings.restaurantName, "text", 'required maxlength="100"')}${select("Business Type", "businessType", ["Restaurant", "Fine Dining", "Fast Food / QSR", "Café & Bakery", "Dhaba / Local Eatery", "Bar & Pub", "Cloud Kitchen", "Other"], settings.businessType || "Restaurant")}${field("Owner Name", "ownerName", settings.ownerName, "text", 'maxlength="100"')}${field("Contact Number", "phone", settings.phone, "tel", 'maxlength="15"')}${field("GSTIN", "gstin", settings.gstin, "text", 'maxlength="15"')}${field("FSSAI Number", "fssai", settings.fssai, "text", 'maxlength="20"')}</div><label>Address<textarea name="address" maxlength="400">${esc(settings.address)}</textarea></label>`;
+      fields = `<div class="row-start" style="gap:14px;align-items:center"><img src="${esc(settings.logoUrl || appUrl("assets/images/logo-256.png"))}" alt="Outlet Logo" style="width:58px;height:58px;border-radius:12px;object-fit:cover;border:1px solid var(--line);background:#fff"><label style="flex:1">Update Restaurant Logo (1:1 Crop)<input name="logoFile" type="file" accept="image/png,image/jpeg,image/webp"></label></div><div class="form-grid two">${field("Restaurant Name *", "restaurantName", settings.restaurantName, "text", 'required maxlength="100"')}${select("Business Type", "businessType", ["Restaurant", "Fine Dining", "Fast Food / QSR", "Café & Bakery", "Dhaba / Local Eatery", "Bar & Pub", "Cloud Kitchen", "Other"], settings.businessType || "Restaurant")}${field("Owner Name", "ownerName", settings.ownerName, "text", 'maxlength="100"')}${field("Contact Number", "phone", settings.phone, "tel", 'maxlength="15"')}${field("GSTIN", "gstin", settings.gstin, "text", 'maxlength="15"')}${field("FSSAI Number", "fssai", settings.fssai, "text", 'maxlength="20"')}</div><label>Address<textarea name="address" maxlength="400">${esc(settings.address)}</textarea></label>`;
     } else if (kind === "hours") {
       fields = `<div class="form-grid two">${field("Opening Time", "openingTime", settings.openingTime || "09:00", "time")}${field("Closing Time", "closingTime", settings.closingTime || "23:00", "time")}${field("Open Days", "openDays", settings.openDays || "7 / 7", "text", 'maxlength="40" placeholder="Mon – Sun or 7 / 7"')}${field("WhatsApp Order / Support No.", "whatsappNumber", settings.whatsappNumber || "", "tel", 'maxlength="15" placeholder="+91 9876543210"')}</div>`;
     } else if (kind === "tax") {

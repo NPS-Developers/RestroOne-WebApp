@@ -1,6 +1,7 @@
 /**
  * Restaurant Registration & 5-Step Onboarding Wizard Controller (`/pages/auth/onboarding.html`)
  */
+import { appUrl } from "../config/appPaths.js";
 import { RegistrationModel } from "../models/RegistrationModel.js";
 import { AuthRepository } from "../repo/AuthRepository.js";
 import { RegistrationRepository } from "../repo/RegistrationRepository.js";
@@ -71,7 +72,7 @@ function initRegistrationPage() {
     .then(async (user) => {
       if (!user) {
         Logger.warn("RegistrationController", "No active user session; redirecting to portals.html");
-        window.location.replace("/pages/auth/portals.html");
+        window.location.replace(appUrl("pages/auth/portals.html"));
         return;
       }
       restoredSession = await AuthRepository.resolveSession(user).catch((err) => {
@@ -80,7 +81,7 @@ function initRegistrationPage() {
       });
       if (!restoredSession) {
         await AuthRepository.signOut();
-        window.location.replace("/pages/auth/portals.html");
+        window.location.replace(appUrl("pages/auth/portals.html"));
         return;
       }
       Logger.success("RegistrationController", "Owner session restored", {
@@ -168,7 +169,7 @@ function initRegistrationPage() {
       Logger.info("RegistrationController", "Owner signed out during onboarding");
       await AuthRepository.signOut();
       localStorage.removeItem("restroone_staff_permissions");
-      window.location.href = "/pages/auth/portals.html";
+      window.location.href = appUrl("pages/auth/portals.html");
     }
   });
 
@@ -224,7 +225,7 @@ function initRegistrationPage() {
       if (!uid) {
         Logger.error("RegistrationController", "User unauthenticated during setup submission");
         notify("Authentication session expired. Please sign in again.");
-        window.location.href = "/pages/auth/portals.html";
+        window.location.href = appUrl("pages/auth/portals.html");
         return;
       }
 
@@ -240,7 +241,7 @@ function initRegistrationPage() {
       localStorage.setItem("restroone_restaurant_id", restaurantId);
       notify("Restaurant setup complete!");
       Logger.success("RegistrationController", "Registration complete! Opening Dashboard...");
-      window.location.href = "/pages/admin/dashboard.html";
+      window.location.href = appUrl("pages/admin/dashboard.html");
     } catch (err) {
       Logger.error("RegistrationController", "Registration failed", err);
       ErrorHandler.setFormError(form, err);

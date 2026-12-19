@@ -2,6 +2,7 @@
  * Public Customer QR Ordering Controller (`customer-order.html`)
  * Reads table QR URL parameters, loads live menu, manages cart, submits orders, and tracks live status.
  */
+import { appUrl } from "../js/config/appPaths.js";
 import { OrderModel } from "../js/models/OrderModel.js";
 import { ErrorHandler } from "../js/utils/ErrorHandler.js";
 import { Logger } from "../js/utils/Logger.js";
@@ -47,7 +48,7 @@ async function initCustomerOrderPage() {
   let context = {
     restaurantId,
     restaurantName: "RestroOne",
-    logoUrl: "/assets/images/logo.png",
+    logoUrl: appUrl("assets/images/logo.png"),
     floorName: paramFloorName,
     settings: {},
   };

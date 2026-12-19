@@ -2,6 +2,7 @@
  * Shared UI Rendering, Modal, Toast, CSV Export & Workspace Shell View Helpers
  * Pure View / DOM manipulation layer — NO Firebase calls or repository imports.
  */
+import { appUrl } from "../config/appPaths.js";
 import { OrderModel } from "../models/OrderModel.js";
 import { ROLE_VIEWS } from "../models/UserModel.js";
 import { getLandingPageForRole, isPageAllowedForRole } from "../services/AuthService.js";
@@ -72,13 +73,13 @@ export const VIEW_META = {
 };
 
 const PAGE_ROUTES = {
-  pos: "/pages/operations/pos.html",
-  kitchen: "/pages/operations/kds.html",
-  billing: "/pages/operations/billing.html",
-  menu: "/pages/admin/menu.html",
-  staff: "/pages/admin/staff.html",
-  inventory: "/pages/admin/inventory.html",
-  customers: "/pages/admin/customers.html",
+  pos: appUrl("pages/operations/pos.html"),
+  kitchen: appUrl("pages/operations/kds.html"),
+  billing: appUrl("pages/operations/billing.html"),
+  menu: appUrl("pages/admin/menu.html"),
+  staff: appUrl("pages/admin/staff.html"),
+  inventory: appUrl("pages/admin/inventory.html"),
+  customers: appUrl("pages/admin/customers.html"),
 };
 
 const modalEl = () => document.querySelector("#modal");
@@ -114,9 +115,9 @@ export const icon = (n) => {
   }
   return `<img class="icon" src="${esc(src)}" alt="" aria-hidden="true" decoding="async">`;
 };
-const navIcon = (n) => `<img class="nav-icon" src="/assets/svg/${esc(n)}.svg" alt="" aria-hidden="true" decoding="async">`;
+const navIcon = (n) => `<img class="nav-icon" src="${appUrl(`assets/svg/${esc(n)}.svg`)}" alt="" aria-hidden="true" decoding="async">`;
 const topbarIcon = (n, className = "topbar-svg") =>
-  `<img class="${className}" src="/assets/svg/${esc(n)}.svg" alt="" aria-hidden="true" decoding="async">`;
+  `<img class="${className}" src="${appUrl(`assets/svg/${esc(n)}.svg`)}" alt="" aria-hidden="true" decoding="async">`;
 
 function renderUniversalSearchResults(query, activeSession, snapshot, workspace) {
   const normalizedQuery = String(query || "").trim().toLowerCase();
@@ -596,7 +597,7 @@ export function confirmAction(title, text, action, id) {
 }
 
 export function loginRedirectUrl() {
-  return "/pages/auth/portals.html";
+  return appUrl("pages/auth/portals.html");
 }
 
 /**
@@ -749,7 +750,7 @@ export function renderTicketCard(o, w, activeSession, kitchen = false) {
       ? ["SERVED", "BILLING"].includes(o.sourceStatus)
       : ["READY", "SERVED", "BILLING"].includes(o.sourceStatus)) &&
     ["Cashier", "Owner", "Manager"].includes(activeSession.role);
-  return `<article class="card ticket ${o.status.toLowerCase()}${isSlaOverdue ? " sla-overdue" : ""}">
+  return `<article class="card ticket ${o.status.toLowerCase()}${o.paid ? " paid" : ""}${isSlaOverdue ? " sla-overdue" : ""}">
     <div class="row"><h3 style="margin:0">${esc(formatOrderId(o))}</h3><div class="row-start" style="gap:6px">${isSlaOverdue ? badge("DELAYED", "rejected") : ""}${badge(badgeMeta.label, badgeMeta.style)}</div></div>
     <div class="ticket-meta"><span>${esc(tableName(o, w))} · ${esc(o.orderType)}</span><span>${ago(o.createdAt)}</span></div>
     <div class="ticket-lines">${o.items
@@ -825,7 +826,7 @@ export function showReceiptModal(o, w, { settledJustNow = false } = {}) {
     `<article class="receipt thermal-receipt${paperClass}" id="thermal-receipt">
       <!-- ── RESTAURANT HEADER ── -->
       <header class="receipt-header">
-        ${s.showLogo ? `<img src="${esc(s.logoUrl || "/assets/images/logo-256.png")}" alt="Logo" class="receipt-logo">` : ""}
+        ${s.showLogo ? `<img src="${esc(s.logoUrl || appUrl("assets/images/logo-256.png"))}" alt="Logo" class="receipt-logo">` : ""}
         <h2 class="receipt-restaurant-name">${esc(s.restaurantName)}</h2>
         ${s.address ? `<p class="receipt-address">${esc(s.address)}</p>` : ""}
         ${s.phone ? `<p class="receipt-phone">Tel: ${esc(s.phone)}</p>` : ""}
@@ -937,7 +938,7 @@ export function renderShell(activeSession, snapshot, workspace, activeView, allo
     <button type="button" class="nav-backdrop" data-action="close-nav" aria-label="Close navigation" tabindex="-1"></button>
     <aside class="sidebar" id="workspace-sidebar">
       <div class="brand">
-        <img src="${esc(workspace.settings?.logoUrl || "/assets/images/logo-256.png")}" alt="RestroOne">
+        <img src="${esc(workspace.settings?.logoUrl || appUrl("assets/images/logo-256.png"))}" alt="RestroOne">
         <div><strong>RestroOne</strong><small>RESTAURANT WORKSPACE</small></div>
       </div>
       <div class="sidebar-scroll">
@@ -977,8 +978,8 @@ export function renderShell(activeSession, snapshot, workspace, activeView, allo
           <button type="button" class="icon-button topbar-windows-button" data-action="windows-download-modal" data-windows-topbar hidden title="Download RestroOne for Windows (PC App)" aria-label="Download RestroOne for Windows"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="#1d74d8" d="M2 3.5 11 2.2v8.9H2V3.5zm10.2-1.5L22 .6v10.5h-9.8V2zM2 12.2h9v8.9L2 19.8v-7.6zm10.2 0H22v10.6l-9.8-1.4v-9.2z"/></svg></button>
           ${["Owner", "Manager", "Waiter", "Cashier"].includes(activeSession.role) ? '<button type="button" class="button small secondary scan-qr-button" data-action="scan-qr" title="Scan Table QR" aria-label="Scan Table QR"><svg class="scan-qr-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="4" height="4" rx="0.5"/><rect x="13" y="7" width="4" height="4" rx="0.5"/><rect x="7" y="13" width="4" height="4" rx="0.5"/><path d="M13 13h4v4h-4z"/></svg><span class="scan-qr-label">Scan QR</span></button>' : ""}
           <button type="button" class="button small topbar-new-order-button" data-action="new-order" title="New Order" aria-label="New Order">${icon("add")}<span>New Order</span></button>
-          <span class="date-label muted"><img class="topbar-svg" src="/assets/svg/calendar.svg" alt="" aria-hidden="true"><small>${new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}</small></span>
-          <label class="workspace-picker" title="Switch Restaurant"><img class="topbar-svg" src="/assets/svg/restaurant.svg" alt="" aria-hidden="true"><select class="workspace-select" id="workspace-select" aria-label="Restaurant workspace">
+          <span class="date-label muted"><img class="topbar-svg" src="${appUrl("assets/svg/calendar.svg")}" alt="" aria-hidden="true"><small>${new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}</small></span>
+          <label class="workspace-picker" title="Switch Restaurant"><img class="topbar-svg" src="${appUrl("assets/svg/restaurant.svg")}" alt="" aria-hidden="true"><select class="workspace-select" id="workspace-select" aria-label="Restaurant workspace">
             ${snapshot.restaurants
               .filter((r) => !["DISABLED", "DELETED", "SUSPENDED"].includes(r.status))
               .map(
@@ -991,7 +992,7 @@ export function renderShell(activeSession, snapshot, workspace, activeView, allo
           <div class="global-search">
             <button class="icon-button" data-action="toggle-search" aria-label="Open universal search" aria-expanded="false" aria-controls="universal-search-panel" title="Search (Ctrl+K)">${topbarIcon("search")}</button>
             <div class="global-search-panel" id="universal-search-panel" hidden>
-              <label class="global-search-field"><span class="sr-only">Search workspace</span><img class="topbar-svg" src="/assets/svg/search.svg" alt="" aria-hidden="true"><input id="universal-search" type="text" autocomplete="off" placeholder="Search pages and workspace records…"><button type="button" class="global-search-close" data-action="close-search" aria-label="Close search">${topbarIcon("close")}</button></label>
+              <label class="global-search-field"><span class="sr-only">Search workspace</span><img class="topbar-svg" src="${appUrl("assets/svg/search.svg")}" alt="" aria-hidden="true"><input id="universal-search" type="text" autocomplete="off" placeholder="Search pages and workspace records…"><button type="button" class="global-search-close" data-action="close-search" aria-label="Close search">${topbarIcon("close")}</button></label>
               <div class="global-search-results" id="universal-search-results" role="listbox" aria-label="Search results"></div>
               <small class="global-search-hint">Search pages and records available in this workspace view</small>
             </div>
@@ -1050,7 +1051,7 @@ export function mountWorkspaceShell(activeSession, snapshot, workspace, activeVi
       const { pushEnabled } = getNotificationPreferences();
       if (pushEnabled && document.hidden) {
         try {
-          new window.Notification("RestroOne Alert", { body: msg, icon: "/assets/images/logo-256.png" });
+          new window.Notification("RestroOne Alert", { body: msg, icon: appUrl("assets/images/logo-256.png") });
         } catch {
           /* ignore OS notification errors */
         }
@@ -1233,7 +1234,7 @@ export function bindSharedShellEvents({
         return;
       }
       if (a === "new-order") {
-        window.location.href = "/pages/operations/pos.html";
+        window.location.href = appUrl("pages/operations/pos.html");
         return;
       }
       if (a === "toggle-search") {

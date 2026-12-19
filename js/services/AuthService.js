@@ -2,6 +2,7 @@
  * Role Workspace Routing & Route-Guard Service
  * Maps staff/owner roles to dedicated HTML workspaces and enforces RBAC page access.
  */
+import { appUrl } from "../config/appPaths.js";
 import { AppRoleConstants } from "../constants/AppRoleConstants.js";
 import { Logger } from "../utils/Logger.js";
 
@@ -86,17 +87,17 @@ export function getLandingPageForRole(role) {
   switch (normalizedRole) {
     case AppRoleConstants.ROLE_WAITER: // "waiter_staff"
     case "waiter":
-      return "/pages/operations/pos.html"; // Waiter POS Order Taking Workspace
+      return appUrl("pages/operations/pos.html"); // Waiter POS Order Taking Workspace
 
     case AppRoleConstants.ROLE_CHEF: // "chef"
     case "chef_staff":
     case "cook":
     case "kitchen":
-      return "/pages/operations/kds.html"; // Kitchen Display System (Chef Workspace)
+      return appUrl("pages/operations/kds.html"); // Kitchen Display System (Chef Workspace)
 
     case AppRoleConstants.ROLE_CASHIER: // "cashier"
     case "billing":
-      return "/pages/operations/billing.html"; // Cashier Settlement Workspace
+      return appUrl("pages/operations/billing.html"); // Cashier Settlement Workspace
 
     case AppRoleConstants.ROLE_MANAGER: // "manager"
     case AppRoleConstants.ROLE_OWNER_SINGLE: // "owner_single"
@@ -105,10 +106,10 @@ export function getLandingPageForRole(role) {
     case "admin":
     case "master":
     case "super_admin":
-      return "/pages/admin/dashboard.html"; // Manager Workspace
+      return appUrl("pages/admin/dashboard.html"); // Manager Workspace
 
     default:
-      return AppRoleConstants.ROLE_WORKSPACE_MAP[normalizedRole] || "/pages/operations/pos.html";
+      return appUrl(AppRoleConstants.ROLE_WORKSPACE_MAP[normalizedRole] || "pages/operations/pos.html");
   }
 }
 

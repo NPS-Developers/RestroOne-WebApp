@@ -2,6 +2,7 @@
  * Manager & Owner Workspace Controller (`/pages/admin/dashboard.html`)
  * Coordinates real-time Firestore Repositories, Workspace state, and DashboardView.
  */
+import { appUrl } from "../config/appPaths.js";
 import { OrderModel } from "../models/OrderModel.js";
 import { ROLE_VIEWS } from "../models/UserModel.js";
 import { AuthRepository } from "../repo/AuthRepository.js";
@@ -170,7 +171,7 @@ function initDashboardPage() {
     if (!session || !ROLE_VIEWS[session.role].includes(v)) return;
     Logger.debug("Dashboard", "Navigating view", { from: view, to: v });
     if (["pos", "kitchen", "billing", "menu", "staff", "inventory", "customers"].includes(v)) {
-      const routes = { pos: "/pages/operations/pos.html", kitchen: "/pages/operations/kds.html", billing: "/pages/operations/billing.html", menu: "/pages/admin/menu.html", staff: "/pages/admin/staff.html", inventory: "/pages/admin/inventory.html", customers: "/pages/admin/customers.html" };
+      const routes = { pos: appUrl("pages/operations/pos.html"), kitchen: appUrl("pages/operations/kds.html"), billing: appUrl("pages/operations/billing.html"), menu: appUrl("pages/admin/menu.html"), staff: appUrl("pages/admin/staff.html"), inventory: appUrl("pages/admin/inventory.html"), customers: appUrl("pages/admin/customers.html") };
       window.location.href = routes[v];
       return;
     }
@@ -232,7 +233,7 @@ function initDashboardPage() {
         renderDashboardPage();
         return;
       }
-      if (a === "new-order") { window.location.href = "/pages/operations/pos.html"; return; }
+      if (a === "new-order") { window.location.href = appUrl("pages/operations/pos.html"); return; }
       if (a === "table-order") { window.location.href = `/pages/operations/pos.html#table=${encodeURIComponent(id)}`; return; }
       if (a === "table-more") {
         const table = w.tables.find((item) => item.id === id);

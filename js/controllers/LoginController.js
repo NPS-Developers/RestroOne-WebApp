@@ -2,6 +2,7 @@
  * Owner Login & Sign Up Controller
  * Handles `/index.html` and `/pages/auth/signup.html` using AuthRepository & UIHelper.
  */
+import { appUrl } from "../config/appPaths.js";
 import { AuthRepository } from "../repo/AuthRepository.js";
 import { landingPageFor } from "../models/UserModel.js";
 import { ErrorHandler } from "../utils/ErrorHandler.js";
@@ -331,7 +332,7 @@ function initOwnerAuthPages() {
         Logger.info("SignUp", "Opening 5-step onboarding wizard...");
         notify("Account verified! Let's set up your restaurant.");
         navigating = true;
-        window.location.href = "/pages/auth/onboarding.html";
+        window.location.href = appUrl("pages/auth/onboarding.html");
       }
     } catch (err) {
       setAuthLoading(false);

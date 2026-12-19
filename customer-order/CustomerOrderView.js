@@ -2,6 +2,7 @@
  * Public Customer QR Ordering View
  * Pure DOM rendering & modal helper for `customer-order.html`.
  */
+import { appUrl } from "../js/config/appPaths.js";
 import { OrderModel } from "../js/models/OrderModel.js";
 import { esc, fmt, formatOrderId, matches, showModal } from "../js/views/UIHelper.js";
 
@@ -113,7 +114,7 @@ export class CustomerOrderView {
         <div class="qr-header-inner">
           <div class="qr-brand-row">
             <div class="qr-brand">
-              <img src="${esc(context.logoUrl || "/assets/images/logo.png")}" alt="${esc(context.restaurantName)}">
+              <img src="${esc(context.logoUrl || appUrl("assets/images/logo.png"))}" alt="${esc(context.restaurantName)}">
               <div>
                 <div class="qr-brand-title">${esc(context.restaurantName)}</div>
                 ${guest?.name ? `<small class="qr-guest-tag">Ordering as ${esc(guest.name)}</small>` : ""}
@@ -213,7 +214,7 @@ export class CustomerOrderView {
       "Welcome! Please enter your details",
       `<form class="qr-modal-form" data-form="qr-guest-info">
          <div class="qr-brand" style="padding:10px 12px;border-radius:14px;background:#faf2e6;border:1px solid #eddfcb">
-           <img src="${esc(context.logoUrl || "/assets/images/logo.png")}" alt="${esc(context.restaurantName)}">
+           <img src="${esc(context.logoUrl || appUrl("assets/images/logo.png"))}" alt="${esc(context.restaurantName)}">
            <div>
              <div class="qr-brand-title">${esc(context.restaurantName)}</div>
              <small class="qr-guest-tag">${esc(tableBadge)}</small>

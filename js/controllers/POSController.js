@@ -2,6 +2,7 @@
  * Waiter Table POS Controller (`/pages/operations/pos.html`)
  * Manages POS cart state, add-on customization, and KOT dispatch via POSView & WorkspaceCoordinator.
  */
+import { appUrl } from "../config/appPaths.js";
 import { OrderModel } from "../models/OrderModel.js";
 import { ROLE_VIEWS } from "../models/UserModel.js";
 import { AuthRepository } from "../repo/AuthRepository.js";
@@ -386,8 +387,8 @@ function initPOSPage() {
         POSView.openOrderSentModal(savedOrderId);
         return;
       }
-      if (a === "success-orders") { closeModal(); window.location.href = "/pages/admin/dashboard.html#orders"; return; }
-      if (a === "success-tables") { closeModal(); window.location.href = "/pages/admin/dashboard.html#tables"; }
+      if (a === "success-orders") { closeModal(); window.location.href = appUrl("pages/admin/dashboard.html#orders"); return; }
+      if (a === "success-tables") { closeModal(); window.location.href = appUrl("pages/admin/dashboard.html#tables"); }
     } catch (err) {
       Logger.error("POS", "Order submission failed", err);
       notify(ErrorHandler.format(err));

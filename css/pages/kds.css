@@ -67,32 +67,46 @@
 .ticket {
   display: flex;
   flex-direction: column;
-  border-top: 4px solid var(--blue);
+  border-width: 1.5px;
+  border-top: 5px solid #ca8a04;
 }
 
 .ticket.new {
-  border-top-color: var(--blue);
+  border-color: #eab308;
+  border-top-color: #ca8a04;
+  background: linear-gradient(180deg, #fef08a 0%, #fefce8 100%);
 }
 
 .ticket.preparing {
-  border-top-color: var(--amber);
+  border-color: #f97316;
+  border-top-color: #ea580c;
+  background: linear-gradient(180deg, #fed7aa 0%, #fff7ed 100%);
 }
 
-.ticket.ready {
-  border-top-color: var(--green);
+.ticket.ready,
+.ticket.paid {
+  border-color: #16a34a;
+  border-top-color: #15803d;
+  background: linear-gradient(180deg, #bbf7d0 0%, #f0fdf4 100%);
 }
 
 .ticket.served {
+  border-color: #ce7b48;
   border-top-color: var(--copper);
+  background: linear-gradient(180deg, #fde6d8 0%, #fff8f4 100%);
 }
 
 .ticket.billing {
-  border-top-color: var(--plum);
+  border-color: #2563eb;
+  border-top-color: #1d4ed8;
+  background: linear-gradient(180deg, #bfdbfe 0%, #eff6ff 100%);
 }
 
 .ticket.cancelled,
 .ticket.rejected {
-  border-top-color: var(--red);
+  border-color: #dc2626;
+  border-top-color: #b91c1c;
+  background: linear-gradient(180deg, #fecaca 0%, #fef2f2 100%);
 }
 
 .ticket-meta {

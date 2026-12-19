@@ -2,6 +2,7 @@
  * Cashier Settlement & Receipt Controller (`/pages/operations/billing.html`)
  * Orchestrates bill adjustments, order settlement, and receipt printing via BillingView & WorkspaceCoordinator.
  */
+import { appUrl } from "../config/appPaths.js";
 import { OrderModel } from "../models/OrderModel.js";
 import { ROLE_VIEWS } from "../models/UserModel.js";
 import { AuthRepository } from "../repo/AuthRepository.js";
@@ -91,7 +92,7 @@ function initBillingPage() {
         return;
       }
       if (a === "new-order") {
-        window.location.href = "/pages/operations/pos.html";
+        window.location.href = appUrl("pages/operations/pos.html");
         return;
       }
       if (a === "settle") {

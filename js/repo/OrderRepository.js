@@ -281,12 +281,23 @@ export class OrderRepository {
   static async fetchAllOrders(rid, tableCloudPaths = []) {
     const f = firestoreSDK;
     const base = OrderRepositoryPaths.restaurant(rid);
+    const safeGetDocs = async (colRef, label) => {
+      try {
+        return await f.getDocs(colRef);
+      } catch (err) {
+        if (err?.code === "permission-denied") {
+          Logger.warn("OrderRepo", `Optional ${label} fetch unpermitted; skipping...`);
+          return { docs: [] };
+        }
+        throw err;
+      }
+    };
     const [rootSnap, completedSnap] = await Promise.all([
-      f.getDocs(f.collection(db, `${base}/active_orders`)),
-      f.getDocs(f.collection(db, `${base}/completed_orders`)),
+      safeGetDocs(f.collection(db, `${base}/active_orders`), "active_orders"),
+      safeGetDocs(f.collection(db, `${base}/completed_orders`), "completed_orders"),
     ]);
     const tableSnaps = await Promise.all(
-      tableCloudPaths.map((p) => f.getDocs(f.collection(db, `${p}/active_orders`))),
+      tableCloudPaths.map((p) => safeGetDocs(f.collection(db, `${p}/active_orders`), "table_orders")),
     );
     const allActive = [...rootSnap.docs, ...tableSnaps.flatMap((s) => s.docs)].filter((d) =>
       d.ref.path.startsWith(base + "/"),

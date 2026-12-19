@@ -4,6 +4,7 @@
  */
 import { InventoryModel } from "../models/InventoryModel.js";
 import { MenuItemModel } from "../models/MenuItemModel.js";
+import { appUrl } from "../config/appPaths.js";
 import { OrderModel } from "../models/OrderModel.js";
 import { StaffModel } from "../models/StaffModel.js";
 import { TableModel } from "../models/TableModel.js";
@@ -612,7 +613,7 @@ export const WorkspaceCoordinator = {
       const user = await AuthRepository.observeAuthState();
       if (!user) {
         Logger.warn("Workspace", "No authenticated user; redirecting to portals.html", { page: currentPage });
-        window.location.replace("/pages/auth/portals.html");
+        window.location.replace(appUrl("pages/auth/portals.html"));
         return;
       }
       session = await AuthRepository.resolveSession(user);
@@ -674,7 +675,7 @@ export const WorkspaceCoordinator = {
       Logger.error("Workspace", "Failed to bootstrap workspace", err);
       notify(ErrorHandler.format(err));
       await AuthRepository.signOut().catch(() => { });
-      window.location.replace("/pages/auth/portals.html");
+      window.location.replace(appUrl("pages/auth/portals.html"));
     }
   },
 };

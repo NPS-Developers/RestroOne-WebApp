@@ -1,3 +1,4 @@
+import { appUrl } from "../config/appPaths.js";
 import { Logger } from "../utils/Logger.js";
 import { PwaManager } from "../utils/PwaManager.js";
 
@@ -36,13 +37,13 @@ if (page === "portal-select") {
 
   Logger.info("Portal", "Portal screen ready", { page, portal, portalName });
 
-  const signupLink = document.querySelector('a[href="/pages/auth/signup.html"]');
-  if (signupLink && portal !== "staff") signupLink.href = `/pages/auth/signup.html?portal=${portal}`;
-  document.querySelectorAll('a[href="/pages/auth/signup.html"]').forEach((link) => {
-    if (portal !== "staff") link.href = `/pages/auth/signup.html?portal=${portal}`;
+  const signupLink = document.querySelector('a[href*="signup.html"]');
+  if (signupLink && portal !== "staff") signupLink.href = appUrl(`pages/auth/signup.html?portal=${portal}`);
+  document.querySelectorAll('a[href*="signup.html"]').forEach((link) => {
+    if (portal !== "staff") link.href = appUrl(`pages/auth/signup.html?portal=${portal}`);
   });
-  document.querySelectorAll('a[href="/pages/auth/owner-login.html"]').forEach((link) => {
-    link.href = `/pages/auth/owner-login.html?portal=${portal === "multi" ? "multi" : "single"}`;
+  document.querySelectorAll('a[href*="owner-login.html"]').forEach((link) => {
+    link.href = appUrl(`pages/auth/owner-login.html?portal=${portal === "multi" ? "multi" : "single"}`);
   });
 
   const switchText = document.querySelector(".auth-switch");

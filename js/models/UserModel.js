@@ -1,6 +1,7 @@
 /**
  * User Profile, Portal Routing & Authenticated Session Model (`users/{uid}`)
  */
+import { appUrl } from "../config/appPaths.js";
 import { getLandingPageForRole } from "../services/AuthService.js";
 
 export const ROLE_VIEWS = {
@@ -49,7 +50,7 @@ export const ROLE_VIEWS = {
 export function landingPageFor(userData) {
   const role = String(userData?.sourceRole || userData?.role || "").toLowerCase();
   if (userData?.isSetupComplete === false && (role === "owner_single" || role === "owner")) {
-    return "/pages/auth/onboarding.html";
+    return appUrl("pages/auth/onboarding.html");
   }
   return getLandingPageForRole(role);
 }

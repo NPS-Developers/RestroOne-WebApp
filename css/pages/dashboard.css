@@ -1375,8 +1375,11 @@ body[data-page="staff"] #root {
 }
 
 .ticket.sla-overdue {
-  border-top-color: var(--red);
-  box-shadow: 0 10px 26px rgba(181, 61, 50, 0.16);
+  border-color: #dc2626;
+  border-top-color: #b91c1c;
+  border-top-width: 5px;
+  background: linear-gradient(180deg, #fecaca 0%, #fef2f2 100%);
+  box-shadow: 0 10px 26px rgba(185, 28, 28, 0.18);
 }
 
 /* ── Staff & Customer Summary Strips & Avatars ──────────────────────────── */

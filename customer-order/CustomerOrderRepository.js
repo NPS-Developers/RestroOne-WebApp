@@ -2,6 +2,7 @@
  * Public Customer QR Ordering Repository
  * Reuses existing Firebase config, MenuRepository, OrderRepository, and OrderModel.
  */
+import { appUrl } from "../js/config/appPaths.js";
 import { auth, authSDK, db, firestoreSDK, callFunction } from "../js/config/firebase.js";
 import { OrderModel } from "../js/models/OrderModel.js";
 import { MenuRepository } from "../js/repo/MenuRepository.js";
@@ -38,7 +39,7 @@ export class CustomerOrderRepository {
     return {
       restaurantId,
       restaurantName: raw.restaurantName || raw.name || "RestroOne Restaurant",
-      logoUrl: raw.restaurantLogoUri || raw.logoUrl || "/assets/images/logo.png",
+      logoUrl: raw.restaurantLogoUri || raw.logoUrl || appUrl("assets/images/logo.png"),
       floorName,
       settings: settingsFromSource(raw),
     };
