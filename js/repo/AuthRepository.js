@@ -44,6 +44,7 @@ export class AuthRepository {
       hasStaffProfileHint: Boolean(hints.staffProfile),
     });
     const f = firestoreSDK;
+    const hasProfileHint = Boolean(hints.userProfile && typeof hints.userProfile === "object");
     const userDocRef = f.doc(db, "users", user.uid);
     const readCachedUser = async () => {
       if (f.getDocFromCache) {
@@ -61,12 +62,22 @@ export class AuthRepository {
     };
     const [token, userDoc] = await Promise.all([
       user.getIdTokenResult(),
-      readCachedUser(),
+      hasProfileHint ? Promise.resolve(null) : readCachedUser(),
     ]);
     let profile = null;
     let staffDocId = "";
 
-    if (userDoc?.exists()) {
+    if (hasProfileHint) {
+      profile = hints.userProfile;
+      Logger.debug("AuthRepo", "Using userProfile from authenticateUser hint", {
+        uid: user.uid,
+        role: profile.role || "",
+        portalType: profile.portalType || "",
+        restaurantId: profile.restaurantId || "",
+        status: profile.status || "Active",
+        isSetupComplete: profile.isSetupComplete,
+      });
+    } else if (userDoc?.exists()) {
       profile = userDoc.data();
       Logger.debug("AuthRepo", "Loaded users/{uid} profile", {
         uid: user.uid,
@@ -319,6 +330,7 @@ export class AuthRepository {
         restaurantId: data.restaurantId || data.user?.restaurantId || "",
         restaurantIds: data.restaurantIds || data.user?.restaurantIds || [],
         role: data.role || data.user?.role || "",
+        userProfile: data.user || null,
       });
     } catch (e) {
       Logger.error("AuthRepo", "Owner session resolution failed; signing out", e);
@@ -515,7 +527,7 @@ export class AuthRepository {
         city: data.city || "",
         state: data.state || "",
         country: data.country || "India",
-        contactNumber: data.phone || "",
+        contactNumber: data.contactNumber || data.phone || "",
         contactEmail: data.ownerEmail || "",
         whatsappNumber: data.whatsappNumber || "",
         website: data.website || "",

@@ -93,11 +93,15 @@ export class RegistrationView {
 
     let fields = "";
     if (step === 1) {
+      const hasVerifiedMobile = Boolean(String(data.ownerMobile || "").trim());
       fields = `
         <div class="form-grid two">
           ${field("Owner Full Name *", "ownerFullName", data.ownerFullName, "text", 'id="ownerFullName" required maxlength="100"')}
           ${field("Owner Email *", "ownerEmail", data.ownerEmail, "email", 'id="ownerEmail" required maxlength="120"')}
-          ${field("Owner Mobile (10-digit) *", "ownerMobile", data.ownerMobile, "tel", 'id="ownerMobile" required maxlength="14" placeholder="8888888888"')}
+          <div>
+            ${field("Owner Mobile (10-digit) *", "ownerMobile", data.ownerMobile, "tel", `id="ownerMobile" required maxlength="14" placeholder="8888888888"${hasVerifiedMobile ? " readonly" : ""}`)}
+            ${hasVerifiedMobile ? '<small class="muted" style="display:block;margin-top:4px">Verified login mobile (linked to your account).</small>' : ""}
+          </div>
           ${field("Restaurant Name *", "restaurantName", data.restaurantName, "text", 'id="restaurantName" required maxlength="100"')}
           ${select("Business Type *", "businessType", BUSINESS_TYPES, data.businessType, 'id="businessType" required')}
           ${field("Legal / Registered Name", "legalName", data.legalName, "text", 'id="legalName" maxlength="120" placeholder="e.g. ABC Hospitality Pvt Ltd"')}
@@ -113,7 +117,7 @@ export class RegistrationView {
           ${field("State *", "state", data.state, "text", 'id="state" required maxlength="80"')}
           ${field("Country *", "country", data.country, "text", 'id="country" required maxlength="60"')}
           ${field("PIN Code (6-digit) *", "pinCode", data.pinCode, "text", 'id="pinCode" required pattern="[0-9]{6}" inputmode="numeric" maxlength="6" placeholder="560001"')}
-          ${field("Outlet Contact Number *", "contactNumber", data.contactNumber, "tel", 'id="contactNumber" required maxlength="14" placeholder="10-digit number"')}
+          ${field("Restaurant contact number *", "contactNumber", data.contactNumber, "tel", 'id="contactNumber" required maxlength="14" placeholder="10-digit number"')}
           ${field("Contact Email", "contactEmail", data.contactEmail, "email", 'id="contactEmail" maxlength="120"')}
           ${field("WhatsApp Number", "whatsappNumber", data.whatsappNumber, "tel", 'id="whatsappNumber" maxlength="14" placeholder="Optional 10-digit"')}
         </div>

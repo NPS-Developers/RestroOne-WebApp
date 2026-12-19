@@ -202,7 +202,7 @@ export const WorkspaceCoordinator = {
     const needsTables = needsOrders;
     const needsInventory = !page || needsDashboardData || page === "inventory";
     const needsStaff = !page || needsDashboardData || page === "staff";
-    const needsCustomers = !page || needsDashboardData || page === "customers";
+    const needsCustomers = !page || page === "customers" || (page === "dashboard" && location.hash.slice(1) === "customers");
     const needsLogs = !page || needsDashboardData;
     const needsNotifications = !page || ["dashboard", "billing", "pos", "kds", "menu", "staff", "inventory", "customers"].includes(page);
 
@@ -371,8 +371,18 @@ export const WorkspaceCoordinator = {
     await WorkspaceCoordinator.watchRestaurant(id);
   },
   async setDashboardView(view) {
-    if (view === "settings" || !settingsOnlyDashboardWatch || !state) return;
-    await WorkspaceCoordinator.watchRestaurant(state.activeRestaurantId, { settingsOnly: false });
+    if (!state) return;
+    const rid = state.activeRestaurantId;
+    if (view === "customers" && rid) {
+      const w = WorkspaceCoordinator.getWorkspace();
+      if (!w._customersLoaded) {
+        w._customersLoaded = true;
+        w.customers = await OrderRepository.fetchCustomers(rid, 100).catch(() => w.customers || []);
+        emitUpdate();
+      }
+    }
+    if (view === "settings" || !settingsOnlyDashboardWatch) return;
+    await WorkspaceCoordinator.watchRestaurant(rid, { settingsOnly: false });
   },
   async transitionOrder(orderId, status, reason = "") {
     WorkspaceCoordinator.roleGuard(
@@ -390,7 +400,6 @@ export const WorkspaceCoordinator = {
       reason,
       siblingPath: WorkspaceCoordinator.siblingOrderPath(order),
     });
-    await WorkspaceCoordinator.refreshOrders();
   },
   async updateKitchenStatus(orderId, lineId, itemIdx, nextStatus, reason = "") {
     WorkspaceCoordinator.roleGuard(nextStatus === "SERVED" ? ["Owner", "Manager", "Waiter"] : ["Owner", "Manager", "Kitchen"]);
@@ -405,7 +414,6 @@ export const WorkspaceCoordinator = {
           itemIndex: itemIdx,
           status: nextStatus,
         });
-        await WorkspaceCoordinator.refreshOrders();
         return;
       } catch (err) {
         if (err?.code !== "functions/not-found" && !String(err?.message || "").includes("not-found")) throw err;
@@ -419,7 +427,6 @@ export const WorkspaceCoordinator = {
       settings: WorkspaceCoordinator.getWorkspace().settings,
       siblingPath: WorkspaceCoordinator.siblingOrderPath(order),
     });
-    await WorkspaceCoordinator.refreshOrders();
   },
   async submitOrder(draft) {
     WorkspaceCoordinator.roleGuard(["Owner", "Manager", "Waiter", "Cashier"]);
@@ -504,7 +511,6 @@ export const WorkspaceCoordinator = {
     try {
       const response = await OrderRepository.callSubmitOrder(cfPayload);
       Logger.success("POS", "Order created via Cloud Function", response);
-      await WorkspaceCoordinator.refreshOrders();
       const docPathFromRes = response?.docPath || response?.orderPath || "";
       const pathDocId = docPathFromRes ? String(docPathFromRes).split("/").pop() : "";
       const returnedDocId = response?.orderDocId || response?.docId || response?.id || pathDocId || "";
@@ -535,7 +541,6 @@ export const WorkspaceCoordinator = {
       session,
       settings: w.settings,
     });
-    await WorkspaceCoordinator.refreshOrders();
     return orderId;
   },
   async adjustBill(orderId, discount, waiveService) {
@@ -548,7 +553,6 @@ export const WorkspaceCoordinator = {
       settings: WorkspaceCoordinator.getWorkspace().settings,
       siblingPath: WorkspaceCoordinator.siblingOrderPath(order),
     });
-    await WorkspaceCoordinator.refreshOrders();
   },
   async settleBill(orderId, method, received) {
     WorkspaceCoordinator.roleGuard(["Owner", "Manager", "Cashier"]);
@@ -568,7 +572,6 @@ export const WorkspaceCoordinator = {
         applyServiceCharge: !order.waiveService,
         ...(method === "Cash" && Number.isFinite(received) ? { receivedAmount: received } : {}),
       });
-      await WorkspaceCoordinator.refreshOrders();
       return;
     } catch (err) {
       if (err?.code !== "functions/not-found" && !String(err?.message || "").includes("not-found")) throw err;
@@ -583,7 +586,6 @@ export const WorkspaceCoordinator = {
       billingDay,
       siblingPath: WorkspaceCoordinator.siblingOrderPath(order),
     });
-    await WorkspaceCoordinator.refreshOrders();
   },
   async markPickup(orderId) {
     WorkspaceCoordinator.roleGuard(["Owner", "Manager", "Cashier"]);
@@ -592,7 +594,6 @@ export const WorkspaceCoordinator = {
       throw new Error("Only paid takeaway/delivery orders can be handed over");
     }
     await OrderRepository.markCounterPickup(order.cloudPath);
-    await WorkspaceCoordinator.refreshOrders();
   },
   async loadAddons(foodId) {
     const food = WorkspaceCoordinator.getWorkspace().menu.find((i) => i.id === foodId);
@@ -604,6 +605,11 @@ export const WorkspaceCoordinator = {
     const rid = state?.activeRestaurantId;
     if (!rid || !notificationId) return;
     await OrderRepository.markNotificationRead(rid, notificationId).catch(() => {});
+  },
+  async markAllCloudNotificationsRead(notificationIds = []) {
+    const rid = state?.activeRestaurantId;
+    if (!rid || !notificationIds?.length) return;
+    await OrderRepository.markAllNotificationsRead(rid, notificationIds).catch(() => {});
   },
   async bootstrap(onReady, onData) {
     subscriberCallbacks.add(onData);
@@ -682,7 +688,12 @@ export const WorkspaceCoordinator = {
 
 if (typeof window !== "undefined") {
   registerCloudNotificationSync(async (cloudIds = []) => {
-    await Promise.all((cloudIds || []).map((id) => WorkspaceCoordinator.markCloudNotificationRead(id)));
+    if (!cloudIds?.length) return;
+    if (cloudIds.length === 1) {
+      await WorkspaceCoordinator.markCloudNotificationRead(cloudIds[0]);
+      return;
+    }
+    await WorkspaceCoordinator.markAllCloudNotificationsRead(cloudIds);
   });
   window.addEventListener("pagehide", (event) => {
     if (event.persisted) WorkspaceCoordinator.suspend();

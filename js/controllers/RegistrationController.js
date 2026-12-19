@@ -186,6 +186,9 @@ function initRegistrationPage() {
 
     try {
       if (step === 1) {
+        if (restoredSession?.mobile) {
+          data.ownerMobile = PhoneFormatter.formatWithSpace(restoredSession.mobile);
+        }
         data.ownerMobile = validateTenDigitPhone(data.ownerMobile, "owner mobile number");
         if (!data.ownerEmail.includes("@")) throw new Error("Enter a valid owner email address");
         data.displayName = data.displayName || data.restaurantName;
