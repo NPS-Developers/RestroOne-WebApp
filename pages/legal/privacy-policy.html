@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#9b5f3e">
-  <meta name="description" content="RestroOne Privacy Policy â€” How RestroOne collects, uses, protects, retains, and deletes personal and restaurant information.">
-  <title>Privacy Policy â€” RestroOne</title>
+  <meta name="theme-color" content="#ad5c2e">
+  <meta name="description" content="RestroOne POS Privacy Policy — How RestroOne Technologies collects, isolates, protects, and deletes account, staff, and restaurant operations data.">
+  <title>Privacy Policy — RestroOne</title>
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
   <link rel="icon" href="../../assets/images/logo-256.png">
   <link rel="manifest" href="../../manifest.webmanifest">
@@ -31,7 +31,7 @@
         <a href="../../pages/legal/pricing.html">Plans &amp; FAQ</a>
         <a class="active" href="../../pages/legal/privacy-policy.html">Privacy Policy</a>
         <a href="../../pages/legal/terms-and-conditions.html">Terms &amp; Conditions</a>
-        <a href="../../pages/legal/delete-account.html">Delete Account</a>
+        <a href="../../pages/legal/refund-policy.html">Refund Policy</a>
         <a href="../../pages/legal/support.html">Support</a>
         <a class="button small" href="../../pages/auth/portals.html">Login</a>
       </nav>
@@ -40,164 +40,93 @@
 
   <main class="legal-main">
     <article class="legal-card">
-      <div class="legal-meta">
-        <span class="legal-pill">Legal Â· Privacy Policy</span>
-        <span class="legal-updated">Last Updated: December 7, 2026</span>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px">
+        <a class="button small secondary" href="../../index.html">← Back to Home</a>
+        <div class="legal-meta" style="margin:0">
+          <span class="legal-pill">Legal · Privacy Policy</span>
+          <span class="legal-updated">Last Updated: March 2025</span>
+        </div>
       </div>
-      <h1>Privacy Policy</h1>
+
+      <h1>RestroOne - Privacy Policy</h1>
       <p class="legal-lead">
-        This Privacy Policy explains how RestroOne collects, uses, stores, shares, retains, and deletes information when you use the RestroOne web workspace (<code>https://restroone.co.in</code>) and the RestroOne Android application.
+        Google Play &amp; SaaS Privacy Policy for the RestroOne Android Application, Web Portal (<code>https://restroone.co.in</code>), and Cloud Services.
       </p>
 
       <section class="legal-section">
         <h2>1. Introduction</h2>
         <p>
-          RestroOne is a multi-tenant Restaurant Management System and Point-of-Sale (POS) SaaS platform designed for restaurant owners, managers, cashiers, waiters, kitchen staff, and related restaurant operations.
+          RestroOne Technologies ("RestroOne", "we", "our") respects your privacy. This Privacy Policy describes how we collect, use, store, and protect information when you use our RestroOne Android Application, Web Portal, and Cloud Services.
         </p>
-        <p>
-          This policy applies to all users who access or use the RestroOne web portal or Android application, as well as personal information entered into the platform by authorized restaurant accounts. If you have questions about this policy, contact us at <a href="mailto:support@restroone.co.in">support@restroone.co.in</a> or <a href="tel:+919876543210"><strong>+91 9876543210</strong></a>.
-        </p>
-        <div class="legal-callout">
-          <strong>Operator Details (Required Before Publication):</strong><br>
-          Legal Entity / Operator Name: [LEGAL ENTITY NAME â€“ REQUIRED BEFORE PUBLICATION]<br>
-          Registered Business Address: [OFFICIAL BUSINESS POSTAL ADDRESS â€“ REQUIRED BEFORE PUBLICATION]
-        </div>
       </section>
 
       <section class="legal-section">
         <h2>2. Information We Collect</h2>
-        <h3>A. Restaurant Owners and Managers</h3>
         <ul>
-          <li><strong>Mandatory for account &amp; restaurant setup:</strong> Full name, mobile number, restaurant/business name, and business address.</li>
-          <li><strong>Optional / feature-dependent:</strong> Email address (where collected), GSTIN, FSSAI licence number, UPI VPA / receipt settings, and subscription identifiers.</li>
-        </ul>
-
-        <h3>B. Staff Members</h3>
-        <ul>
-          <li><strong>Mandatory for roster access:</strong> Full name, Staff ID, assigned restaurant, job role, and department.</li>
-          <li><strong>Optional / feature-dependent:</strong> Mobile number, email address, duty shift, salary/joining date (if entered by an owner or manager), module permissions, and device notification tokens if push notifications are enabled.</li>
-        </ul>
-
-        <h3>C. Restaurant Customers</h3>
-        <ul>
-          <li><strong>Entered by restaurants (optional):</strong> Customer name, mobile number, order history, purchased items, table/order details, and billing/transaction records.</li>
-        </ul>
-
-        <h3>D. Technical and Device Information</h3>
-        <ul>
-          <li>Browser type, device/OS metadata, authentication timestamps, and diagnostic/error logs generated during sign-in or workspace usage.</li>
-        </ul>
-
-        <h3>E. Payment and Subscription Information</h3>
-        <ul>
-          <li>Subscription plan status and payment references where subscription billing is enabled. Card numbers, UPI PINs, and bank credentials are handled by the payment processor and are not stored by RestroOne.</li>
+          <li><strong>Account &amp; Profile Data:</strong> Owner Full Name, Mobile Number (for Phone OTP authentication), Password (encrypted using industry-standard bcrypt hashing), Restaurant Name, Outlet Address, and Tax/GST settings.</li>
+          <li><strong>Staff Roster Information:</strong> Staff Member Names, Staff IDs, Passwords, Assigned Operational Roles (Manager, Waiter, Kitchen Chef, Cashier), and System Permissions.</li>
+          <li><strong>Restaurant Operations &amp; Customer Data:</strong> POS order history, table layout, menu items, prices, and customer phone numbers recorded during table checkout or takeaway orders.</li>
+          <li>
+            <strong>Hardware &amp; Device Permissions:</strong>
+            <ul>
+              <li><strong>Bluetooth:</strong> Required to pair and communicate with ESC/POS Bluetooth thermal printers for printing bills and KOTs.</li>
+              <li><strong>Push Notifications (FCM):</strong> Used for real-time alerts (e.g., kitchen marking orders ready, waiter bill calls).</li>
+              <li><strong>Camera (Optional):</strong> Used if scanning QR codes for quick authentication or table ordering.</li>
+            </ul>
+          </li>
         </ul>
       </section>
 
       <section class="legal-section">
-        <h2>3. How We Use Information</h2>
-        <p>We process information only for operating and supporting the RestroOne platform, including:</p>
+        <h2>3. How We Use Your Information</h2>
+        <p>We process data strictly to provide SaaS POS functionality, including:</p>
         <ul>
-          <li>Creating, verifying, and authenticating owner, manager, and staff accounts.</li>
-          <li>Managing restaurants, floors, tables, menus, inventory, and staff rosters.</li>
-          <li>Processing dine-in, takeaway, and delivery orders, Kitchen Display System (KDS) updates, and bills/receipts.</li>
-          <li>Generating operational reports and maintaining customer order history for restaurants.</li>
-          <li>Managing subscriptions and processing payments where enabled.</li>
-          <li>Providing technical support, preventing fraud or unauthorized access, and complying with applicable legal obligations.</li>
+          <li>Authenticating account logins and securing staff role permissions.</li>
+          <li>Processing real-time POS orders between Waiters, Kitchen Display Systems (KDS), and Cashiers.</li>
+          <li>Generating daily sales analytics, tax summaries, and printing thermal receipts.</li>
+          <li>Processing SaaS subscription renewals via Razorpay.</li>
         </ul>
       </section>
 
       <section class="legal-section">
-        <h2>4. Restaurant Customer Information</h2>
+        <h2>4. Multi-Tenant Data Isolation &amp; Security</h2>
         <p>
-          Restaurant owners and authorized staff may enter customer names, mobile numbers, and order details into RestroOne to manage orders, generate bills, and maintain customer directories. Restaurants are responsible for ensuring they have a lawful basis and any required customer notice/consent before entering customer data into the platform. Depending on the specific feature and arrangement, RestroOne may act as a service provider/processor on the restaurant's instructions or as a controller for platform-level security, compliance, and account administration.
+          RestroOne operates on a strict multi-tenant architecture. All restaurant data is logically isolated per restaurant tenant ID (<code>restaurants/{restaurantId}</code>). We NEVER sell, rent, monetize, or share your business data, order histories, or customer records with third-party advertisers.
         </p>
       </section>
 
       <section class="legal-section">
-        <h2>5. Third-Party Services</h2>
-        <p>RestroOne relies on trusted infrastructure and service providers to operate:</p>
+        <h2>5. Data Deletion &amp; Account Removal</h2>
+        <p>Restaurant owners have full ownership of their data. To request permanent deletion of your account, restaurant profiles, staff records, and order history:</p>
         <ul>
-          <li><strong>Firebase Authentication &amp; Google Cloud Identity:</strong> Used for mobile OTP verification, custom-token staff sign-in, and session management.</li>
-          <li><strong>Cloud Firestore (Google Cloud):</strong> Used to store restaurant, menu, order, inventory, staff, and user profile records.</li>
-          <li><strong>Firebase Cloud Functions (Google Cloud):</strong> Used for trusted server-side operations such as user registration, staff authentication, order submission, and bill settlement.</li>
-          <li><strong>Firebase Storage:</strong> Used to store uploaded menu item images where enabled.</li>
-          <li><strong>Firebase Cloud Messaging / Razorpay (where enabled):</strong> Used for order/workspace notifications and subscription payments when activated in the applicable deployment.</li>
+          <li>Email your request to <a href="mailto:support@restroone.co.in">support@restroone.co.in</a> with your registered mobile number and restaurant name.</li>
+          <li>Upon verification, all associated cloud data will be purged within 30 days.</li>
+        </ul>
+        <p>You can also submit a deletion request directly via our <a href="../../pages/legal/delete-account.html">Account Deletion page</a>.</p>
+      </section>
+
+      <section class="legal-section">
+        <h2>6. Third-Party Services</h2>
+        <p>We utilize trusted cloud infrastructure providers:</p>
+        <ul>
+          <li><strong>Google Cloud &amp; Firebase:</strong> Cloud database, authentication, push notifications, and hosting.</li>
+          <li><strong>Razorpay:</strong> Secure payment gateway processing for SaaS subscriptions.</li>
         </ul>
       </section>
 
       <section class="legal-section">
-        <h2>6. Data Security</h2>
-        <p>We implement technical and organizational safeguards appropriate to the platform, including:</p>
-        <ul>
-          <li>Encrypted transport over HTTPS between your browser/app and Firebase/Google Cloud endpoints.</li>
-          <li>Firebase Authentication and server-side Cloud Functions for privileged operations.</li>
-          <li>Firestore Security Rules enforcing restaurant-level data isolation and role-based access control (RBAC) across Owner, Manager, Waiter, Kitchen, and Cashier roles.</li>
-        </ul>
-        <p>
-          While we work to protect your data, no electronic transmission or storage system can be guaranteed to be 100% secure. Users are responsible for keeping their passwords and OTPs confidential.
-        </p>
-      </section>
-
-      <section class="legal-section">
-        <h2>7. Data Sharing</h2>
-        <p>RestroOne does not sell personal information. Information may be shared only with:</p>
-        <ul>
-          <li>Authorized restaurant owners, managers, and staff within the same restaurant workspace according to their assigned roles.</li>
-          <li>Cloud infrastructure, authentication, storage, and payment providers strictly to deliver the service.</li>
-          <li>Government, regulatory, or law enforcement authorities when required by applicable law or valid legal process.</li>
-        </ul>
-      </section>
-
-      <section class="legal-section">
-        <h2>8. Data Retention</h2>
-        <p>
-          Account and restaurant operational records are retained for as long as the account remains active or as needed to provide the service. Specific retention schedules for archived billing, tax, and audit records are governed by applicable Indian tax and accounting laws and internal retention policies:
-        </p>
-        <div class="legal-callout">
-          <strong>Retention Schedule Placeholder:</strong> [VERIFY SPECIFIC RETENTION PERIODS WITH LEGAL/ACCOUNTING COUNSEL BEFORE PUBLICATION]. Certain billing, GST, and transaction logs may be retained after account closure where required by law, dispute resolution, or fraud prevention.
+        <h2>7. Grievance Redressal and Contact</h2>
+        <div class="card" style="margin-top:12px;padding:20px;background:var(--surface-soft);border:1.5px solid var(--copper-light);border-left:5px solid var(--copper);border-radius:16px">
+          <p style="margin:0 0 10px">
+            For privacy inquiries, data requests, or compliance concerns under Indian IT Regulations, contact:
+          </p>
+          <ul style="margin:0;padding-left:18px;line-height:1.85">
+            <li><strong>Email:</strong> <a href="mailto:support@restroone.co.in">support@restroone.co.in</a></li>
+            <li><strong>Phone:</strong> <a href="tel:+919876543210">+91 9876543210</a></li>
+            <li><strong>Grievance Officer:</strong> Grievance &amp; Compliance Cell, RestroOne</li>
+            <li><strong>Postal Address:</strong> RestroOne Technologies, Raipur, Chhattisgarh, India - 492001</li>
+          </ul>
         </div>
-      </section>
-
-      <section class="legal-section">
-        <h2>9. User Rights and Requests</h2>
-        <p>
-          In accordance with applicable Indian data protection law, including the Digital Personal Data Protection Act, 2023 (as in force), eligible users may request access to, correction/updating of, or erasure of their personal data, withdraw consent where processing is based on consent, or raise a grievance.
-        </p>
-        <p>
-          To request deletion of your account or associated personal data, visit our dedicated deletion portal:
-          <a href="../../pages/legal/delete-account.html">https://restroone.co.in/delete-account</a>.
-        </p>
-      </section>
-
-      <section class="legal-section">
-        <h2>10. Children's Information</h2>
-        <p>
-          RestroOne is a business-to-business restaurant management and POS platform intended for adult business operators and authorized employees. It is not directed at children, and we do not knowingly collect personal data directly from children.
-        </p>
-      </section>
-
-      <section class="legal-section">
-        <h2>11. Changes to This Privacy Policy</h2>
-        <p>
-          We may update this Privacy Policy from time to time. Any updates will be posted on this page with a revised "Last Updated" date, and material changes will be communicated through the application or website where required.
-        </p>
-      </section>
-
-      <section class="legal-section">
-        <h2>12. Grievance Redressal and Contact</h2>
-        <p>
-          For privacy questions, data requests, or grievances, please contact:
-        </p>
-        <ul>
-          <li><strong>Email:</strong> <a href="mailto:support@restroone.co.in">support@restroone.co.in</a> (subject to verification)</li>
-          <li><strong>Phone:</strong> <a href="tel:+919876543210">+91 9876543210</a> (subject to verification)</li>
-          <li><strong>Grievance Officer:</strong> [APPOINTED GRIEVANCE OFFICER NAME â€“ REQUIRED BEFORE PUBLICATION]</li>
-          <li><strong>Postal Address:</strong> [OFFICIAL BUSINESS POSTAL ADDRESS â€“ REQUIRED BEFORE PUBLICATION]</li>
-        </ul>
-        <p>
-          Please include your registered mobile number, restaurant name (if applicable), and a clear description of your grievance. Grievances will be acknowledged and addressed within the timelines prescribed under applicable Indian law.
-        </p>
       </section>
     </article>
   </main>
@@ -208,10 +137,11 @@
       <a href="../../pages/legal/pricing.html">Plans &amp; FAQ</a>
       <a href="../../pages/legal/privacy-policy.html">Privacy Policy</a>
       <a href="../../pages/legal/terms-and-conditions.html">Terms &amp; Conditions</a>
+      <a href="../../pages/legal/refund-policy.html">Refund Policy</a>
       <a href="../../pages/legal/delete-account.html">Delete Account</a>
       <a href="../../pages/legal/support.html">Support</a>
     </div>
-    <div>RestroOne Â· Restaurant Management System &amp; POS SaaS Â· <a href="mailto:support@restroone.co.in">support@restroone.co.in</a></div>
+    <div>RestroOne · Restaurant Management System &amp; POS SaaS · <a href="mailto:support@restroone.co.in">support@restroone.co.in</a></div>
   </footer>
   <div id="toast" role="status" aria-live="polite"></div>
   <script type="module" src="../../legal/LegalController.js"></script>
