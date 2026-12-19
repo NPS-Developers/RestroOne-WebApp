@@ -144,6 +144,16 @@ export class OrderModel {
     }));
   }
 
+  static isTerminalOrSettledData(d = {}) {
+    const rawStatus = String(d.orderStatus || d.order_status || d.status || "")
+      .trim()
+      .toUpperCase();
+    return (
+      ["PAID", "COMPLETED", "CANCELLED", "REJECTED"].includes(rawStatus) ||
+      Boolean(d.paidAt || d.completedAt)
+    );
+  }
+
   static fromFirestore(docSnap) {
     const d = docSnap.data();
     const rawStatus = String(d.orderStatus || d.order_status || d.status || "").trim().toUpperCase();

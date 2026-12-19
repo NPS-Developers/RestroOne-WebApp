@@ -238,7 +238,12 @@ function initDashboardPage() {
       if (a === "table-more") {
         const table = w.tables.find((item) => item.id === id);
         if (!table) throw new Error("Table not found");
-        const activeOrder = w.orders.find((order) => order.tableId === id && !order.paid);
+        const activeOrder = w.orders.find(
+          (order) =>
+            order.tableId === id &&
+            !order.paid &&
+            !["PAID", "COMPLETED", "CANCELLED", "REJECTED"].includes(order.sourceStatus),
+        );
         DashboardView.openTableActionsModal(table, session, activeOrder?.id || "");
         return;
       }

@@ -381,28 +381,119 @@
 
 @media (min-width: 1500px) {
   .tables-workspace > .grid-4 {
-    grid-template-columns: repeat(5, minmax(210px, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 1180px) {
   .tables-workspace > .grid-4 {
-    grid-template-columns: repeat(3, minmax(210px, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1024px) {
+  .tables-workspace > .grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 760px) {
   .tables-workspace .table-card {
     height: auto;
-    min-height: 160px;
+    min-height: 152px;
   }
 
   .tables-workspace > .grid-4 {
-    grid-template-columns: repeat(2, minmax(210px, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 700px) {
+  .card.data-wrap {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    overflow: visible;
+  }
+  .data-table,
+  .data-table tbody,
+  .data-table tr,
+  .data-table td {
+    display: block;
+    width: 100%;
+  }
+  .data-table thead {
+    display: none;
+  }
+  .data-table tbody {
+    display: grid;
+    gap: 10px;
+  }
+  .data-table tr {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 12px 14px;
+    box-shadow: var(--shadow-card);
+  }
+  .data-table tbody tr:hover td {
+    background: transparent;
+  }
+  .data-table td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 0;
+    border-bottom: 1px dashed rgba(210, 185, 160, 0.45);
+    text-align: right;
+  }
+  .data-table td:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
+  .data-table td:first-child {
+    padding-top: 0;
+    justify-content: flex-start;
+    text-align: left;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 13.5px;
+  }
+  .data-table td:first-child::before {
+    display: none;
+  }
+  .data-table td:first-child small {
+    width: 100%;
+    margin-top: 2px;
+  }
+  .data-table td[data-label]::before {
+    content: attr(data-label);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    text-align: left;
+    flex-shrink: 0;
+  }
+  .data-table td.actions {
+    white-space: normal;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    padding-top: 10px;
+    gap: 6px;
+  }
+  .data-table td.actions::before {
+    margin-right: auto;
+  }
+  .data-table .actions > * + * {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 520px) {
   .tables-workspace > .grid-4 {
     grid-template-columns: 1fr;
   }

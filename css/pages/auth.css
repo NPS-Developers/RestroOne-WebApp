@@ -1353,6 +1353,21 @@ html:has(.landing-page) {
 .landing-nav a:not(.button).active { background: linear-gradient(135deg, var(--copper-dark), var(--copper)); color: #fff; }
 .landing-nav .button { min-height: 40px; margin-left: 4px; padding: 8px 18px; border-radius: 11px; background: linear-gradient(135deg, var(--copper-dark), var(--copper-light)); color: #fff; }
 
+.landing-mobile-controls {
+  display: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.landing-nav-toggle {
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  border-radius: 10px;
+}
+
 @media (max-width: 960px) {
   .landing-header-inner {
     width: calc(100% - 32px);
@@ -1368,9 +1383,47 @@ html:has(.landing-page) {
   .landing-nav .button { margin-left: 4px; }
 }
 
+@media (max-width: 768px) {
+  .landing-header-inner {
+    min-height: 60px;
+    padding: 8px 0;
+  }
+  .landing-mobile-controls {
+    display: inline-flex;
+  }
+  .landing-mobile-login {
+    min-height: 36px;
+    padding: 6px 14px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--copper-dark), var(--copper-light));
+    color: #fff;
+  }
+  .landing-nav {
+    display: none;
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    padding: 10px 0 4px;
+    border-top: 1px solid var(--line);
+  }
+  .landing-header-inner.nav-open .landing-nav {
+    display: flex;
+  }
+  .landing-nav a:not(.button) {
+    display: block;
+    padding: 10px 12px;
+    border-radius: 10px;
+    font-size: 13.5px;
+  }
+  .landing-nav .button {
+    display: none;
+  }
+  .landing-header-inner.nav-open .landing-nav-toggle .hamburger-icon span:first-child { top: 7px; transform: rotate(45deg); }
+  .landing-header-inner.nav-open .landing-nav-toggle .hamburger-icon span:nth-child(2) { opacity: 0; }
+  .landing-header-inner.nav-open .landing-nav-toggle .hamburger-icon span:last-child { top: 7px; transform: rotate(-45deg); }
+}
+
 @media (max-width: 420px) {
   .landing-header-inner { width: calc(100% - 24px); }
-  .landing-nav { column-gap: 2px; }
-  .landing-nav a:not(.button) { padding: 7px 8px; font-size: 11px; }
-  .landing-nav .button { min-height: 36px; padding: 7px 12px; font-size: 11px; }
 }

@@ -50,7 +50,7 @@ export class KDSView {
         </div>
         <div class="toolbar">${chips(["All", "NEW", "PREPARING", "READY", "REJECTED"], "filter", filter)}<div class="toolbar-end">${searchBar("Search tickets or items…", query)}</div></div>
         <div class="toolbar">${orderTypeChips(statusMatched, typeFilter)}<div class="toolbar-end"><small class="muted">${list.length} ${list.length === 1 ? "ticket" : "tickets"}</small></div></div>
-        <div class="grid grid-3">${list.map((o) => renderTicketCard(o, workspace, session, true)).join("")}</div>
+        <div class="grid grid-3 kds-tickets-grid">${list.map((o) => renderTicketCard(o, workspace, session, true)).join("")}</div>
         ${list.length ? "" : empty("All caught up! No tickets to prepare right now.", "chef")}`;
 
       mountWorkspaceShell(session, snapshot, workspace, "kitchen", allowedViews, body);

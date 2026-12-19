@@ -344,7 +344,7 @@ export class DashboardView {
         tone: "blue",
         status: [s.taxEnabled ? `${s.taxRate}% ${s.taxLabel || "GST"}` : "Tax Off", s.taxEnabled ? "green" : "inactive"],
         rows: [
-          ["Tax Split", s.taxEnabled ? `${s.taxRate / 2}% CGST + ${s.taxRate / 2}% SGST` : "Disabled"],
+          ["Tax Split", s.taxEnabled ? `${Number(((Number(s.taxRate) || 0) / 2).toFixed(2))}% CGST + ${Number(((Number(s.taxRate) || 0) / 2).toFixed(2))}% SGST` : "Disabled"],
           ["Pricing Mode", s.inclusiveTax ? "Tax Inclusive" : "Tax Exclusive"],
           ["Label", s.taxLabel || "GST"],
         ],

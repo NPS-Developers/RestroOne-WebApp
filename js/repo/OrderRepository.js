@@ -278,33 +278,33 @@ export class OrderRepository {
     });
   }
 
-  static async fetchAllOrders(rid, tableCloudPaths = []) {
+  static async fetchAllOrders(rid, tableCloudPaths = [], fallbackOrders = []) {
     const f = firestoreSDK;
     const base = OrderRepositoryPaths.restaurant(rid);
-    const safeGetDocs = async (colRef, label) => {
-      try {
-        return await f.getDocs(colRef);
-      } catch (err) {
+    const safeGetDocs = (ref, label) =>
+      f.getDocs(ref).catch((err) => {
         if (err?.code === "permission-denied") {
-          Logger.warn("OrderRepo", `Optional ${label} fetch unpermitted; skipping...`);
-          return { docs: [] };
+          Logger.warn("OrderRepo", `Skipped unpermitted ${label} refresh`, ref.path);
+          return { docs: [], denied: true };
         }
         throw err;
-      }
-    };
+      });
     const [rootSnap, completedSnap] = await Promise.all([
       safeGetDocs(f.collection(db, `${base}/active_orders`), "active_orders"),
       safeGetDocs(f.collection(db, `${base}/completed_orders`), "completed_orders"),
     ]);
     const tableSnaps = await Promise.all(
-      tableCloudPaths.map((p) => safeGetDocs(f.collection(db, `${p}/active_orders`), "table_orders")),
+      tableCloudPaths.map((p) => safeGetDocs(f.collection(db, `${p}/active_orders`), "table_active_orders")),
     );
     const allActive = [...rootSnap.docs, ...tableSnaps.flatMap((s) => s.docs)].filter((d) =>
       d.ref.path.startsWith(base + "/"),
     );
+    const settledDocs = completedSnap.denied
+      ? (fallbackOrders || []).filter((o) => o.paid || ["PAID", "COMPLETED"].includes(o.sourceStatus))
+      : completedSnap.docs.map((d) => OrderModel.fromFirestore(d));
     return [
       ...new Map(
-        [...allActive, ...completedSnap.docs].map((d) => OrderModel.fromFirestore(d)).map((o) => [o.id, o]),
+        [...allActive.map((d) => OrderModel.fromFirestore(d)), ...settledDocs].map((o) => [o.id, o]),
       ).values(),
     ].sort((a, b) => b.createdAt - a.createdAt);
   }
@@ -417,17 +417,37 @@ export class OrderRepository {
     return orderId;
   }
 
+  static async hasOtherOpenTableOrder(tableCloudPath, excludeDocId) {
+    const f = firestoreSDK;
+    try {
+      const orders = await f.getDocs(f.collection(db, `${tableCloudPath}/active_orders`));
+      return orders.docs.some(
+        (d) => d.id !== excludeDocId && !OrderModel.isTerminalOrSettledData(d.data()),
+      );
+    } catch {
+      return false;
+    }
+  }
+
   static async transitionOrderTransaction({ rid, order, nextStatus, reason = "", siblingPath }) {
     const f = firestoreSDK;
     const ref = f.doc(db, order.cloudPath);
+    const resolvedNext = nextStatus === "NEW" ? "PENDING" : nextStatus;
+    const tableRef =
+      rid && order.floorId && order.tableId ? f.doc(db, TableRepository.tablePath(rid, order.floorId, order.tableId)) : null;
+    const hasOtherOpen =
+      tableRef && ["CANCELLED", "REJECTED"].includes(resolvedNext)
+        ? await OrderRepository.hasOtherOpenTableOrder(tableRef.path, ref.id)
+        : false;
     let appliedUpdates = null;
 
     await f.runTransaction(db, async (tx) => {
       const snap = await tx.get(ref);
+      const tableSnap = tableRef ? await tx.get(tableRef) : null;
       if (!snap.exists()) throw new Error("Order no longer active");
       const d = snap.data();
       const current = String(d.orderStatus || "PENDING").toUpperCase();
-      const next = nextStatus === "NEW" ? "PENDING" : nextStatus;
+      const next = resolvedNext;
       const allowed = {
         PENDING: ["PREPARING", "REJECTED", "CANCELLED"],
         PREPARING: ["READY", "REJECTED"],
@@ -450,8 +470,10 @@ export class OrderRepository {
       if (reason) updates.rejectionReason = reason;
       appliedUpdates = updates;
       tx.update(ref, updates);
-      if (next === "BILLING" && order.floorId && order.tableId) {
-        tx.update(f.doc(db, TableRepository.tablePath(rid, order.floorId, order.tableId)), { status: "BILLING" });
+      if (tableSnap?.exists() && next === "BILLING") {
+        tx.update(tableRef, { status: "BILLING" });
+      } else if (tableSnap?.exists() && ["CANCELLED", "REJECTED"].includes(next) && !hasOtherOpen) {
+        tx.update(tableRef, { status: "FREE", customerName: "", currentBillAmount: "" });
       }
     });
 
@@ -460,13 +482,20 @@ export class OrderRepository {
     }
   }
 
-  static async updateItemProgressTransaction({ order, lineId, nextStatus, reason = "", settings, siblingPath }) {
+  static async updateItemProgressTransaction({ rid, order, lineId, nextStatus, reason = "", settings, siblingPath }) {
     const f = firestoreSDK;
     const ref = f.doc(db, order.cloudPath);
+    const tableRef =
+      rid && order.floorId && order.tableId ? f.doc(db, TableRepository.tablePath(rid, order.floorId, order.tableId)) : null;
+    const hasOtherOpen =
+      tableRef && nextStatus === "REJECTED"
+        ? await OrderRepository.hasOtherOpenTableOrder(tableRef.path, ref.id)
+        : false;
     let updates = null;
 
     await f.runTransaction(db, async (tx) => {
       const docSnap = await tx.get(ref);
+      const tableSnap = tableRef ? await tx.get(tableRef) : null;
       if (!docSnap.exists()) throw new Error("Order no longer active");
       const d = docSnap.data();
       const mapped = OrderModel.fromFirestore(docSnap);
@@ -505,6 +534,9 @@ export class OrderRepository {
         ...(reason ? { rejectionReason: reason } : {}),
       };
       tx.update(ref, updates);
+      if (tableSnap?.exists() && status === "REJECTED" && !hasOtherOpen) {
+        tx.update(tableRef, { status: "FREE", customerName: "", currentBillAmount: "" });
+      }
     });
 
     if (siblingPath && updates) await f.updateDoc(f.doc(db, siblingPath), updates).catch(() => { });
@@ -542,6 +574,9 @@ export class OrderRepository {
         updatedAt: f.serverTimestamp(),
       };
       tx.update(ref, updates);
+      if (tableSnap?.exists() && status === "REJECTED" && !hasOtherOpen) {
+        tx.update(tableRef, { status: "FREE", customerName: "", currentBillAmount: "" });
+      }
     });
 
     if (siblingPath && updates) await f.updateDoc(f.doc(db, siblingPath), updates).catch(() => { });

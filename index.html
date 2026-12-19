@@ -29,7 +29,13 @@
         <img src="./assets/images/logo-256.png" alt="RestroOne Logo">
         <span>RestroOne</span>
       </a>
-      <nav class="landing-nav" aria-label="Primary navigation">
+      <div class="landing-mobile-controls">
+        <a class="button small landing-mobile-login" href="pages/auth/portals.html">Login</a>
+        <button type="button" class="icon-button landing-nav-toggle" id="landing-nav-toggle" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="landing-nav">
+          <span class="hamburger-icon" aria-hidden="true"><span></span><span></span><span></span></span>
+        </button>
+      </div>
+      <nav class="landing-nav" id="landing-nav" aria-label="Primary navigation">
         <a class="active" href="#top" data-nav-tab="home">Home</a>
         <a href="#features" data-nav-tab="features">Features</a>
         <a href="#workflow" data-nav-tab="workflow">Workflow</a>
@@ -300,12 +306,25 @@
     PwaManager.init();
   </script>
   <script>
-    document.querySelectorAll('.landing-nav [data-nav-tab]').forEach((link) => {
-      link.addEventListener('click', () => {
-        document.querySelectorAll('.landing-nav [data-nav-tab]').forEach((el) => el.classList.remove('active'));
-        link.classList.add('active');
+    (function () {
+      const header = document.querySelector('.landing-header-inner');
+      const toggle = document.getElementById('landing-nav-toggle');
+      const nav = document.getElementById('landing-nav');
+      const setOpen = (open) => {
+        header?.classList.toggle('nav-open', open);
+        toggle?.setAttribute('aria-expanded', open ? 'true' : 'false');
+      };
+      toggle?.addEventListener('click', () => setOpen(!header?.classList.contains('nav-open')));
+      nav?.querySelectorAll('a, button').forEach((item) => {
+        item.addEventListener('click', () => {
+          if (item.hasAttribute('data-nav-tab')) {
+            nav.querySelectorAll('[data-nav-tab]').forEach((el) => el.classList.remove('active'));
+            item.classList.add('active');
+          }
+          setOpen(false);
+        });
       });
-    });
+    })();
   </script>
 </body>
 </html>

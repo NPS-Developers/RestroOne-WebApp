@@ -154,6 +154,7 @@ export const WorkspaceCoordinator = {
     w.orders = await OrderRepository.fetchAllOrders(
       rid,
       w.tables.map((t) => t.cloudPath),
+      w.orders,
     );
     emitUpdate();
   },
@@ -412,6 +413,7 @@ export const WorkspaceCoordinator = {
       }
     }
     await OrderRepository.updateItemProgressTransaction({
+      rid: state.activeRestaurantId,
       order,
       lineId,
       nextStatus,

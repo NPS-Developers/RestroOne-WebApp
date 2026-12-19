@@ -210,8 +210,16 @@ export function orderTypeChips(orders, activeType = "All") {
   );
 }
 
-export const dataTable = (headers, rows, emptyIcon = "menu", emptyText = "No records found") =>
-  `<article class="card data-wrap"><table class="data-table"><thead><tr>${headers.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table>${rows.length ? "" : empty(emptyText, emptyIcon)}</article>`;
+export const dataTable = (headers, rows, emptyIcon = "menu", emptyText = "No records found") => {
+  const labeledRows = rows.map((rowHtml) => {
+    let idx = 0;
+    return String(rowHtml).replace(/<td(\b[^>]*)>/gi, (m, attrs) => {
+      const label = headers[idx++];
+      return label && !/data-label=/i.test(attrs) ? `<td${attrs} data-label="${esc(label)}">` : m;
+    });
+  });
+  return `<article class="card data-wrap"><table class="data-table"><thead><tr>${headers.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${labeledRows.join("")}</tbody></table>${rows.length ? "" : empty(emptyText, emptyIcon)}</article>`;
+};
 
 export const metricCard = (label, value, sub, iconName, color = "") =>
   `<article class="card metric"><div class="metric-top"><span>${esc(label)}</span><span class="icon-tile ${color}">${icon(iconName)}</span></div><div class="metric-value">${value}</div><span class="metric-sub">${esc(sub)}</span></article>`;
@@ -724,14 +732,17 @@ export function renderWithSearchFocus(renderFn) {
   }
 }
 
+const fmtPct = (v) => Number((Number(v) || 0).toFixed(2));
+
 export function renderSummary(t) {
   const incl = t.inclusiveTax ? " Incl." : "";
+  const halfRate = fmtPct((Number(t.taxRate) || 0) / 2);
   return `<div class="bill-summary">
     <div class="row"><span>${t.inclusiveTax ? "Item Total (Incl. Tax)" : "Subtotal"}</span><span>${fmt(t.inclusiveTax ? t.lineTotal : t.subtotal)}</span></div>
     ${t.discount ? `<div class="row"><span>Discount</span><span>- ${fmt(t.discount)}</span></div>` : ""}
     ${t.serviceCharge ? `<div class="row"><span>Service Charge</span><span>${fmt(t.serviceCharge)}</span></div>` : ""}
-    <div class="row"><span>CGST (${t.taxRate / 2}%${incl})</span><span>${fmt(t.cgst)}</span></div>
-    <div class="row"><span>SGST (${t.taxRate / 2}%${incl})</span><span>${fmt(t.sgst)}</span></div>
+    <div class="row"><span>CGST (${halfRate}%${incl})</span><span>${fmt(t.cgst)}</span></div>
+    <div class="row"><span>SGST (${halfRate}%${incl})</span><span>${fmt(t.sgst)}</span></div>
     <div class="row total"><span>Grand Total</span><span>${fmt(t.grandTotal)}</span></div>
   </div>`;
 }
@@ -886,8 +897,8 @@ export function showReceiptModal(o, w, { settledJustNow = false } = {}) {
         <div class="receipt-total-row"><span>${t.inclusiveTax ? "Taxable Base" : "Subtotal"}</span><span>${fmt(t.subtotal)}</span></div>
         ${t.discount ? `<div class="receipt-total-row"><span>Discount</span><span>- ${fmt(t.discount)}</span></div>` : ""}
         ${t.serviceCharge ? `<div class="receipt-total-row"><span>Service Charge</span><span>${fmt(t.serviceCharge)}</span></div>` : ""}
-        <div class="receipt-total-row"><span>CGST (${t.taxRate / 2}%${incl})</span><span>${fmt(t.cgst)}</span></div>
-        <div class="receipt-total-row"><span>SGST (${t.taxRate / 2}%${incl})</span><span>${fmt(t.sgst)}</span></div>
+        <div class="receipt-total-row"><span>CGST (${fmtPct((Number(t.taxRate) || 0) / 2)}%${incl})</span><span>${fmt(t.cgst)}</span></div>
+        <div class="receipt-total-row"><span>SGST (${fmtPct((Number(t.taxRate) || 0) / 2)}%${incl})</span><span>${fmt(t.sgst)}</span></div>
       </div>
 
       <!-- ── GRAND TOTAL ── -->

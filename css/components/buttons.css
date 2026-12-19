@@ -290,17 +290,17 @@
 
 .notification-count {
   position: absolute;
-  top: -7px;
-  right: -7px;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
+  top: -4px;
+  right: -4px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
   border-radius: 999px;
   background: var(--copper-dark);
   color: #fff;
   font-size: 9.5px;
   font-weight: 700;
-  line-height: 18px;
+  line-height: 17px;
   text-align: center;
   box-shadow: 0 3px 8px rgba(136, 66, 29, 0.35);
 }
@@ -320,6 +320,27 @@
   top: 6px;
   right: 8px;
 }
+
+.hamburger-icon {
+  position: relative;
+  display: block;
+  width: 20px;
+  height: 16px;
+}
+
+.hamburger-icon span {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.hamburger-icon span:first-child { top: 1px; }
+.hamburger-icon span:nth-child(2) { top: 7px; }
+.hamburger-icon span:last-child { top: 13px; }
 
 @media (max-width: 550px) {
   .search-input {
