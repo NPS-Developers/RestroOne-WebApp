@@ -10,6 +10,9 @@ import { ErrorHandler } from "../utils/ErrorHandler.js";
 import { Logger } from "../utils/Logger.js";
 import { PwaManager } from "../utils/PwaManager.js";
 import { openQRScannerModal, stopQRScanner } from "../utils/QRScannerHelper.js";
+import { ThermalPrinter } from "../utils/ThermalPrinter.js";
+
+let lastRenderedReceipt = null;
 
 if (typeof window !== "undefined") {
   PwaManager.init();
@@ -830,23 +833,52 @@ export function showReceiptModal(o, w, { settledJustNow = false } = {}) {
   const billNo = cleanPrefix ? `${cleanPrefix}-${cleanOrd}` : `#${cleanOrd}`;
   const incl = t.inclusiveTax ? " Incl." : "";
 
-  const paperClass = s.paperSize === "58mm" ? " receipt-58mm" : "";
+  const paperClass = s.paperSize === "58mm" ? " receipt-58mm" : s.paperSize === "A4" ? " receipt-a4" : "";
+  const tplSlug = String(s.billTemplate || "Classic Thermal").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  const fontFamSlug = String(s.billFontFamily || "").includes("Sans")
+    ? " receipt-ff-sans"
+    : String(s.billFontFamily || "").includes("Serif")
+      ? " receipt-ff-serif"
+      : "";
+  const alignClass = s.billHeaderAlign === "Left" ? " receipt-align-left" : "";
+  const logoSizeClass = s.billLogoSize === "Small" ? " receipt-logo-sm" : s.billLogoSize === "Large" ? " receipt-logo-lg" : "";
+  const fontClass = s.printerFontSize === "Compact" ? " receipt-font-compact" : s.printerFontSize === "Large" ? " receipt-font-large" : "";
+  const showRate = s.showRateColumn !== false;
+  const divLine =
+    s.billDividerStyle === "Dotted"
+      ? "................................"
+      : s.billDividerStyle === "Solid"
+        ? "________________________________"
+        : s.billDividerStyle === "Double"
+          ? "================================"
+          : "--------------------------------";
+  const accentStyle = s.billAccentColor ? `style="--receipt-accent:${esc(s.billAccentColor)}"` : "";
+  const billTitle = s.billTitle || "TAX INVOICE";
+  const upiQrUrl =
+    s.showUpiQrOnReceipt !== false && s.upiId
+      ? `https://api.qrserver.com/v1/create-qr-code/?size=110x110&data=${encodeURIComponent(`upi://pay?pa=${s.upiId}&pn=${s.upiPayeeName || s.restaurantName || "RestroOne"}&am=${Number(t.grandTotal || 0).toFixed(2)}&cu=INR`)}`
+      : "";
+  lastRenderedReceipt = { order: o, workspace: w };
+  const connMode = s.printerConnection || "Browser Print";
 
   showModal(
     settledJustNow ? "Bill Generated Successfully" : `Thermal Receipt · ${formatOrderId(o)}`,
-    `<article class="receipt thermal-receipt${paperClass}" id="thermal-receipt">
+    `<article class="receipt thermal-receipt receipt-tpl-${esc(tplSlug)}${fontFamSlug}${paperClass}${alignClass}${logoSizeClass}${fontClass}" id="thermal-receipt" ${accentStyle}>
       <!-- ── RESTAURANT HEADER ── -->
       <header class="receipt-header">
-        ${s.showLogo ? `<img src="${esc(s.logoUrl || appUrl("assets/images/logo-256.png"))}" alt="Logo" class="receipt-logo">` : ""}
+        ${s.showLogo ? `<img src="${esc(s.logoUrl || appUrl("assets/images/logo-192.png"))}" alt="Logo" class="receipt-logo">` : ""}
         <h2 class="receipt-restaurant-name">${esc(s.restaurantName)}</h2>
+        ${billTitle ? `<p class="receipt-bill-title">${esc(billTitle)}</p>` : ""}
+        ${s.receiptHeader ? `<p class="receipt-tagline">${esc(s.receiptHeader)}</p>` : ""}
+        ${s.billSubHeader ? `<p class="receipt-tagline">${esc(s.billSubHeader)}</p>` : ""}
         ${s.address ? `<p class="receipt-address">${esc(s.address)}</p>` : ""}
         ${s.phone ? `<p class="receipt-phone">Tel: ${esc(s.phone)}</p>` : ""}
-        ${s.gstin ? `<p class="receipt-gstin">GSTIN: ${esc(s.gstin)}</p>` : ""}
-        ${s.fssai ? `<p class="receipt-fssai">FSSAI: ${esc(s.fssai)}</p>` : ""}
+        ${s.showGstinOnReceipt !== false && s.gstin ? `<p class="receipt-gstin">GSTIN: ${esc(s.gstin)}</p>` : ""}
+        ${s.showGstinOnReceipt !== false && s.fssai ? `<p class="receipt-fssai">FSSAI: ${esc(s.fssai)}</p>` : ""}
       </header>
 
       <!-- ── RECEIPT DIVIDER ── -->
-      <div class="receipt-divider">--------------------------------</div>
+      <div class="receipt-divider">${divLine}</div>
 
       <!-- ── BILL META ── -->
       <div class="receipt-meta">
@@ -860,7 +892,7 @@ export function showReceiptModal(o, w, { settledJustNow = false } = {}) {
       </div>
 
       <!-- ── ITEMS DIVIDER ── -->
-      <div class="receipt-divider">--------------------------------</div>
+      <div class="receipt-divider">${divLine}</div>
 
       <!-- ── ORDER ITEMS ── -->
       <table class="receipt-items">
@@ -868,7 +900,7 @@ export function showReceiptModal(o, w, { settledJustNow = false } = {}) {
           <tr>
             <th class="item-col-name">Item</th>
             <th class="item-col-qty">Qty</th>
-            <th class="item-col-rate">Rate</th>
+            ${showRate ? `<th class="item-col-rate">Rate</th>` : ""}
             <th class="item-col-amt">Amount</th>
           </tr>
         </thead>
@@ -880,9 +912,10 @@ export function showReceiptModal(o, w, { settledJustNow = false } = {}) {
                 ${esc(i.name)}
                 ${i.variant ? `<br><span class="receipt-variant">${esc(i.variant)}</span>` : ""}
                 ${i.addons && i.addons.length ? `<br><span class="receipt-variant">${esc(i.addons.map((a) => a.name).join(", "))}</span>` : ""}
+                ${s.showBillItemNotes && i.notes ? `<br><span class="receipt-variant">Note: ${esc(i.notes)}</span>` : ""}
               </td>
               <td class="item-col-qty">${i.quantity}</td>
-              <td class="item-col-rate">${fmt(i.price)}</td>
+              ${showRate ? `<td class="item-col-rate">${fmt(i.price)}</td>` : ""}
               <td class="item-col-amt">${fmt(lineTotal)}</td>
             </tr>`;
           }).join("")}
@@ -890,15 +923,15 @@ export function showReceiptModal(o, w, { settledJustNow = false } = {}) {
       </table>
 
       <!-- ── TOTALS DIVIDER ── -->
-      <div class="receipt-divider">--------------------------------</div>
+      <div class="receipt-divider">${divLine}</div>
 
       <!-- ── BILL TOTALS ── -->
       <div class="receipt-totals">
         <div class="receipt-total-row"><span>${t.inclusiveTax ? "Taxable Base" : "Subtotal"}</span><span>${fmt(t.subtotal)}</span></div>
         ${t.discount ? `<div class="receipt-total-row"><span>Discount</span><span>- ${fmt(t.discount)}</span></div>` : ""}
         ${t.serviceCharge ? `<div class="receipt-total-row"><span>Service Charge</span><span>${fmt(t.serviceCharge)}</span></div>` : ""}
-        <div class="receipt-total-row"><span>CGST (${fmtPct((Number(t.taxRate) || 0) / 2)}%${incl})</span><span>${fmt(t.cgst)}</span></div>
-        <div class="receipt-total-row"><span>SGST (${fmtPct((Number(t.taxRate) || 0) / 2)}%${incl})</span><span>${fmt(t.sgst)}</span></div>
+        ${s.showTaxBreakup !== false ? `<div class="receipt-total-row"><span>CGST (${fmtPct((Number(t.taxRate) || 0) / 2)}%${incl})</span><span>${fmt(t.cgst)}</span></div>
+        <div class="receipt-total-row"><span>SGST (${fmtPct((Number(t.taxRate) || 0) / 2)}%${incl})</span><span>${fmt(t.sgst)}</span></div>` : ""}
       </div>
 
       <!-- ── GRAND TOTAL ── -->
@@ -919,14 +952,18 @@ export function showReceiptModal(o, w, { settledJustNow = false } = {}) {
       </div>
 
       <!-- ── FOOTER ── -->
-      <div class="receipt-divider">--------------------------------</div>
+      <div class="receipt-divider">${divLine}</div>
+      ${upiQrUrl ? `<div class="receipt-upi-qr"><img src="${esc(upiQrUrl)}" alt="UPI Payment QR" width="96" height="96"><small>Scan &amp; Pay via UPI (${esc(s.upiId)})</small></div>` : ""}
       ${s.receiptFooter ? `<p class="receipt-footer-msg">${esc(s.receiptFooter)}</p>` : ""}
+      ${s.billSocialHandle ? `<p class="receipt-social-line">${esc(s.billSocialHandle)}</p>` : ""}
+      ${s.billTerms ? `<p class="receipt-terms">${esc(s.billTerms)}</p>` : ""}
       <p class="receipt-footer-brand">Thank you for dining with us!</p>
-      <p class="receipt-footer-brand" style="font-size:9px;margin-top:4px">Powered by RestroOne POS</p>
+      ${s.showPoweredBy !== false ? `<p class="receipt-footer-brand" style="font-size:9px;margin-top:4px">Powered by RestroOne POS</p>` : ""}
     </article>
     <div class="form-actions print-actions">
       ${btn("Close", "close", "", "secondary")}
-      ${btn("🖨 Print Receipt (80mm)", "print", "", "", "export")}
+      ${connMode !== "Browser Print" ? btn("Browser / PDF", "print-browser", "", "secondary") : ""}
+      ${btn(connMode !== "Browser Print" ? `🖨 Print (${connMode})` : `🖨 Print Receipt (${s.paperSize || "80mm"})`, "print", "", "", "export")}
     </div>`,
     true,
   );
@@ -1270,8 +1307,22 @@ export function bindSharedShellEvents({
         await openQRScannerModal();
         return;
       }
-      if (a === "print") {
-        window.print();
+      if (a === "print" || a === "print-browser") {
+        const w = getWorkspace();
+        const order = lastRenderedReceipt?.order;
+        if (!order) {
+          ThermalPrinter.printBrowser(w?.settings?.paperSize || "80mm");
+          return;
+        }
+        try {
+          const res = await ThermalPrinter.printReceipt(order, lastRenderedReceipt.workspace || w, {
+            forceBrowser: a === "print-browser",
+          });
+          if (res.mode !== "Browser Print") notify(res.message);
+        } catch (err) {
+          ErrorHandler.showToast(`${err.message} — using Browser Print`, "error");
+          ThermalPrinter.printBrowser(w?.settings?.paperSize || "80mm");
+        }
         return;
       }
       if (a === "notifications") {

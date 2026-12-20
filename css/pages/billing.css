@@ -241,6 +241,104 @@
 }
 
 /* ── Print Media — Thermal 80mm Optimized ──────────────────────────────── */
+/* Bill Design Templates & Layout Variants */
+.thermal-receipt.receipt-a4 { max-width: 520px; padding: 24px 28px; }
+.thermal-receipt.receipt-align-left .receipt-header { text-align: left; }
+.thermal-receipt.receipt-align-left .receipt-logo { margin: 0 0 8px; }
+.thermal-receipt.receipt-logo-sm .receipt-logo { width: 42px; }
+.thermal-receipt.receipt-logo-lg .receipt-logo { width: 82px; }
+.thermal-receipt.receipt-font-compact { font-size: 11px; line-height: 1.35; }
+.thermal-receipt.receipt-font-large { font-size: 13.5px; line-height: 1.55; }
+
+.receipt-bill-title {
+  margin: 2px 0 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--receipt-accent, #111);
+}
+
+.receipt-tagline {
+  margin: 2px 0 4px;
+  font-size: 10.5px;
+  font-style: italic;
+  color: #444;
+}
+
+.receipt-upi-qr {
+  text-align: center;
+  margin: 8px 0 6px;
+}
+
+.receipt-upi-qr img {
+  display: block;
+  margin: 0 auto 4px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  padding: 3px;
+  background: #fff;
+}
+
+.receipt-upi-qr small {
+  display: block;
+  font-size: 9.5px;
+  color: #444;
+}
+
+.receipt-terms {
+  margin: 4px 0;
+  text-align: center;
+  font-size: 9.5px;
+  color: #555;
+}
+
+.thermal-receipt.receipt-tpl-modern-clean {
+  font-family: "Poppins", "Inter", system-ui, sans-serif;
+  border-top: 4px solid var(--receipt-accent, #ad5c2e);
+  border-radius: 10px;
+}
+
+.thermal-receipt.receipt-tpl-compact-express {
+  padding: 12px 14px;
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.thermal-receipt.receipt-tpl-gst-tax-invoice {
+  border: 1.5px solid #222;
+}
+
+.thermal-receipt.receipt-tpl-royal-cafe {
+  border-top: 6px solid var(--receipt-accent, #ad5c2e);
+  border-bottom: 4px solid var(--receipt-accent, #ad5c2e);
+  background: linear-gradient(180deg, #fffaf4 0%, #ffffff 22%);
+}
+
+.thermal-receipt.receipt-ff-sans {
+  font-family: "Poppins", "Inter", system-ui, sans-serif;
+}
+
+.thermal-receipt.receipt-ff-serif {
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+.receipt-social-line {
+  margin: 4px 0;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--receipt-accent, #444);
+}
+
+.bill-design-preview-wrap {
+  margin-top: 6px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+}
+
 @media print {
   body {
     background: white !important;

@@ -381,21 +381,45 @@ export class DashboardView {
         id: "receipt",
         tab: "Receipts & Printer",
         title: "Receipt & Thermal Printer",
-        sub: "Invoice prefix, 80mm / 58mm roll width & layout",
+        sub: "Connection type, 80mm / 58mm roll, KOT & auto-print rules",
         icon: "menu",
         tone: "slate",
-        status: [s.paperSize || "80mm", "purple"],
+        status: [s.printerConnection || "Browser Print", "purple"],
         rows: [
-          ["Bill Prefix", s.receiptPrefix || "INV-"],
-          ["Paper Width", s.paperSize || "80mm Thermal"],
-          ["Header / Footer", `${s.showLogo ? "Logo On" : "No Logo"} · ${s.showWaiterName !== false ? "Waiter On" : "No Waiter"}`],
+          ["Printer Profile", `${s.printerName || "Main Counter Printer"} (${s.paperSize || "80mm"})`],
+          ["Connection", s.printerConnection === "LAN / Wi-Fi" && s.printerIp ? `${s.printerConnection} · ${s.printerIp}:${s.printerPort || 9100}` : s.printerConnection || "Browser Print"],
+          ["Prefixes & Copies", `${s.receiptPrefix || "INV-"} (${s.billCopies || 1}x) · ${s.kotPrefix || "KOT-"} (${s.kotCopies || 1}x)`],
+          ["Automation", `${s.autoPrintBill ? "Auto Bill" : "Manual Bill"} · ${s.autoPrintKot ? "Auto KOT" : "Manual KOT"} · ${s.autoCutPaper !== false ? "Auto-Cut" : "No Cut"}`],
         ],
         previewHtml: `<div class="settings-receipt-mini">
           <strong>${esc(s.restaurantName || "RestroOne")}</strong>
-          <small>${esc((s.receiptPrefix || "INV-").replace(/-+$/, ""))}-ORD-1024 · ${esc(s.paperSize || "80mm")}</small>
+          <small>${esc((s.receiptPrefix || "INV-").replace(/-+$/, ""))}-ORD-1024 · ${esc(s.paperSize || "80mm")} · ${esc(s.printerFontSize || "Normal")}</small>
           <div><span>2× Paneer Tikka</span><span>₹320.00</span></div>
           <small class="muted">${esc(s.receiptFooter || "Thank You Visit Again")}</small>
         </div>`,
+        extraBtn: `${btn("Test Print", "test-print", "", "small secondary")}`,
+      },
+      {
+        id: "billDesign",
+        tab: "Receipts & Printer",
+        title: "Bill Design & Receipt Layout",
+        sub: "Template style, bill title, alignment, logo size, GST & QR display",
+        icon: "menu",
+        tone: "purple",
+        status: [s.billTemplate || "Classic Thermal", "purple"],
+        rows: [
+          ["Template", s.billTemplate || "Classic Thermal"],
+          ["Bill Title", s.billTitle || "TAX INVOICE"],
+          ["Header & Divider", `${s.billHeaderAlign || "Center"} · ${s.billDividerStyle || "Dashed"}`],
+          ["Elements", [s.showLogo ? "Logo" : "", s.showGstinOnReceipt !== false ? "GSTIN" : "", s.showTaxBreakup !== false ? "Tax Split" : "", s.showUpiQrOnReceipt !== false && s.upiId ? "UPI QR" : ""].filter(Boolean).join(" · ") || "Minimal"],
+        ],
+        previewHtml: `<div class="settings-receipt-mini" style="text-align:${s.billHeaderAlign === "Left" ? "left" : "center"};border-left:3px solid ${esc(s.billAccentColor || "#ad5c2e")}">
+          <strong>${esc(s.billTitle || "TAX INVOICE")} · ${esc(s.restaurantName || "RestroOne")}</strong>
+          <small>${esc(s.billTemplate || "Classic Thermal")} · ${esc(s.billDividerStyle || "Dashed")}</small>
+          ${s.receiptHeader ? `<small>${esc(s.receiptHeader)}</small>` : ""}
+          <small class="muted">${esc(s.receiptFooter || "Thank You Visit Again")}</small>
+        </div>`,
+        extraBtn: `${btn("Preview Bill", "test-print", "", "small secondary")}`,
       },
       {
         id: "upi",
@@ -581,6 +605,7 @@ export class DashboardView {
       service: "Service Charge",
       billingRules: "Billing, Discounts & Round-Off",
       receipt: "Receipt & Thermal Printer",
+      billDesign: "Bill Design & Receipt Layout",
       upi: "UPI & Payment Modes",
       qrOrdering: "Table QR Self-Ordering",
       alerts: "Kitchen SLA & Sound Alerts",
@@ -599,7 +624,105 @@ export class DashboardView {
     } else if (kind === "billingRules") {
       fields = `<div class="form-grid two">${field("Max Cashier Discount (%)", "maxDiscountPercent", settings.maxDiscountPercent ?? 100, "number", 'required min="0" max="100" step="1"')}${select("Default POS Order Type", "defaultOrderType", ["Dine In", "Take Away", "Delivery"], settings.defaultOrderType || "Dine In")}</div>${check("Auto Round-Off Grand Total to Nearest ₹1", "roundOffTotal", settings.roundOffTotal)}<div class="notice">Max Cashier Discount prevents accidental excessive discounts during settlement.</div>`;
     } else if (kind === "receipt") {
-      fields = `<div class="form-grid two">${field("Bill Prefix", "receiptPrefix", settings.receiptPrefix, "text", 'required maxlength="12"')}${select("Thermal Paper Size", "paperSize", ["80mm", "58mm"], settings.paperSize || "80mm")}</div>${field("Receipt Footer", "receiptFooter", settings.receiptFooter, "text", 'maxlength="160"')}${check("Show Logo on Receipts", "showLogo", settings.showLogo)}${check("Show Customer Details", "showCustomer", settings.showCustomer)}${check("Show Waiter Name on Receipts", "showWaiterName", settings.showWaiterName !== false)}`;
+      fields = `<div class="notice">Configure your thermal printer connection, paper size, copies, automation, and receipt layout. Settings sync across Web &amp; Android.</div>
+        <div class="form-grid two">
+          ${field("Printer Profile Name", "printerName", settings.printerName || "Main Counter Printer", "text", 'maxlength="80" placeholder="Main Counter Printer"')}
+          ${select("Connection Type", "printerConnection", ["Browser Print", "Bluetooth", "USB / Serial", "LAN / Wi-Fi"], settings.printerConnection || "Browser Print")}
+          ${field("Network Printer IP (for LAN/Wi-Fi)", "printerIp", settings.printerIp || "", "text", 'maxlength="45" placeholder="192.168.1.100"')}
+          ${field("Network Port (ESC/POS)", "printerPort", settings.printerPort || 9100, "number", 'min="1" max="65535" step="1"')}
+          ${select("Thermal Paper Size", "paperSize", ["80mm", "58mm", "A4"], settings.paperSize || "80mm")}
+          ${select("Font Size / Density", "printerFontSize", ["Compact", "Normal", "Large"], settings.printerFontSize || "Normal")}
+          ${field("Bill Invoice Prefix", "receiptPrefix", settings.receiptPrefix || "INV-", "text", 'required maxlength="12"')}
+          ${field("KOT Ticket Prefix", "kotPrefix", settings.kotPrefix || "KOT-", "text", 'maxlength="12"')}
+          ${field("Bill Receipt Copies", "billCopies", settings.billCopies || 1, "number", 'required min="1" max="5" step="1"')}
+          ${field("KOT Copies", "kotCopies", settings.kotCopies || 1, "number", 'required min="1" max="5" step="1"')}
+        </div>
+        ${field("Receipt Header Note (Optional)", "receiptHeader", settings.receiptHeader || "", "text", 'maxlength="120" placeholder="Freshly cooked with love!"')}
+        ${field("Receipt Footer Message", "receiptFooter", settings.receiptFooter || "Thank You Visit Again", "text", 'maxlength="160"')}
+        <div class="form-grid two">
+          ${check("Auto-Print Bill on Settlement", "autoPrintBill", settings.autoPrintBill)}
+          ${check("Auto-Print KOT on Send", "autoPrintKot", settings.autoPrintKot)}
+          ${check("Auto-Cut Paper (ESC/POS)", "autoCutPaper", settings.autoCutPaper !== false)}
+          ${check("Open Cash Drawer on Cash Bill", "openCashDrawer", settings.openCashDrawer)}
+          ${check("Show Logo on Receipts", "showLogo", settings.showLogo)}
+          ${check("Show GSTIN / FSSAI on Receipts", "showGstinOnReceipt", settings.showGstinOnReceipt !== false)}
+          ${check("Show Customer Details", "showCustomer", settings.showCustomer)}
+          ${check("Show Waiter Name on Receipts", "showWaiterName", settings.showWaiterName !== false)}
+          ${check("Show UPI QR Code on Receipts", "showUpiQrOnReceipt", settings.showUpiQrOnReceipt !== false)}
+          ${check("Show Item Notes on KOT", "showItemNotesOnKot", settings.showItemNotesOnKot !== false)}
+        </div>
+        <div class="row-start" style="gap:8px;flex-wrap:wrap">
+          ${btn("🔌 Pair USB / Serial Printer", "pair-serial-printer", "", "small secondary")}
+          ${btn("📶 Pair Bluetooth Printer", "pair-ble-printer", "", "small secondary")}
+        </div>`;
+    } else if (kind === "billDesign") {
+      const tpl = settings.billTemplate || "Classic Thermal";
+      const fontFam = settings.billFontFamily || "Monospace (Thermal)";
+      const align = settings.billHeaderAlign || "Center";
+      const divider = settings.billDividerStyle || "Dashed";
+      const logoSize = settings.billLogoSize || "Medium";
+      const accent = settings.billAccentColor || "#ad5c2e";
+      const billTitle = settings.billTitle || "TAX INVOICE";
+      const headerNote = settings.receiptHeader || "";
+      const subHeader = settings.billSubHeader || "";
+      const footerNote = settings.receiptFooter || "Thank You Visit Again";
+      const socialHandle = settings.billSocialHandle || "";
+      const termsNote = settings.billTerms || "";
+      fields = `<div class="notice">Design your thermal &amp; digital bills like a pro POS. Pick a quick preset or customize every section with live preview.</div>
+        <div>
+          <span style="display:block;font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.05em">Quick Presets</span>
+          <div class="row-start" style="gap:8px;flex-wrap:wrap">
+            <button type="button" class="chip" data-bill-preset="qsr">⚡ QSR / Fast Food</button>
+            <button type="button" class="chip" data-bill-preset="fine">✨ Royal / Fine Dining</button>
+            <button type="button" class="chip" data-bill-preset="gst">🧾 GST Formal</button>
+            <button type="button" class="chip" data-bill-preset="eco">🌿 Minimal Eco</button>
+          </div>
+        </div>
+        <div class="form-grid two">
+          ${select("Bill Template Style", "billTemplate", ["Classic Thermal", "Modern Clean", "Compact Express", "GST Tax Invoice", "Royal Cafe"], tpl)}
+          ${select("Receipt Font Family", "billFontFamily", ["Monospace (Thermal)", "Modern Sans (Poppins)", "Classic Serif"], fontFam)}
+          ${select("Header Alignment", "billHeaderAlign", ["Center", "Left"], align)}
+          ${select("Divider Line Style", "billDividerStyle", ["Dashed", "Dotted", "Solid", "Double"], divider)}
+          ${select("Logo Size", "billLogoSize", ["Small", "Medium", "Large"], logoSize)}
+          <label>Accent Color (Modern / Royal / A4)<input name="billAccentColor" type="color" value="${esc(accent)}" style="height:44px;padding:4px"></label>
+          ${field("Bill Title", "billTitle", billTitle, "text", 'maxlength="40" placeholder="TAX INVOICE"')}
+          ${field("Header Tagline (Optional)", "receiptHeader", headerNote, "text", 'maxlength="120" placeholder="Freshly cooked with love!"')}
+        </div>
+        <div class="form-grid two">
+          ${field("Sub-Header (Optional)", "billSubHeader", subHeader, "text", 'maxlength="100" placeholder="Pure Veg · AC Family Dining"')}
+          ${field("Wi-Fi / Instagram Line", "billSocialHandle", socialHandle, "text", 'maxlength="100" placeholder="Wi-Fi: Guest123 · IG: @restro"')}
+        </div>
+        ${field("Footer Thank-You Message", "receiptFooter", footerNote, "text", 'maxlength="160" placeholder="Thank You Visit Again"')}
+        ${field("Terms / Extra Note (Optional)", "billTerms", termsNote, "text", 'maxlength="180" placeholder="Prices inclusive of applicable taxes"')}
+        <div class="form-grid two">
+          ${check("Show Restaurant Logo", "showLogo", settings.showLogo)}
+          ${check("Show GSTIN & FSSAI", "showGstinOnReceipt", settings.showGstinOnReceipt !== false)}
+          ${check("Show CGST / SGST Breakup", "showTaxBreakup", settings.showTaxBreakup !== false)}
+          ${check("Show Item Rate Column", "showRateColumn", settings.showRateColumn !== false)}
+          ${check("Show Customer Details", "showCustomer", settings.showCustomer)}
+          ${check("Show Waiter Name", "showWaiterName", settings.showWaiterName !== false)}
+          ${check("Show Item Notes on Bill", "showBillItemNotes", settings.showBillItemNotes)}
+          ${check("Show Counter UPI QR on Bill", "showUpiQrOnReceipt", settings.showUpiQrOnReceipt !== false)}
+          ${check('Show "Powered by RestroOne"', "showPoweredBy", settings.showPoweredBy !== false)}
+        </div>
+        <div class="bill-design-preview-wrap">
+          <div class="row" style="margin-bottom:8px"><strong style="font-size:12px;color:var(--muted)">LIVE BILL PREVIEW</strong><span class="badge purple">${esc(tpl)}</span></div>
+          <div id="bill-design-live-preview" class="settings-receipt-mini" style="text-align:${align === "Left" ? "left" : "center"};border-top:3px solid ${esc(accent)};padding:14px;background:#fff;border-radius:10px;font-family:${fontFam.includes("Sans") ? "Poppins, sans-serif" : fontFam.includes("Serif") ? "Georgia, serif" : "'Courier New', monospace"}">
+            <strong style="display:block;font-size:14px">${esc(settings.restaurantName || "RestroOne")}</strong>
+            <small style="display:block;font-weight:700;color:${esc(accent)}">${esc(billTitle)}</small>
+            ${headerNote ? `<small style="display:block">${esc(headerNote)}</small>` : ""}
+            ${subHeader ? `<small style="display:block;color:var(--muted)">${esc(subHeader)}</small>` : ""}
+            <div style="margin:6px 0;color:#999;font-size:11px">${divider === "Dotted" ? "................................" : divider === "Solid" ? "________________________________" : divider === "Double" ? "================================" : "--------------------------------"}</div>
+            <div style="display:flex;justify-content:space-between;font-size:12px"><span>2× Paneer Tikka</span><span>₹320.00</span></div>
+            <div style="display:flex;justify-content:space-between;font-size:12px"><span>1× Butter Naan</span><span>₹55.00</span></div>
+            <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:3px"><span>CGST + SGST (5%)</span><span>₹18.75</span></div>
+            <div style="margin:6px 0;color:#999;font-size:11px">${divider === "Dotted" ? "................................" : divider === "Solid" ? "________________________________" : divider === "Double" ? "================================" : "--------------------------------"}</div>
+            <div style="display:flex;justify-content:space-between;font-weight:700;font-size:13px"><span>GRAND TOTAL</span><span>₹393.75</span></div>
+            <small class="muted" style="display:block;margin-top:6px">${esc(footerNote)}</small>
+            ${socialHandle ? `<small style="display:block;font-size:10.5px;color:${esc(accent)}">${esc(socialHandle)}</small>` : ""}
+            ${termsNote ? `<small class="muted" style="display:block;font-size:10px">${esc(termsNote)}</small>` : ""}
+          </div>
+        </div>`;
     } else if (kind === "upi") {
       const accepted = settings.acceptedMethods || ["Cash", "UPI", "Card", "Wallet"];
       fields = `<div class="form-grid two">${field("UPI ID", "upiId", settings.upiId, "text", 'maxlength="100" placeholder="merchant@upi"')}${field("Merchant Payee Name", "upiPayeeName", settings.upiPayeeName || settings.restaurantName, "text", 'maxlength="80"')}</div><div><span style="display:block;font-size:12px;color:var(--muted);margin-bottom:8px">Accepted Payment Modes</span><div class="grid grid-2" style="gap:8px">${["Cash", "UPI", "Card", "Wallet"].map((m) => check(m, "acceptedMethods", accepted.includes(m)).replace(`>${m}<`, ` value="${m}">${m}<`)).join("")}</div></div><div class="notice warn">Saves your UPI identity for generating counter QR codes; payment verification happens externally.</div>`;

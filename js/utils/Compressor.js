@@ -86,13 +86,13 @@ export class ImageCompressor {
   static async compress(
     file,
     {
-      maxWidth = 900,
-      maxHeight = 900,
+      maxWidth = 720,
+      maxHeight = 720,
       square = false,
-      size = 512,
-      targetBytes = 140 * 1024,
-      initialQuality = 0.84,
-      minQuality = 0.56,
+      size = 384,
+      targetBytes = 75 * 1024,
+      initialQuality = 0.76,
+      minQuality = 0.44,
       preferWebp = true,
     } = {},
   ) {
@@ -101,6 +101,21 @@ export class ImageCompressor {
     }
 
     const originalBytes = Number(file.size) || 0;
+    if (file.type === "image/svg+xml" && originalBytes > 0 && originalBytes <= targetBytes) {
+      return {
+        blob: file,
+        originalBytes,
+        compressedBytes: originalBytes,
+        savedBytes: 0,
+        ratioPercent: 0,
+        width: 0,
+        height: 0,
+        contentType: file.type,
+        ext: "svg",
+        summary: `${formatBytes(originalBytes)} → ${formatBytes(originalBytes)}`,
+      };
+    }
+
     const img = await loadImageElement(file);
     const natW = img.naturalWidth || img.width || 1;
     const natH = img.naturalHeight || img.height || 1;
@@ -134,6 +149,7 @@ export class ImageCompressor {
       canvas.width = w;
       canvas.height = h;
       const ctx = canvas.getContext("2d");
+      if (!ctx) return null;
       if (mime === "image/jpeg") {
         ctx.fillStyle = "#ffffff";
         ctx.fillRect(0, 0, w, h);
@@ -145,20 +161,24 @@ export class ImageCompressor {
     };
 
     let bestBlob = null;
+    let bestW = outW;
+    let bestH = outH;
     let quality = initialQuality;
     let curW = outW;
     let curH = outH;
 
-    for (let step = 0; step < 4; step += 1) {
+    for (let step = 0; step < 5; step += 1) {
       const candidate = await renderAt(curW, curH, quality);
       if (candidate && (!bestBlob || candidate.size < bestBlob.size)) {
         bestBlob = candidate;
+        bestW = curW;
+        bestH = curH;
       }
       if (bestBlob && bestBlob.size <= targetBytes) break;
       quality = Math.max(minQuality, Number((quality - 0.1).toFixed(2)));
-      if (step === 2 && bestBlob && bestBlob.size > targetBytes * 1.25 && curW > 320 && curH > 320) {
-        curW = Math.max(240, Math.round(curW * 0.8));
-        curH = Math.max(240, Math.round(curH * 0.8));
+      if (step >= 2 && bestBlob && bestBlob.size > targetBytes * 1.15 && (curW > 240 || curH > 240)) {
+        curW = Math.max(160, Math.round(curW * 0.75));
+        curH = Math.max(160, Math.round(curH * 0.75));
       }
     }
 
@@ -185,8 +205,8 @@ export class ImageCompressor {
       compressedBytes,
       savedBytes,
       ratioPercent,
-      width: curW,
-      height: curH,
+      width: useOriginal ? natW : bestW,
+      height: useOriginal ? natH : bestH,
       contentType: finalMime,
       ext: useOriginal ? String(file.name || "img").split(".").pop() || ext : ext,
       summary: `${formatBytes(originalBytes)} → ${formatBytes(compressedBytes)}${ratioPercent > 0 ? ` (${ratioPercent}% saved)` : ""}`,
@@ -238,7 +258,7 @@ export class DataCompressor {
   static async compressJsonToBytes(obj) {
     const json = JSON.stringify(DataCompressor.compactDocument(obj) ?? null);
     const rawBytes = new TextEncoder().encode(json);
-    if (!DataCompressor.supportsGzip() || rawBytes.length < 256) {
+    if (!DataCompressor.supportsGzip() || rawBytes.length < 128) {
       return {
         bytes: rawBytes,
         encoding: "json",
@@ -286,10 +306,15 @@ export class DataCompressor {
 
   static async decompressTokenToJson(token) {
     if (!token || typeof token !== "string") return null;
-    if (token.startsWith("gz1:") && DataCompressor.supportsGzip()) {
-      const bytes = base64ToBytes(token.slice(4));
-      return DataCompressor.decompressBytesToJson(bytes, "gzip");
+    try {
+      if (token.startsWith("gz1:")) {
+        if (!DataCompressor.supportsGzip()) return null;
+        const bytes = base64ToBytes(token.slice(4));
+        return await DataCompressor.decompressBytesToJson(bytes, "gzip");
+      }
+      return JSON.parse(token);
+    } catch {
+      return null;
     }
-    return JSON.parse(token);
   }
 }

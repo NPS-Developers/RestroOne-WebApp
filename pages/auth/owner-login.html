@@ -33,7 +33,7 @@
   <main class="portal-page">
     <div class="portal-shell">
       <div class="portal-brand">
-        <img src="../../assets/images/logo-with-name.png" alt="RestroOne" class="desktop-brand-logo">
+        <img src="../../assets/images/logo-with-name.png" alt="RestroOne" class="desktop-brand-logo" width="230" height="230" decoding="async">
         <h1>One workspace.<br><span>Every restaurant role.</span></h1>
         <p>Live orders, kitchen statuses, floor tables, and billing synchronized 1:1 with the RestroOne Android app.</p>
         <div class="portal-highlights">
@@ -52,7 +52,7 @@
         </nav>
 
         <div class="login-card">
-          <img src="../../assets/images/logo-with-name.png" alt="RestroOne" class="mobile-brand-logo">
+          <img src="../../assets/images/logo-with-name.png" alt="RestroOne" class="mobile-brand-logo" width="160" height="160" decoding="async">
           <span class="badge-pill portal-badge">Single Restaurant Portal</span>
           <h2 class="login-title">Welcome back</h2>
           <p class="muted">Sign in to your account to continue</p>
@@ -91,15 +91,21 @@
             <p class="error-message" data-form-error role="alert"></p>
 
             <button class="button full login-submit" type="submit">Login</button>
-            <button class="button full secondary" type="button" data-action="phone-otp">Sign in with Mobile OTP</button>
+
+            <div class="auth-card-links" aria-label="Account and portal links">
+              <p class="auth-card-signup">Don't have an account? <a href="../../pages/auth/signup.html">Create Account</a></p>
+              <div class="auth-card-sublinks">
+                <a href="../../pages/auth/portals.html">← Change Portal</a>
+                <span aria-hidden="true">·</span>
+                <a href="../../index.html">Home</a>
+              </div>
+            </div>
 
             <div class="notice">
               Connected to RestroOne Cloud Workspace. Your role and restaurant access come from your verified membership.
             </div>
           </form>
         </div>
-
-        <p class="portal-footer auth-switch">Don't have an account? <a href="../../pages/auth/signup.html">Create Account</a> · <a href="../../pages/auth/portals.html">Change portal</a> · <a href="../../index.html">Home</a></p>
       </section>
     </div>
   </main>
