@@ -4,6 +4,7 @@
  */
 import { db, firestoreSDK } from "../config/firebase.js";
 import { TableModel } from "../models/TableModel.js";
+import { OrderModel } from "../models/OrderModel.js";
 import { DataCompressor } from "../utils/Compressor.js";
 
 const num = (v) => Number(String(v ?? 0).replace(/[^0-9.\-]/g, "")) || 0;
@@ -190,7 +191,7 @@ export class TableRepository {
   static async forceFreeTable(tableCloudPath) {
     const f = firestoreSDK;
     const orders = await f.getDocs(f.collection(db, `${tableCloudPath}/active_orders`));
-    const hasOpen = orders.docs.some((d) => !["PAID", "COMPLETED", "CANCELLED", "REJECTED"].includes(String(d.data()?.orderStatus || "").toUpperCase()));
+    const hasOpen = orders.docs.some((d) => !OrderModel.isTerminalOrSettledData(d.data()));
     if (hasOpen) throw new Error("Table still has an active order. Settle or cancel it first.");
     await f.updateDoc(f.doc(db, tableCloudPath), {
       status: "FREE",

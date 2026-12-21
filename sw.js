@@ -7,7 +7,7 @@
  * - Leaves Firebase Auth/Firestore API traffic untouched (handled by Firestore persistentLocalCache).
  */
 
-const CACHE_VERSION = "restroone-pwa-v3";
+const CACHE_VERSION = "restroone-pwa-v7";
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 const IMAGE_CACHE = `${CACHE_VERSION}-media`;
@@ -19,6 +19,9 @@ const PRECACHE_URLS = [
   "./pages/auth/portals.html",
   "./pages/auth/owner-login.html",
   "./pages/auth/staff-login.html",
+  "./pages/auth/signup.html",
+  "./pages/legal/pricing.html",
+  "./pages/legal/support.html",
   "./pages/admin/dashboard.html",
   "./pages/admin/menu.html",
   "./pages/admin/inventory.html",
@@ -29,6 +32,7 @@ const PRECACHE_URLS = [
   "./pages/operations/billing.html",
   "./assets/images/logo-192.png",
   "./assets/images/logo-256.png",
+  "./assets/images/logo-with-name.png",
   "./assets/images/app-background.jpg",
   "./css/base/variables.css",
   "./css/base/global.css",
@@ -43,12 +47,14 @@ const PRECACHE_URLS = [
   "./css/pages/kds.css",
   "./css/pages/billing.css",
   "./css/pages/auth.css",
+  "./css/pages/landing.css",
   "./js/config/firebase.js",
   "./js/services/WorkspaceService.js",
   "./js/services/StorageService.js",
   "./js/utils/Compressor.js",
   "./js/utils/CacheStore.js",
   "./js/utils/PwaManager.js",
+  "./js/utils/ThermalPrinter.js",
   "./js/utils/ErrorHandler.js",
   "./js/utils/Logger.js",
   "./js/views/UIHelper.js",

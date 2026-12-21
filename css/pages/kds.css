@@ -64,6 +64,10 @@
 }
 .kds-stat-pill.red strong { color: var(--red); }
 
+.kds-tickets-grid {
+  align-items: start;
+}
+
 .ticket {
   display: flex;
   flex-direction: column;
@@ -164,6 +168,12 @@
   }
 }
 
+@media (max-width: 680px) {
+  .kds-tickets-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 480px) {
   .kds-summary-strip {
     gap: 8px;
@@ -175,11 +185,12 @@
 
 .item-progress-row {
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px 12px;
   border: 1px solid var(--line);
-  padding: 14px;
+  padding: 12px 14px;
   border-radius: 12px;
   font-size: 12px;
 }
@@ -187,18 +198,18 @@
 .item-progress-row small {
   display: block;
   color: var(--muted);
-  margin-top: 6px;
+  margin-top: 4px;
 }
 
 .item-progress-row > div:first-child {
-  flex: 1;
+  flex: 1 1 140px;
+  min-width: 0;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
-@media (max-width: 550px) {
-  .item-progress-row {
-    flex-wrap: wrap;
-  }
-  .item-progress-row .row-start {
-    width: 100%;
-  }
+.item-progress-row .row-start {
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  gap: 6px;
 }

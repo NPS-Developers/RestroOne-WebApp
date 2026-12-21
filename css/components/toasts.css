@@ -4,25 +4,28 @@
 
 #toast {
   position: fixed;
-  bottom: 25px;
+  top: 76px;
   left: 50%;
-  transform: translateX(-50%) translateY(100px);
+  transform: translateX(-50%) translateY(-120px);
   background: #2b1d16;
   color: #fffaf4;
   border: 1px solid #4d3528;
   border-radius: 12px;
-  padding: 13px 20px;
-  z-index: 100;
+  padding: 12px 18px;
+  z-index: 120;
   box-shadow: 0 12px 32px rgba(24, 15, 10, 0.28);
   font-size: 13px;
   font-weight: 500;
-  max-width: calc(100vw - 32px);
-  transition: transform 0.2s;
+  max-width: min(460px, calc(100vw - 24px));
+  text-align: center;
+  opacity: 0;
+  transition: transform 0.22s ease, opacity 0.2s ease;
   pointer-events: none;
 }
 
 #toast.visible {
   transform: translateX(-50%) translateY(0);
+  opacity: 1;
 }
 
 .notice {

@@ -217,7 +217,11 @@ function initPOSPage() {
         return;
       }
       if (a === "browse-menu") {
-        document.querySelector(".pos-menu-grid")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        document.querySelector(".pos-catalog-column")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        return;
+      }
+      if (a === "jump-to-cart") {
+        document.querySelector(".bill-panel")?.scrollIntoView({ behavior: "smooth", block: "start" });
         return;
       }
       if (a === "payment-method") {

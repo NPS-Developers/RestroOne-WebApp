@@ -21,17 +21,25 @@
   <link rel="stylesheet" href="./css/components/modals.css">
   <link rel="stylesheet" href="./css/components/toasts.css">
   <link rel="stylesheet" href="./css/pages/auth.css">
+  <link rel="stylesheet" href="./css/pages/landing.css">
 </head>
-<body id="top" class="landing-page" data-page="landing">
+<body id="top" class="landing-page landing-home" data-page="landing">
   <header class="landing-header">
     <div class="landing-header-inner">
       <a class="landing-brand" href="#top">
-        <img src="./assets/images/logo-256.png" alt="RestroOne Logo">
+        <img src="./assets/images/logo-192.png" alt="RestroOne Logo" width="36" height="36" decoding="async">
         <span>RestroOne</span>
       </a>
-      <nav class="landing-nav" aria-label="Primary navigation">
+      <div class="landing-mobile-controls">
+        <a class="button small landing-mobile-login" href="pages/auth/portals.html">Login</a>
+        <button type="button" class="icon-button landing-nav-toggle" id="landing-nav-toggle" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="landing-nav">
+          <span class="hamburger-icon" aria-hidden="true"><span></span><span></span><span></span></span>
+        </button>
+      </div>
+      <nav class="landing-nav" id="landing-nav" aria-label="Primary navigation">
         <a class="active" href="#top" data-nav-tab="home">Home</a>
         <a href="#features" data-nav-tab="features">Features</a>
+        <a href="#roles" data-nav-tab="roles">Portals</a>
         <a href="#workflow" data-nav-tab="workflow">Workflow</a>
         <a href="pages/legal/pricing.html">Plans &amp; FAQ</a>
         <a href="#support" data-nav-tab="support">Support</a>
@@ -47,7 +55,7 @@
         <span class="badge-pill portal-badge">ALL-IN-ONE RESTAURANT &amp; HOTEL OS</span>
         <h1>Run <span class="accent-text">Every Table, Kitchen &amp; Bill</span> from One Workspace.</h1>
         <p>
-          Manage Dine-In, Take Away, Delivery, Table QR self-ordering, Kitchen Display System (KDS), GST thermal receipts, inventory, and staff roles — synchronized 1:1 in real time between Web and Android.
+          Manage Dine-In, Take Away, Delivery, Table QR self-ordering, Kitchen Display System (KDS), GST thermal receipts, inventory, and staff roles — synchronized 1:1 in real time across Web, Windows, and Android.
         </p>
         <div class="landing-cta-row">
           <a class="button" href="pages/auth/signup.html">Start 30-Day Free Trial →</a>
@@ -77,37 +85,105 @@
           </button>
           <span class="landing-store-note">1:1 Live Cloud Sync · Web + Windows + Android</span>
         </div>
+
+        <div class="landing-hero-trust" aria-label="Key capabilities">
+          <span class="hero-trust-chip"><i class="dot green" aria-hidden="true"></i>5-Step Guided Setup</span>
+          <span class="hero-trust-chip"><i class="dot blue" aria-hidden="true"></i>80mm / 58mm GST</span>
+          <span class="hero-trust-chip"><i class="dot amber" aria-hidden="true"></i>Zero-App Table QR</span>
+          <span class="hero-trust-chip"><i class="dot" aria-hidden="true"></i>Role-Guarded Portals</span>
+        </div>
       </div>
 
       <aside class="landing-live-showcase" aria-label="RestroOne live workspace preview">
         <div class="showcase-bar">
           <div class="showcase-bar-brand">
-            <img src="./assets/images/logo-256.png" alt="RestroOne">
+            <img src="./assets/images/logo-192.png" alt="RestroOne" width="34" height="34" decoding="async">
             <div>
               <strong>RestroOne Cloud OS</strong>
-              <small>Live Hotel &amp; Kitchen Preview</small>
+              <small>Interactive Workspace Preview</small>
             </div>
           </div>
           <span class="showcase-live-pill">LIVE SYNC</span>
         </div>
 
+        <div class="showcase-tabs" role="tablist" aria-label="Workspace preview modules">
+          <button type="button" class="showcase-tab active" role="tab" aria-selected="true" aria-controls="preview-pos" data-preview-tab="pos">POS &amp; Tables</button>
+          <button type="button" class="showcase-tab" role="tab" aria-selected="false" aria-controls="preview-kds" data-preview-tab="kds">Kitchen KDS</button>
+          <button type="button" class="showcase-tab" role="tab" aria-selected="false" aria-controls="preview-billing" data-preview-tab="billing">Sales &amp; GST</button>
+        </div>
+
         <div class="showcase-body">
-          <div class="showcase-kpis">
-            <div class="showcase-kpi green">
-              <small>Today's Settled Sales</small>
-              <strong>₹22,805.70</strong>
+          <div class="showcase-panel active" id="preview-pos" role="tabpanel">
+            <div class="preview-table-grid">
+              <div class="preview-table-tile occupied">
+                <div class="preview-table-top"><span>Table T-01</span><span class="preview-pill">Dine-In</span></div>
+                <strong>₹1,420.00</strong>
+                <small>4 items · KOT sent</small>
+              </div>
+              <div class="preview-table-tile ready">
+                <div class="preview-table-top"><span>Table T-02</span><span class="preview-pill green">Ready</span></div>
+                <strong>₹860.00</strong>
+                <small>Ready to serve</small>
+              </div>
+              <div class="preview-table-tile qr">
+                <div class="preview-table-top"><span>Table T-03</span><span class="preview-pill blue">QR Order</span></div>
+                <strong>₹540.00</strong>
+                <small>Guest self-order</small>
+              </div>
+              <div class="preview-table-tile">
+                <div class="preview-table-top"><span>Take Away</span><span class="preview-pill amber">Hold #2</span></div>
+                <strong>₹390.00</strong>
+                <small>Cart saved · 1-tap resume</small>
+              </div>
             </div>
-            <div class="showcase-kpi amber">
-              <small>Kitchen Tickets (KDS)</small>
-              <strong>#ORD-1497 · READY</strong>
+          </div>
+
+          <div class="showcase-panel" id="preview-kds" role="tabpanel" hidden>
+            <div class="preview-kds-list">
+              <div class="preview-kds-card ready">
+                <div>
+                  <strong>#ORD-1497 · Table T-02</strong>
+                  <small>2× Paneer Tikka, 3× Butter Naan · Chef Priya</small>
+                </div>
+                <span class="preview-pill green">READY</span>
+              </div>
+              <div class="preview-kds-card prep">
+                <div>
+                  <strong>#ORD-1498 · Table T-01</strong>
+                  <small>1× Dal Makhani, 2× Jeera Rice · 04:12 SLA</small>
+                </div>
+                <span class="preview-pill amber">PREPARING</span>
+              </div>
+              <div class="preview-kds-card">
+                <div>
+                  <strong>#ORD-1499 · Table QR T-03</strong>
+                  <small>2× Cold Coffee, 1× Club Sandwich · Instant Sync</small>
+                </div>
+                <span class="preview-pill blue">NEW KOT</span>
+              </div>
             </div>
-            <div class="showcase-kpi blue">
-              <small>Table QR Ordering</small>
-              <strong>Instant Scan &amp; Order</strong>
+          </div>
+
+          <div class="showcase-panel" id="preview-billing" role="tabpanel" hidden>
+            <div class="showcase-kpis">
+              <div class="showcase-kpi green">
+                <small>Today's Settled Sales</small>
+                <strong>₹22,805.70</strong>
+              </div>
+              <div class="showcase-kpi plum">
+                <small>Thermal Receipts</small>
+                <strong>80mm / 58mm GST</strong>
+              </div>
             </div>
-            <div class="showcase-kpi plum">
-              <small>Thermal Receipts</small>
-              <strong>80mm / 58mm GST</strong>
+            <div class="preview-split-bar" aria-label="Payment mode split">
+              <span style="width:52%;background:var(--green)" title="UPI 52%"></span>
+              <span style="width:31%;background:var(--copper)" title="Cash 31%"></span>
+              <span style="width:17%;background:var(--blue)" title="Card 17%"></span>
+            </div>
+            <div class="preview-split-legend">
+              <span><i style="background:var(--green)"></i>UPI 52%</span>
+              <span><i style="background:var(--copper)"></i>Cash 31%</span>
+              <span><i style="background:var(--blue)"></i>Card 17%</span>
             </div>
           </div>
 
@@ -168,6 +244,10 @@
           </div>
           <h3>Fast Table POS &amp; Cart Hold</h3>
           <p>1-tap ordering for Dine-In, Take Away, and Delivery with variant/add-on modals, kitchen item notes, and multi-cart Hold &amp; Resume.</p>
+          <ul class="feature-bullets">
+            <li>Live floor table occupancy &amp; merge</li>
+            <li>Variants, add-ons &amp; spice notes</li>
+          </ul>
         </article>
 
         <article class="landing-feature-card tone-amber">
@@ -177,6 +257,10 @@
           </div>
           <h3>Live KDS &amp; SLA Overdue Alerts</h3>
           <p>Accept incoming KOTs, track Preparing → Ready → Served states, monitor kitchen SLA timers, and hear instant sound alerts.</p>
+          <ul class="feature-bullets">
+            <li>Color-coded SLA overdue warnings</li>
+            <li>1-click Ready &amp; Served updates</li>
+          </ul>
         </article>
 
         <article class="landing-feature-card tone-green">
@@ -186,6 +270,10 @@
           </div>
           <h3>GST Billing &amp; Counter UPI QR</h3>
           <p>Split Cash/UPI/Card settlements with dynamic counter UPI QR codes, discount caps, ₹1 auto round-off, and thermal receipt printing.</p>
+          <ul class="feature-bullets">
+            <li>CGST / SGST itemized tax breakup</li>
+            <li>80mm &amp; 58mm thermal print ready</li>
+          </ul>
         </article>
 
         <article class="landing-feature-card tone-plum">
@@ -195,6 +283,10 @@
           </div>
           <h3>Staff Roster &amp; Role Presets</h3>
           <p>Manage Managers, Waiters, Chefs, and Cashiers with role-based permissions, shift tracking, payroll view, and strict route guards.</p>
+          <ul class="feature-bullets">
+            <li>Dedicated Owner &amp; Staff login portals</li>
+            <li>Protected role &amp; outlet access rules</li>
+          </ul>
         </article>
 
         <article class="landing-feature-card tone-copper">
@@ -204,6 +296,10 @@
           </div>
           <h3>Stock Alerts &amp; Table QR Menu</h3>
           <p>Spot low-stock &amp; out-of-stock ingredients automatically while guests scan table QR codes to browse &amp; submit orders cleanly.</p>
+          <ul class="feature-bullets">
+            <li>Downloadable per-table QR posters</li>
+            <li>Instant out-of-stock menu sync</li>
+          </ul>
         </article>
 
         <article class="landing-feature-card tone-green">
@@ -213,7 +309,61 @@
           </div>
           <h3>Multi-Outlet &amp; Sales Analytics</h3>
           <p>Track 7-day trends, Morning/Lunch/Evening/Dinner shift totals, customer tiers, and CSV/Settings backups from one place.</p>
+          <ul class="feature-bullets">
+            <li>Shift-wise &amp; payment-wise totals</li>
+            <li>CSV exports &amp; outlet switching</li>
+          </ul>
         </article>
+      </div>
+    </section>
+
+    <section id="roles" class="landing-roles">
+      <div class="landing-section-head">
+        <div class="eyebrow">ROLE-BASED WORKSPACES</div>
+        <h2>One Platform, Tailored for Every Team Member</h2>
+        <p>Each role logs into a focused interface with only the tools and permissions they need.</p>
+      </div>
+
+      <div class="landing-roles-grid">
+        <a class="role-portal-card" href="pages/auth/owner-login.html?portal=single">
+          <div class="role-portal-top">
+            <span class="icon-tile plum"><img class="icon" src="./assets/svg/dashboard.svg" alt="" aria-hidden="true"></span>
+            <span class="badge billing">Admin</span>
+          </div>
+          <h3>Owner &amp; Manager</h3>
+          <p>Full analytics, menu pricing, inventory, staff roster, GST settings, and multi-outlet control.</p>
+          <span class="role-portal-cta">Open Owner Portal →</span>
+        </a>
+
+        <a class="role-portal-card" href="pages/auth/staff-login.html?portal=staff">
+          <div class="role-portal-top">
+            <span class="icon-tile blue"><img class="icon" src="./assets/svg/waiter.svg" alt="" aria-hidden="true"></span>
+            <span class="badge blue">Floor</span>
+          </div>
+          <h3>Waiter Table POS</h3>
+          <p>Fast table selection, variant/add-on capture, instant KOT dispatch, and order status updates.</p>
+          <span class="role-portal-cta">Open Staff Login →</span>
+        </a>
+
+        <a class="role-portal-card" href="pages/auth/staff-login.html?portal=staff">
+          <div class="role-portal-top">
+            <span class="icon-tile orange"><img class="icon" src="./assets/svg/chef.svg" alt="" aria-hidden="true"></span>
+            <span class="badge orange">Kitchen</span>
+          </div>
+          <h3>Chef Kitchen (KDS)</h3>
+          <p>Live KOT queue with sound alerts, prep timers, item notes, and one-tap Ready notifications.</p>
+          <span class="role-portal-cta">Open Staff Login →</span>
+        </a>
+
+        <a class="role-portal-card" href="pages/auth/staff-login.html?portal=staff">
+          <div class="role-portal-top">
+            <span class="icon-tile green"><img class="icon" src="./assets/svg/payments.svg" alt="" aria-hidden="true"></span>
+            <span class="badge green">Counter</span>
+          </div>
+          <h3>Cashier Billing</h3>
+          <p>Split Cash/UPI/Card settlements, dynamic counter UPI QR, discounts, and 80mm thermal prints.</p>
+          <span class="role-portal-cta">Open Staff Login →</span>
+        </a>
       </div>
     </section>
 
@@ -226,17 +376,26 @@
 
       <div class="landing-workflow-grid">
         <article class="workflow-step-card">
-          <span class="workflow-step-num">01</span>
+          <div class="workflow-step-top">
+            <span class="workflow-step-num">01</span>
+            <span class="workflow-step-tag">~2 Minutes</span>
+          </div>
           <h3>Register &amp; 5-Step Setup</h3>
           <p class="muted">Verify your mobile via SMS OTP, enter your outlet name, GST/FSSAI details, taxes, and receipt prefix in the guided setup wizard.</p>
         </article>
         <article class="workflow-step-card">
-          <span class="workflow-step-num blue">02</span>
+          <div class="workflow-step-top">
+            <span class="workflow-step-num blue">02</span>
+            <span class="workflow-step-tag">Instant QR</span>
+          </div>
           <h3>Add Tables, Menu &amp; Staff</h3>
           <p class="muted">Generate downloadable QR codes for every table, organize menu variants &amp; add-ons, and issue login credentials for your floor &amp; kitchen team.</p>
         </article>
         <article class="workflow-step-card">
-          <span class="workflow-step-num green">03</span>
+          <div class="workflow-step-top">
+            <span class="workflow-step-num green">03</span>
+            <span class="workflow-step-tag">Live 1:1 Sync</span>
+          </div>
           <h3>Take Orders &amp; Settle Bills</h3>
           <p class="muted">Send KOTs straight to the Kitchen Display, track overdue SLA alerts, settle Cash/UPI/Card bills, and monitor live sales trends.</p>
         </article>
@@ -281,17 +440,54 @@
   </main>
 
   <footer class="landing-footer">
-    <div class="landing-footer-inner">
-      <div class="landing-footer-links">
-        <a href="pages/legal/pricing.html">Plans &amp; FAQ</a>
-        <a href="pages/legal/privacy-policy.html">Privacy Policy</a>
-        <a href="pages/legal/terms-and-conditions.html">Terms &amp; Conditions</a>
-        <a href="pages/legal/refund-policy.html">Refund Policy</a>
-        <a href="pages/legal/delete-account.html">Delete Account</a>
-        <a href="pages/legal/support.html">Support</a>
-        <a href="pages/auth/portals.html">Login Portals</a>
+    <div class="landing-footer-grid">
+      <div class="landing-footer-col">
+        <div class="landing-footer-brand">
+          <img src="./assets/images/logo-192.png" alt="RestroOne Logo" width="36" height="36" loading="lazy" decoding="async">
+          <span>RestroOne</span>
+        </div>
+        <p class="landing-footer-desc">All-in-One Restaurant Management System &amp; POS SaaS — syncing billing, KDS, Table QR ordering, inventory, and staff across Web, Windows, and Android.</p>
+        <div class="landing-footer-badges">
+          <span class="footer-platform-chip">Web Cloud OS</span>
+          <span class="footer-platform-chip">Windows PC App</span>
+          <span class="footer-platform-chip">Android App</span>
+        </div>
       </div>
-      <p>RestroOne · Restaurant Management System &amp; POS SaaS · <a href="mailto:support@restroone.co.in">support@restroone.co.in</a></p>
+      <div class="landing-footer-col">
+        <h4>Platform</h4>
+        <ul>
+          <li><a href="#features">Complete Suite</a></li>
+          <li><a href="#roles">Role Workspaces</a></li>
+          <li><a href="#workflow">How It Works</a></li>
+          <li><a href="pages/legal/pricing.html">Plans &amp; FAQ</a></li>
+        </ul>
+      </div>
+      <div class="landing-footer-col">
+        <h4>Portals &amp; Access</h4>
+        <ul>
+          <li><a href="pages/auth/portals.html">Login Portals</a></li>
+          <li><a href="pages/auth/signup.html">30-Day Free Trial</a></li>
+          <li><a href="pages/auth/owner-login.html?portal=single">Owner &amp; Manager</a></li>
+          <li><a href="pages/auth/staff-login.html?portal=staff">Waiter, Chef &amp; Cashier</a></li>
+        </ul>
+      </div>
+      <div class="landing-footer-col">
+        <h4>Legal &amp; Support</h4>
+        <ul>
+          <li><a href="pages/legal/support.html">Support &amp; Android App</a></li>
+          <li><a href="pages/legal/privacy-policy.html">Privacy Policy</a></li>
+          <li><a href="pages/legal/terms-and-conditions.html">Terms &amp; Conditions</a></li>
+          <li><a href="pages/legal/refund-policy.html">Refund Policy</a></li>
+          <li><a href="pages/legal/delete-account.html">Delete Account</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="landing-footer-bottom">
+      <span>RestroOne · Restaurant Management System &amp; POS SaaS</span>
+      <div class="landing-footer-contact">
+        <a href="mailto:support@restroone.co.in">support@restroone.co.in</a>
+        <a href="tel:+919876543210">+91 9876543210</a>
+      </div>
     </div>
   </footer>
   <div id="toast" role="status" aria-live="polite"></div>
@@ -300,12 +496,48 @@
     PwaManager.init();
   </script>
   <script>
-    document.querySelectorAll('.landing-nav [data-nav-tab]').forEach((link) => {
-      link.addEventListener('click', () => {
-        document.querySelectorAll('.landing-nav [data-nav-tab]').forEach((el) => el.classList.remove('active'));
-        link.classList.add('active');
+    (function () {
+      const header = document.querySelector('.landing-header-inner');
+      const toggle = document.getElementById('landing-nav-toggle');
+      const nav = document.getElementById('landing-nav');
+      const setOpen = (open) => {
+        header?.classList.toggle('nav-open', open);
+        toggle?.setAttribute('aria-expanded', open ? 'true' : 'false');
+      };
+      toggle?.addEventListener('click', () => setOpen(!header?.classList.contains('nav-open')));
+      nav?.querySelectorAll('a, button').forEach((item) => {
+        item.addEventListener('click', () => {
+          if (item.hasAttribute('data-nav-tab')) {
+            nav.querySelectorAll('[data-nav-tab]').forEach((el) => el.classList.remove('active'));
+            item.classList.add('active');
+          }
+          setOpen(false);
+        });
       });
-    });
+
+      const previewTabs = document.querySelectorAll('[data-preview-tab]');
+      const previewPanels = {
+        pos: document.getElementById('preview-pos'),
+        kds: document.getElementById('preview-kds'),
+        billing: document.getElementById('preview-billing')
+      };
+      previewTabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          const target = tab.getAttribute('data-preview-tab');
+          previewTabs.forEach((btn) => {
+            const isActive = btn === tab;
+            btn.classList.toggle('active', isActive);
+            btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+          });
+          Object.entries(previewPanels).forEach(([key, panel]) => {
+            if (!panel) return;
+            const show = key === target;
+            panel.classList.toggle('active', show);
+            panel.hidden = !show;
+          });
+        });
+      });
+    })();
   </script>
 </body>
 </html>

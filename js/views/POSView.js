@@ -181,6 +181,17 @@ export class POSView {
             <button type="button" class="button pos-kot-button" data-action="send-kot" ${hasItems ? "" : "disabled"}>${icon("chef")}<span>Send KOT</span></button>
           </div>
         </aside>
+        ${
+          hasItems || selectedTable
+            ? `<div class="pos-mobile-cart-bar" role="region" aria-label="Order quick jump">
+                <div class="pos-mobile-cart-summary">
+                  <strong>${itemCount} item${itemCount === 1 ? "" : "s"} · ${fmt(totals.grandTotal)}</strong>
+                  <small>${selectedTable ? esc(selectedTable.name) : esc(cart.orderType)}</small>
+                </div>
+                <button type="button" class="button small" data-action="jump-to-cart">Review Order ↓</button>
+              </div>`
+            : ""
+        }
       </div>`
     );
   }

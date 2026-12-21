@@ -62,12 +62,42 @@ export function settingsFromSource(d = {}) {
     serviceTax: d.serviceChargeApplyTax ?? service.applyTax ?? false,
     dineInOnly: d.serviceChargeDineInOnly ?? service.dineInOnly ?? false,
     receiptPrefix: bill.invoicePrefix || d.invoicePrefix || "INV-",
+    kotPrefix: bill.kotPrefix || "KOT-",
+    receiptHeader: bill.receiptHeader || "",
     receiptFooter: bill.customFooterMessage || d.receiptFooter || "Thank You Visit Again",
     paperSize: bill.paperSize || d.paperSize || "80mm",
+    printerName: bill.printerName || "Main Counter Printer",
+    printerConnection: bill.printerConnection || "Browser Print",
+    printerIp: bill.printerIp || "",
+    printerPort: num(bill.printerPort ?? 9100) || 9100,
+    printerFontSize: bill.printerFontSize || "Normal",
+    billCopies: Math.min(5, Math.max(1, num(bill.billCopies ?? 1) || 1)),
+    kotCopies: Math.min(5, Math.max(1, num(bill.kotCopies ?? 1) || 1)),
+    autoPrintBill: bill.autoPrintBill ?? false,
+    autoPrintKot: bill.autoPrintKot ?? false,
+    autoCutPaper: bill.autoCutPaper ?? true,
+    openCashDrawer: bill.openCashDrawer ?? false,
     showWaiterName: bill.showWaiterName ?? true,
     logoUrl: d.restaurantLogoUri || d.logoUrl || "",
     showLogo: bill.showLogoOnReceipts ?? true,
+    showGstinOnReceipt: bill.showGstinOnReceipt ?? true,
     showCustomer: bill.showCustomerInfo ?? true,
+    showUpiQrOnReceipt: bill.showUpiQrOnReceipt ?? true,
+    showItemNotesOnKot: bill.showItemNotesOnKot ?? true,
+    billTemplate: bill.billTemplate || "Classic Thermal",
+    billFontFamily: bill.billFontFamily || "Monospace (Thermal)",
+    billHeaderAlign: bill.billHeaderAlign || "Center",
+    billDividerStyle: bill.billDividerStyle || "Dashed",
+    billLogoSize: bill.billLogoSize || "Medium",
+    billTitle: bill.billTitle || "TAX INVOICE",
+    billSubHeader: bill.billSubHeader || "",
+    billSocialHandle: bill.billSocialHandle || "",
+    billTerms: bill.billTerms || "",
+    billAccentColor: bill.billAccentColor || "#ad5c2e",
+    showTaxBreakup: bill.showTaxBreakup ?? true,
+    showRateColumn: bill.showRateColumn ?? true,
+    showBillItemNotes: bill.showBillItemNotes ?? false,
+    showPoweredBy: bill.showPoweredBy ?? true,
     upiId: upi.upiId || d.upiId || "",
     upiPayeeName: upi.payeeName || d.restaurantName || "",
     acceptedMethods: Array.isArray(upi.acceptedMethods) && upi.acceptedMethods.length
@@ -293,20 +323,17 @@ export class OrderRepository {
     });
   }
 
-  static async fetchAllOrders(rid) {
+  static async fetchAllOrders(rid, _tableCloudPaths = [], fallbackOrders = []) {
     const f = firestoreSDK;
     const base = OrderRepositoryPaths.restaurant(rid);
-    const safeGetDocs = async (colQuery, label) => {
-      try {
-        return await f.getDocs(colQuery);
-      } catch (err) {
+    const safeGetDocs = (colQuery, label) =>
+      f.getDocs(colQuery).catch((err) => {
         if (err?.code === "permission-denied") {
-          Logger.warn("OrderRepo", `Optional ${label} fetch unpermitted; skipping...`);
-          return { docs: [] };
+          Logger.warn("OrderRepo", `Skipped unpermitted ${label} refresh`, colQuery?.path || "");
+          return { docs: [], denied: true };
         }
         throw err;
-      }
-    };
+      });
     const [rootSnap, groupSnap, completedSnap] = await Promise.all([
       safeGetDocs(f.collection(db, `${base}/active_orders`), "active_orders"),
       safeGetDocs(f.query(f.collectionGroup(db, "active_orders"), f.where("restaurantId", "==", rid)), "active_orders_group"),
@@ -315,9 +342,12 @@ export class OrderRepository {
     const allActive = [...rootSnap.docs, ...groupSnap.docs].filter((d) =>
       d.ref.path.startsWith(base + "/"),
     );
+    const settledDocs = completedSnap.denied
+      ? (fallbackOrders || []).filter((o) => o.paid || ["PAID", "COMPLETED"].includes(o.sourceStatus))
+      : completedSnap.docs.map((d) => OrderModel.fromFirestore(d));
     return [
       ...new Map(
-        [...allActive, ...completedSnap.docs].map((d) => OrderModel.fromFirestore(d)).map((o) => [o.id, o]),
+        [...allActive.map((d) => OrderModel.fromFirestore(d)), ...settledDocs].map((o) => [o.id, o]),
       ).values(),
     ].sort((a, b) => b.createdAt - a.createdAt);
   }
@@ -430,17 +460,37 @@ export class OrderRepository {
     return orderId;
   }
 
+  static async hasOtherOpenTableOrder(tableCloudPath, excludeDocId) {
+    const f = firestoreSDK;
+    try {
+      const orders = await f.getDocs(f.collection(db, `${tableCloudPath}/active_orders`));
+      return orders.docs.some(
+        (d) => d.id !== excludeDocId && !OrderModel.isTerminalOrSettledData(d.data()),
+      );
+    } catch {
+      return false;
+    }
+  }
+
   static async transitionOrderTransaction({ rid, order, nextStatus, reason = "", siblingPath }) {
     const f = firestoreSDK;
     const ref = f.doc(db, order.cloudPath);
+    const resolvedNext = nextStatus === "NEW" ? "PENDING" : nextStatus;
+    const tableRef =
+      rid && order.floorId && order.tableId ? f.doc(db, TableRepository.tablePath(rid, order.floorId, order.tableId)) : null;
+    const hasOtherOpen =
+      tableRef && ["CANCELLED", "REJECTED"].includes(resolvedNext)
+        ? await OrderRepository.hasOtherOpenTableOrder(tableRef.path, ref.id)
+        : false;
     let appliedUpdates = null;
 
     await f.runTransaction(db, async (tx) => {
       const snap = await tx.get(ref);
+      const tableSnap = tableRef ? await tx.get(tableRef) : null;
       if (!snap.exists()) throw new Error("Order no longer active");
       const d = snap.data();
       const current = String(d.orderStatus || "PENDING").toUpperCase();
-      const next = nextStatus === "NEW" ? "PENDING" : nextStatus;
+      const next = resolvedNext;
       const allowed = {
         PENDING: ["PREPARING", "REJECTED", "CANCELLED"],
         PREPARING: ["READY", "REJECTED"],
@@ -463,8 +513,10 @@ export class OrderRepository {
       if (reason) updates.rejectionReason = reason;
       appliedUpdates = updates;
       tx.update(ref, updates);
-      if (next === "BILLING" && order.floorId && order.tableId) {
-        tx.update(f.doc(db, TableRepository.tablePath(rid, order.floorId, order.tableId)), { status: "BILLING" });
+      if (tableSnap?.exists() && next === "BILLING") {
+        tx.update(tableRef, { status: "BILLING" });
+      } else if (tableSnap?.exists() && ["CANCELLED", "REJECTED"].includes(next) && !hasOtherOpen) {
+        tx.update(tableRef, { status: "FREE", customerName: "", currentBillAmount: "" });
       }
     });
 
@@ -473,13 +525,20 @@ export class OrderRepository {
     }
   }
 
-  static async updateItemProgressTransaction({ order, lineId, nextStatus, reason = "", settings, siblingPath }) {
+  static async updateItemProgressTransaction({ rid, order, lineId, nextStatus, reason = "", settings, siblingPath }) {
     const f = firestoreSDK;
     const ref = f.doc(db, order.cloudPath);
+    const tableRef =
+      rid && order.floorId && order.tableId ? f.doc(db, TableRepository.tablePath(rid, order.floorId, order.tableId)) : null;
+    const hasOtherOpen =
+      tableRef && nextStatus === "REJECTED"
+        ? await OrderRepository.hasOtherOpenTableOrder(tableRef.path, ref.id)
+        : false;
     let updates = null;
 
     await f.runTransaction(db, async (tx) => {
       const docSnap = await tx.get(ref);
+      const tableSnap = tableRef ? await tx.get(tableRef) : null;
       if (!docSnap.exists()) throw new Error("Order no longer active");
       const d = docSnap.data();
       const mapped = OrderModel.fromFirestore(docSnap);
@@ -518,6 +577,9 @@ export class OrderRepository {
         ...(reason ? { rejectionReason: reason } : {}),
       };
       tx.update(ref, updates);
+      if (tableSnap?.exists() && status === "REJECTED" && !hasOtherOpen) {
+        tx.update(tableRef, { status: "FREE", customerName: "", currentBillAmount: "" });
+      }
     });
 
     if (siblingPath && updates) await f.updateDoc(f.doc(db, siblingPath), updates).catch(() => { });
@@ -555,6 +617,9 @@ export class OrderRepository {
         updatedAt: f.serverTimestamp(),
       };
       tx.update(ref, updates);
+      if (tableSnap?.exists() && status === "REJECTED" && !hasOtherOpen) {
+        tx.update(tableRef, { status: "FREE", customerName: "", currentBillAmount: "" });
+      }
     });
 
     if (siblingPath && updates) await f.updateDoc(f.doc(db, siblingPath), updates).catch(() => { });

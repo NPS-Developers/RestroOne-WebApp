@@ -25,11 +25,11 @@ export class StorageService {
     }
 
     const report = await ImageCompressor.compress(file, {
-      maxWidth: 900,
-      maxHeight: 900,
-      targetBytes: 140 * 1024,
-      initialQuality: 0.84,
-      minQuality: 0.56,
+      maxWidth: 720,
+      maxHeight: 720,
+      targetBytes: 75 * 1024,
+      initialQuality: 0.76,
+      minQuality: 0.44,
     });
     StorageService.lastCompressionReport = report;
     Logger.info("Storage", "Menu image compressed before upload", report.summary);
@@ -54,13 +54,13 @@ export class StorageService {
    * @param {number} [size=512]
    * @returns {Promise<Blob>}
    */
-  static async cropImageSquare(file, size = 512) {
+  static async cropImageSquare(file, size = 384) {
     const report = await ImageCompressor.compress(file, {
       square: true,
       size,
-      targetBytes: 65 * 1024,
-      initialQuality: 0.86,
-      minQuality: 0.6,
+      targetBytes: 40 * 1024,
+      initialQuality: 0.78,
+      minQuality: 0.48,
     });
     StorageService.lastCompressionReport = report;
     return report.blob;
@@ -76,10 +76,10 @@ export class StorageService {
     }
     const report = await ImageCompressor.compress(file, {
       square: true,
-      size: 512,
-      targetBytes: 65 * 1024,
-      initialQuality: 0.86,
-      minQuality: 0.6,
+      size: 384,
+      targetBytes: 40 * 1024,
+      initialQuality: 0.78,
+      minQuality: 0.48,
     });
     StorageService.lastCompressionReport = report;
     Logger.info("Storage", "Logo compressed before upload", report.summary);

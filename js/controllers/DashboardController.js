@@ -15,6 +15,7 @@ import { StorageService } from "../services/StorageService.js";
 import { WorkspaceCoordinator } from "../services/WorkspaceService.js";
 import { ErrorHandler } from "../utils/ErrorHandler.js";
 import { Logger } from "../utils/Logger.js";
+import { ThermalPrinter } from "../utils/ThermalPrinter.js";
 import { CustomerView } from "../views/CustomerView.js";
 import { DashboardView } from "../views/DashboardView.js";
 import { InventoryView } from "../views/InventoryView.js";
@@ -26,6 +27,7 @@ import {
   confirmAction,
   dateStr,
   downloadCSV,
+  esc,
   getInitialSearchQuery,
   mountWorkspaceShell,
   notify,
@@ -238,7 +240,12 @@ function initDashboardPage() {
       if (a === "table-more") {
         const table = w.tables.find((item) => item.id === id);
         if (!table) throw new Error("Table not found");
-        const activeOrder = w.orders.find((order) => order.tableId === id && !order.paid);
+        const activeOrder = w.orders.find(
+          (order) =>
+            order.tableId === id &&
+            !order.paid &&
+            !["PAID", "COMPLETED", "CANCELLED", "REJECTED"].includes(order.sourceStatus),
+        );
         DashboardView.openTableActionsModal(table, session, activeOrder?.id || "");
         return;
       }
@@ -417,6 +424,47 @@ function initDashboardPage() {
         notify("Alert chime played");
         return;
       }
+      if (a === "pair-serial-printer") {
+        try {
+          notify(await ThermalPrinter.connectSerial());
+        } catch (err) {
+          ErrorHandler.showToast(err.message || "Could not pair USB / Serial printer", "error");
+        }
+        return;
+      }
+      if (a === "pair-ble-printer") {
+        try {
+          notify(await ThermalPrinter.connectBluetooth());
+        } catch (err) {
+          ErrorHandler.showToast(err.message || "Could not pair Bluetooth printer", "error");
+        }
+        return;
+      }
+      if (a === "test-print") {
+        const sampleOrder = {
+          id: "TEST-1024",
+          orderId: "ORD-1024",
+          tableNumber: "T-04",
+          orderType: "Dine In",
+          waiterName: session?.name || "Staff",
+          customerName: "Sample Guest",
+          customerPhone: "9876543210",
+          paid: true,
+          paidAt: Date.now(),
+          createdAt: Date.now(),
+          paymentMethod: "UPI",
+          items: [
+            { name: "Paneer Tikka", quantity: 2, unitPrice: 160, total: 320 },
+            { name: "Butter Naan", quantity: 3, unitPrice: 40, total: 120 },
+          ],
+          subtotal: 440,
+          discount: 0,
+          discountType: "flat",
+        };
+        showReceiptModal(sampleOrder, w);
+        notify(`Test receipt ready (${w.settings?.paperSize || "80mm"} · ${w.settings?.printerConnection || "Browser Print"})`);
+        return;
+      }
       if (a === "export-settings") {
         const blob = new Blob([JSON.stringify(w.settings, null, 2)], { type: "application/json;charset=utf-8" });
         const url = URL.createObjectURL(blob);
@@ -591,7 +639,8 @@ function initDashboardPage() {
             hours: ["openingTime", "closingTime", "openDays", "whatsappNumber"],
             tax: ["taxLabel"],
             billingRules: ["defaultOrderType"],
-            receipt: ["receiptPrefix", "receiptFooter", "paperSize"],
+            receipt: ["receiptPrefix", "kotPrefix", "receiptHeader", "receiptFooter", "paperSize", "printerName", "printerConnection", "printerIp", "printerFontSize"],
+            billDesign: ["billTemplate", "billFontFamily", "billHeaderAlign", "billDividerStyle", "billLogoSize", "billTitle", "receiptHeader", "billSubHeader", "receiptFooter", "billSocialHandle", "billTerms", "billAccentColor"],
             upi: ["upiId", "upiPayeeName"],
             qrOrdering: ["qrWelcomeNote"],
           }[kind] || []
@@ -603,11 +652,17 @@ function initDashboardPage() {
             tax: ["taxEnabled", "inclusiveTax"],
             service: ["serviceEnabled", "dineInOnly", "serviceTax"],
             billingRules: ["roundOffTotal"],
-            receipt: ["showLogo", "showCustomer", "showWaiterName"],
+            receipt: ["showLogo", "showGstinOnReceipt", "showCustomer", "showWaiterName", "showUpiQrOnReceipt", "showItemNotesOnKot", "autoPrintBill", "autoPrintKot", "autoCutPaper", "openCashDrawer"],
+            billDesign: ["showLogo", "showGstinOnReceipt", "showTaxBreakup", "showRateColumn", "showCustomer", "showWaiterName", "showBillItemNotes", "showUpiQrOnReceipt", "showPoweredBy"],
             qrOrdering: ["qrOrderingEnabled", "qrRequireGuestInfo"],
           }[kind] || []
         )) {
           s[k] = checked(k);
+        }
+        if (kind === "receipt") {
+          s.printerPort = numVal("printerPort") || 9100;
+          s.billCopies = Math.min(5, Math.max(1, numVal("billCopies") || 1));
+          s.kotCopies = Math.min(5, Math.max(1, numVal("kotCopies") || 1));
         }
         if (kind === "tax") s.taxRate = numVal("taxRate");
         if (kind === "service") s.serviceRate = numVal("serviceRate");
@@ -668,11 +723,41 @@ function initDashboardPage() {
           },
           billingPrinterSettings: {
             invoicePrefix: s.receiptPrefix,
+            kotPrefix: s.kotPrefix || "KOT-",
+            receiptHeader: s.receiptHeader || "",
             customFooterMessage: s.receiptFooter,
             paperSize: s.paperSize || "80mm",
+            printerName: s.printerName || "Main Counter Printer",
+            printerConnection: s.printerConnection || "Browser Print",
+            printerIp: s.printerIp || "",
+            printerPort: Number(s.printerPort) || 9100,
+            printerFontSize: s.printerFontSize || "Normal",
+            billCopies: Number(s.billCopies) || 1,
+            kotCopies: Number(s.kotCopies) || 1,
+            autoPrintBill: Boolean(s.autoPrintBill),
+            autoPrintKot: Boolean(s.autoPrintKot),
+            autoCutPaper: s.autoCutPaper !== false,
+            openCashDrawer: Boolean(s.openCashDrawer),
             showLogoOnReceipts: s.showLogo,
+            showGstinOnReceipt: s.showGstinOnReceipt !== false,
             showCustomerInfo: s.showCustomer,
             showWaiterName: s.showWaiterName !== false,
+            showUpiQrOnReceipt: s.showUpiQrOnReceipt !== false,
+            showItemNotesOnKot: s.showItemNotesOnKot !== false,
+            billTemplate: s.billTemplate || "Classic Thermal",
+            billFontFamily: s.billFontFamily || "Monospace (Thermal)",
+            billHeaderAlign: s.billHeaderAlign || "Center",
+            billDividerStyle: s.billDividerStyle || "Dashed",
+            billLogoSize: s.billLogoSize || "Medium",
+            billTitle: s.billTitle || "TAX INVOICE",
+            billSubHeader: s.billSubHeader || "",
+            billSocialHandle: s.billSocialHandle || "",
+            billTerms: s.billTerms || "",
+            billAccentColor: s.billAccentColor || "#ad5c2e",
+            showTaxBreakup: s.showTaxBreakup !== false,
+            showRateColumn: s.showRateColumn !== false,
+            showBillItemNotes: Boolean(s.showBillItemNotes),
+            showPoweredBy: s.showPoweredBy !== false,
           },
           billingRules: {
             roundOffTotal: Boolean(s.roundOffTotal),
@@ -716,12 +801,77 @@ function initDashboardPage() {
   });
 
   let searchTimer;
+  const updateBillDesignPreview = (form) => {
+    const preview = form?.querySelector("#bill-design-live-preview");
+    if (!preview) return;
+    const fd = new FormData(form);
+    const get = (k, d = "") => String(fd.get(k) || d).trim();
+    const tpl = get("billTemplate", "Classic Thermal");
+    const fontFam = get("billFontFamily", "Monospace (Thermal)");
+    const align = get("billHeaderAlign", "Center");
+    const divStyle = get("billDividerStyle", "Dashed");
+    const accent = get("billAccentColor", "#ad5c2e");
+    const title = get("billTitle", "TAX INVOICE");
+    const header = get("receiptHeader", "");
+    const subHeader = get("billSubHeader", "");
+    const footer = get("receiptFooter", "Thank You Visit Again");
+    const social = get("billSocialHandle", "");
+    const terms = get("billTerms", "");
+    const divLine = divStyle === "Dotted" ? "................................" : divStyle === "Solid" ? "________________________________" : divStyle === "Double" ? "================================" : "--------------------------------";
+    const badgeEl = form.querySelector(".bill-design-preview-wrap .badge");
+    if (badgeEl) badgeEl.textContent = tpl;
+    preview.style.textAlign = align === "Left" ? "left" : "center";
+    preview.style.borderTop = `3px solid ${accent}`;
+    preview.style.fontFamily = fontFam.includes("Sans") ? "Poppins, sans-serif" : fontFam.includes("Serif") ? "Georgia, serif" : "'Courier New', monospace";
+    const outletName = WorkspaceCoordinator.getSnapshot().workspace?.settings?.restaurantName || "RestroOne";
+    preview.innerHTML = `<strong style="display:block;font-size:14px">${esc(outletName)}</strong>
+      <small style="display:block;font-weight:700;color:${esc(accent)}">${esc(title)}</small>
+      ${header ? `<small style="display:block">${esc(header)}</small>` : ""}
+      ${subHeader ? `<small style="display:block;color:var(--muted)">${esc(subHeader)}</small>` : ""}
+      <div style="margin:6px 0;color:#999;font-size:11px">${divLine}</div>
+      <div style="display:flex;justify-content:space-between;font-size:12px"><span>2× Paneer Tikka</span><span>₹320.00</span></div>
+      <div style="display:flex;justify-content:space-between;font-size:12px"><span>1× Butter Naan</span><span>₹55.00</span></div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:3px"><span>CGST + SGST (5%)</span><span>₹18.75</span></div>
+      <div style="margin:6px 0;color:#999;font-size:11px">${divLine}</div>
+      <div style="display:flex;justify-content:space-between;font-weight:700;font-size:13px"><span>GRAND TOTAL</span><span>₹393.75</span></div>
+      <small class="muted" style="display:block;margin-top:6px">${esc(footer)}</small>
+      ${social ? `<small style="display:block;font-size:10.5px;color:${esc(accent)}">${esc(social)}</small>` : ""}
+      ${terms ? `<small class="muted" style="display:block;font-size:10px">${esc(terms)}</small>` : ""}`;
+  };
+  document.addEventListener("click", (event) => {
+    const presetBtn = event.target.closest?.("[data-bill-preset]");
+    if (!presetBtn) return;
+    const billForm = presetBtn.closest('form[data-form="settings"][data-kind="billDesign"]');
+    if (!billForm) return;
+    const presets = {
+      qsr: { billTemplate: "Compact Express", billFontFamily: "Monospace (Thermal)", billHeaderAlign: "Left", billDividerStyle: "Dashed", billTitle: "CASH MEMO", showLogo: false, showRateColumn: false, showPoweredBy: true },
+      fine: { billTemplate: "Royal Cafe", billFontFamily: "Modern Sans (Poppins)", billHeaderAlign: "Center", billDividerStyle: "Double", billTitle: "TAX INVOICE", showLogo: true, showRateColumn: true, showPoweredBy: true },
+      gst: { billTemplate: "GST Tax Invoice", billFontFamily: "Monospace (Thermal)", billHeaderAlign: "Center", billDividerStyle: "Solid", billTitle: "TAX INVOICE", showLogo: true, showGstinOnReceipt: true, showTaxBreakup: true, showRateColumn: true },
+      eco: { billTemplate: "Compact Express", billFontFamily: "Monospace (Thermal)", billHeaderAlign: "Left", billDividerStyle: "Dotted", billTitle: "BILL", showLogo: false, showRateColumn: false, showPoweredBy: false },
+    };
+    const p = presets[presetBtn.dataset.billPreset];
+    if (!p) return;
+    for (const [k, v] of Object.entries(p)) {
+      const el = billForm.elements.namedItem(k);
+      if (!el) continue;
+      if (el.type === "checkbox") el.checked = Boolean(v);
+      else el.value = v;
+    }
+    updateBillDesignPreview(billForm);
+  });
   document.addEventListener("input", (event) => {
     if (event.target.id === "view-search") {
       query = event.target.value;
       clearTimeout(searchTimer);
       searchTimer = setTimeout(() => renderDashboardPage(), 120);
+      return;
     }
+    const billForm = event.target.closest?.('form[data-form="settings"][data-kind="billDesign"]');
+    if (billForm) updateBillDesignPreview(billForm);
+  });
+  document.addEventListener("change", (event) => {
+    const billForm = event.target.closest?.('form[data-form="settings"][data-kind="billDesign"]');
+    if (billForm) updateBillDesignPreview(billForm);
   });
 
   const resolveHashView = (raw) => {
