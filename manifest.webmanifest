@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "RestroOne — Restaurant POS & Operations",
-  "short_name": "RestroOne",
+  "name": "MultiRestro — Restaurant POS & Operations",
+  "short_name": "MultiRestro",
   "description": "Fast Table POS, Kitchen Display System (KDS), Billing, Floor Tables, Inventory & Staff Workspace synced live with Firebase.",
   "start_url": "./index.html",
   "scope": "./",

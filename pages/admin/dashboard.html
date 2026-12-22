@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#ad5c2e">
-  <meta name="description" content="RestroOne Restaurant Workspace — tables, POS ordering, kitchen display, and billing.">
-  <title>Workspace — RestroOne</title>
+  <meta name="description" content="MultiRestro Restaurant Workspace — tables, POS ordering, kitchen display, and billing.">
+  <title>Workspace — MultiRestro</title>
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -35,11 +35,14 @@
 </head>
 <body data-page="dashboard">
   <div id="root">
-    <div class="brand-loader" role="status" aria-live="polite"><div class="brand-loader-mark" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><p class="brand-loader-dots">Connecting to RestroOne workspace</p></div>
+    <div class="brand-loader" role="status" aria-live="polite"><div class="brand-loader-mark" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><p class="brand-loader-dots">Connecting to MultiRestro workspace</p></div>
   </div>
   <dialog id="modal" aria-labelledby="modal-title"></dialog>
   <div id="toast" role="status" aria-live="polite"></div>
-  <noscript>Please enable JavaScript to use RestroOne.</noscript>
+  <noscript>Please enable JavaScript to use MultiRestro.</noscript>
+  <script defer src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script type="module" src="../../js/controllers/DashboardController.js"></script>
 </body>
 </html>

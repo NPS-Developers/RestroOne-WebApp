@@ -47,7 +47,7 @@ async function initCustomerOrderPage() {
 
   let context = {
     restaurantId,
-    restaurantName: "RestroOne",
+    restaurantName: "MultiRestro",
     logoUrl: appUrl("assets/images/logo.png"),
     floorName: paramFloorName,
     settings: {},

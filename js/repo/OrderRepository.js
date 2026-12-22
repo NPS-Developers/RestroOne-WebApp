@@ -59,9 +59,11 @@ export function settingsFromSource(d = {}) {
     inclusiveTax: tax.priceIncludesTax ?? d.priceIncludesTax ?? d.taxInclusive ?? false,
     serviceEnabled: d.serviceChargeEnabled ?? service.enabled ?? false,
     serviceRate: num(d.serviceChargePercent ?? service.percent ?? 5),
+    serviceLabel: d.serviceChargeLabel || service.label || "Service Charge",
     serviceTax: d.serviceChargeApplyTax ?? service.applyTax ?? false,
     dineInOnly: d.serviceChargeDineInOnly ?? service.dineInOnly ?? false,
     receiptPrefix: bill.invoicePrefix || d.invoicePrefix || "INV-",
+    startingInvoiceNumber: num(bill.startingInvoiceNumber ?? d.startingInvoiceNumber ?? 1) || 1,
     kotPrefix: bill.kotPrefix || "KOT-",
     receiptHeader: bill.receiptHeader || "",
     receiptFooter: bill.customFooterMessage || d.receiptFooter || "Thank You Visit Again",
@@ -81,6 +83,7 @@ export function settingsFromSource(d = {}) {
     logoUrl: d.restaurantLogoUri || d.logoUrl || "",
     showLogo: bill.showLogoOnReceipts ?? true,
     showGstinOnReceipt: bill.showGstinOnReceipt ?? true,
+    showFssaiOnReceipt: bill.showFssaiOnReceipt ?? bill.showGstinOnReceipt ?? true,
     showCustomer: bill.showCustomerInfo ?? true,
     showUpiQrOnReceipt: bill.showUpiQrOnReceipt ?? true,
     showItemNotesOnKot: bill.showItemNotesOnKot ?? true,
@@ -98,8 +101,12 @@ export function settingsFromSource(d = {}) {
     showRateColumn: bill.showRateColumn ?? true,
     showBillItemNotes: bill.showBillItemNotes ?? false,
     showPoweredBy: bill.showPoweredBy ?? true,
-    upiId: upi.upiId || d.upiId || "",
+    upiId: d.upiId || upi.upiId || "",
+    upiQrUrl: d.upiQrUrl || upi.upiQrUrl || "",
     upiPayeeName: upi.payeeName || d.restaurantName || "",
+    fssaiDocUrl: d.fssaiDocUrl || "",
+    gstDocUrl: d.gstDocUrl || "",
+    managerPin: String(d.managerPin || ""),
     acceptedMethods: Array.isArray(upi.acceptedMethods) && upi.acceptedMethods.length
       ? upi.acceptedMethods
       : ["Cash", "UPI", "Card", "Wallet"],
@@ -547,14 +554,21 @@ export class OrderRepository {
       const items = (d.items || []).map((i) => ({ ...i }));
       const item = items[index];
       const current = item.itemStatus || "PENDING";
-      const allowed = { PENDING: ["PREPARING", "REJECTED"], PREPARING: ["READY", "REJECTED"], READY: ["SERVED"] };
+      const allowed = {
+        PENDING: ["PREPARING", "REJECTED", "VOIDED"],
+        PREPARING: ["READY", "REJECTED", "VOIDED"],
+        READY: ["SERVED", "VOIDED"],
+      };
       if (!allowed[current]?.includes(nextStatus)) throw new Error("Item status changed");
       if (nextStatus === "REJECTED" && !reason.trim()) throw new Error("Rejection reason is required");
       item.itemStatus = nextStatus;
       if (nextStatus === "PREPARING") item.orderedQuantity = item.quantity;
       if (nextStatus === "READY" || nextStatus === "SERVED") item.readyQuantity = item.quantity;
-      if (reason) item.rejectionReason = reason;
-      const active = items.filter((i) => i.itemStatus !== "REJECTED");
+      if (reason) {
+        item.rejectionReason = reason;
+        item.rejectedAt = Date.now();
+      }
+      const active = items.filter((i) => !["REJECTED", "VOIDED"].includes(i.itemStatus));
       let status = active.some((i) => i.itemStatus === "PENDING")
         ? "PENDING"
         : active.some((i) => i.itemStatus === "PREPARING")
@@ -562,8 +576,8 @@ export class OrderRepository {
           : active.every((i) => i.itemStatus === "SERVED")
             ? "SERVED"
             : "READY";
-      if (!active.length) status = "REJECTED";
-      const normalized = mapped.items.filter((_, n) => items[n].itemStatus !== "REJECTED");
+      if (!active.length) status = nextStatus === "VOIDED" ? "CANCELLED" : "REJECTED";
+      const normalized = mapped.items.filter((_, n) => !["REJECTED", "VOIDED"].includes(items[n].itemStatus));
       const totals = OrderModel.calculateTotals({ ...mapped, items: normalized }, settings);
       updates = {
         items,
@@ -574,10 +588,10 @@ export class OrderRepository {
         serviceChargeAmount: totals.serviceCharge,
         grandTotal: totals.grandTotal,
         updatedAt: f.serverTimestamp(),
-        ...(reason ? { rejectionReason: reason } : {}),
+        ...(reason ? { rejectionReason: reason, rejectedAt: f.serverTimestamp() } : {}),
       };
       tx.update(ref, updates);
-      if (tableSnap?.exists() && status === "REJECTED" && !hasOtherOpen) {
+      if (tableSnap?.exists() && ["REJECTED", "CANCELLED"].includes(status) && !hasOtherOpen) {
         tx.update(tableRef, { status: "FREE", customerName: "", currentBillAmount: "" });
       }
     });

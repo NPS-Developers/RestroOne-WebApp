@@ -15,6 +15,7 @@ import { StorageService } from "../services/StorageService.js";
 import { WorkspaceCoordinator } from "../services/WorkspaceService.js";
 import { ErrorHandler } from "../utils/ErrorHandler.js";
 import { Logger } from "../utils/Logger.js";
+import { ReportExportHelper } from "../utils/ReportExportHelper.js";
 import { ThermalPrinter } from "../utils/ThermalPrinter.js";
 import { CustomerView } from "../views/CustomerView.js";
 import { DashboardView } from "../views/DashboardView.js";
@@ -279,7 +280,7 @@ function initDashboardPage() {
           ctx.font = "13px sans-serif";
           ctx.fillText(table.floor || "Scan to Order", 140, 304);
           const link = document.createElement("a");
-          link.download = `RestroOne-${table.name}-QR.png`;
+          link.download = `MultiRestro-${table.name}-QR.png`;
           link.href = canvas.toDataURL("image/png");
           link.click();
           notify("Table QR downloaded");
@@ -486,6 +487,28 @@ function initDashboardPage() {
         ]);
         return;
       }
+      if (a === "export-reports-pdf") {
+        await ReportExportHelper.exportToPdf({
+          restaurantName: w.settings?.restaurantName || "MultiRestro",
+          filter,
+          paidOrders: reportOrders(w),
+          settings: w.settings,
+          calculateTotals: OrderModel.calculateTotals,
+        });
+        notify("PDF report downloaded");
+        return;
+      }
+      if (a === "export-reports-xlsx") {
+        await ReportExportHelper.exportToExcel({
+          restaurantName: w.settings?.restaurantName || "MultiRestro",
+          filter,
+          paidOrders: reportOrders(w),
+          settings: w.settings,
+          calculateTotals: OrderModel.calculateTotals,
+        });
+        notify("Excel report downloaded");
+        return;
+      }
       if (a === "export-logs") {
         downloadCSV("restroone-logs.csv", [
           ["Action", "User", "Date"],
@@ -637,7 +660,10 @@ function initDashboardPage() {
           {
             business: ["restaurantName", "businessType", "ownerName", "phone", "address", "gstin", "fssai"],
             hours: ["openingTime", "closingTime", "openDays", "whatsappNumber"],
-            tax: ["taxLabel"],
+            licenses: ["fssai", "gstin"],
+            tax: ["taxLabel", "gstin"],
+            service: ["serviceLabel"],
+            managerPin: ["managerPin"],
             billingRules: ["defaultOrderType"],
             receipt: ["receiptPrefix", "kotPrefix", "receiptHeader", "receiptFooter", "paperSize", "printerName", "printerConnection", "printerIp", "printerFontSize"],
             billDesign: ["billTemplate", "billFontFamily", "billHeaderAlign", "billDividerStyle", "billLogoSize", "billTitle", "receiptHeader", "billSubHeader", "receiptFooter", "billSocialHandle", "billTerms", "billAccentColor"],
@@ -652,7 +678,7 @@ function initDashboardPage() {
             tax: ["taxEnabled", "inclusiveTax"],
             service: ["serviceEnabled", "dineInOnly", "serviceTax"],
             billingRules: ["roundOffTotal"],
-            receipt: ["showLogo", "showGstinOnReceipt", "showCustomer", "showWaiterName", "showUpiQrOnReceipt", "showItemNotesOnKot", "autoPrintBill", "autoPrintKot", "autoCutPaper", "openCashDrawer"],
+            receipt: ["showLogo", "showGstinOnReceipt", "showFssaiOnReceipt", "showCustomer", "showWaiterName", "showUpiQrOnReceipt", "showItemNotesOnKot", "autoPrintBill", "autoPrintKot", "autoCutPaper", "openCashDrawer"],
             billDesign: ["showLogo", "showGstinOnReceipt", "showTaxBreakup", "showRateColumn", "showCustomer", "showWaiterName", "showBillItemNotes", "showUpiQrOnReceipt", "showPoweredBy"],
             qrOrdering: ["qrOrderingEnabled", "qrRequireGuestInfo"],
           }[kind] || []
@@ -660,12 +686,27 @@ function initDashboardPage() {
           s[k] = checked(k);
         }
         if (kind === "receipt") {
+          s.startingInvoiceNumber = Math.max(1, numVal("startingInvoiceNumber") || 1);
           s.printerPort = numVal("printerPort") || 9100;
           s.billCopies = Math.min(5, Math.max(1, numVal("billCopies") || 1));
           s.kotCopies = Math.min(5, Math.max(1, numVal("kotCopies") || 1));
         }
         if (kind === "tax") s.taxRate = numVal("taxRate");
-        if (kind === "service") s.serviceRate = numVal("serviceRate");
+        if (kind === "service") {
+          s.serviceRate = numVal("serviceRate");
+          s.serviceLabel = (s.serviceLabel || "").trim() || "Service Charge";
+        }
+        if (kind === "managerPin") {
+          const pin = String(val("managerPin") || "").trim();
+          const pinConfirm = String(val("managerPinConfirm") || "").trim();
+          if (pin && !/^\d{4}$/.test(pin)) {
+            throw new Error("Manager PIN must be exactly 4 digits");
+          }
+          if (pin !== pinConfirm) {
+            throw new Error("Manager PIN and confirmation do not match");
+          }
+          s.managerPin = pin;
+        }
         if (kind === "billingRules") s.maxDiscountPercent = numVal("maxDiscountPercent");
         if (kind === "qrOrdering") s.qrPrepMinutes = numVal("qrPrepMinutes");
         if (kind === "alerts") {
@@ -693,6 +734,23 @@ function initDashboardPage() {
         if (kind === "business" && logoFile instanceof File && logoFile.size > 0) {
           logoUrl = await StorageService.uploadRestaurantLogo(rid, logoFile);
         }
+        let upiQrUrl = s.upiQrUrl || "";
+        const upiQrFile = fd.get("upiQrFile");
+        if (kind === "upi" && upiQrFile instanceof File && upiQrFile.size > 0) {
+          upiQrUrl = await StorageService.uploadUpiQr(rid, upiQrFile);
+        }
+        let fssaiDocUrl = s.fssaiDocUrl || "";
+        let gstDocUrl = s.gstDocUrl || "";
+        if (kind === "licenses") {
+          const fssaiDocFile = fd.get("fssaiDocFile");
+          if (fssaiDocFile instanceof File && fssaiDocFile.size > 0) {
+            fssaiDocUrl = await StorageService.uploadLegalDocument(rid, "fssai", fssaiDocFile);
+          }
+          const gstDocFile = fd.get("gstDocFile");
+          if (gstDocFile instanceof File && gstDocFile.size > 0) {
+            gstDocUrl = await StorageService.uploadLegalDocument(rid, "gst", gstDocFile);
+          }
+        }
         await OrderRepository.saveSettings(rid, {
           restaurantName: s.restaurantName,
           businessType: s.businessType || "Restaurant",
@@ -701,6 +759,11 @@ function initDashboardPage() {
           address: s.address,
           gstNumber: s.gstin,
           fssaiNumber: s.fssai,
+          fssaiDocUrl,
+          gstDocUrl,
+          managerPin: s.managerPin || "",
+          upiId: s.upiId || "",
+          upiQrUrl,
           ...(logoUrl ? { restaurantLogoUri: logoUrl, logoUrl } : {}),
           operatingDetails: {
             openingTime: s.openingTime || "09:00",
@@ -723,6 +786,7 @@ function initDashboardPage() {
           },
           billingPrinterSettings: {
             invoicePrefix: s.receiptPrefix,
+            startingInvoiceNumber: Number(s.startingInvoiceNumber) || 1,
             kotPrefix: s.kotPrefix || "KOT-",
             receiptHeader: s.receiptHeader || "",
             customFooterMessage: s.receiptFooter,
@@ -740,6 +804,7 @@ function initDashboardPage() {
             openCashDrawer: Boolean(s.openCashDrawer),
             showLogoOnReceipts: s.showLogo,
             showGstinOnReceipt: s.showGstinOnReceipt !== false,
+            showFssaiOnReceipt: s.showFssaiOnReceipt !== false,
             showCustomerInfo: s.showCustomer,
             showWaiterName: s.showWaiterName !== false,
             showUpiQrOnReceipt: s.showUpiQrOnReceipt !== false,
@@ -766,6 +831,7 @@ function initDashboardPage() {
           },
           serviceChargeEnabled: s.serviceEnabled,
           serviceChargePercent: s.serviceRate,
+          serviceChargeLabel: s.serviceLabel || "Service Charge",
           serviceChargeDineInOnly: s.dineInOnly,
           serviceChargeApplyTax: s.serviceTax,
           serviceChargeSettings: {
@@ -773,10 +839,11 @@ function initDashboardPage() {
             percent: s.serviceRate,
             dineInOnly: s.dineInOnly,
             applyTax: s.serviceTax,
-            label: "Service Charge",
+            label: s.serviceLabel || "Service Charge",
           },
           upiSettings: {
             upiId: s.upiId,
+            upiQrUrl,
             payeeName: s.upiPayeeName || s.restaurantName,
             acceptedMethods: s.acceptedMethods || ["Cash", "UPI", "Card", "Wallet"],
           },
@@ -823,7 +890,7 @@ function initDashboardPage() {
     preview.style.textAlign = align === "Left" ? "left" : "center";
     preview.style.borderTop = `3px solid ${accent}`;
     preview.style.fontFamily = fontFam.includes("Sans") ? "Poppins, sans-serif" : fontFam.includes("Serif") ? "Georgia, serif" : "'Courier New', monospace";
-    const outletName = WorkspaceCoordinator.getSnapshot().workspace?.settings?.restaurantName || "RestroOne";
+    const outletName = WorkspaceCoordinator.getSnapshot().workspace?.settings?.restaurantName || "MultiRestro";
     preview.innerHTML = `<strong style="display:block;font-size:14px">${esc(outletName)}</strong>
       <small style="display:block;font-weight:700;color:${esc(accent)}">${esc(title)}</small>
       ${header ? `<small style="display:block">${esc(header)}</small>` : ""}
@@ -838,7 +905,47 @@ function initDashboardPage() {
       ${social ? `<small style="display:block;font-size:10.5px;color:${esc(accent)}">${esc(social)}</small>` : ""}
       ${terms ? `<small class="muted" style="display:block;font-size:10px">${esc(terms)}</small>` : ""}`;
   };
+  const updateTaxLivePreview = (form) => {
+    const preview = form?.querySelector("#tax-live-preview");
+    if (!preview) return;
+    const fd = new FormData(form);
+    const enabled = Boolean(form.elements.namedItem("taxEnabled")?.checked);
+    const taxType = String(fd.get("taxLabel") || "GST");
+    const rate = Number(fd.get("taxRate") || 0);
+    const inclusive = Boolean(form.elements.namedItem("inclusiveTax")?.checked);
+    if (!enabled) {
+      preview.textContent = "Tax is currently disabled on customer bills.";
+      return;
+    }
+    if (taxType === "GST") {
+      const half = (rate / 2).toFixed(1);
+      preview.textContent = `${rate.toFixed(1)}% GST will be applied as ${half}% CGST + ${half}% SGST${inclusive ? " (included in item prices)" : ""}.`;
+    } else {
+      preview.textContent = `${rate.toFixed(1)}% ${taxType} will be applied${inclusive ? " (included in item prices)" : " on subtotal"}.`;
+    }
+  };
   document.addEventListener("click", (event) => {
+    const taxPresetBtn = event.target.closest?.("[data-tax-preset]");
+    if (taxPresetBtn) {
+      const taxForm = taxPresetBtn.closest('form[data-form="settings"][data-kind="tax"]');
+      if (taxForm) {
+        const rateInput = taxForm.elements.namedItem("taxRate");
+        if (rateInput) rateInput.value = taxPresetBtn.dataset.taxPreset;
+        taxForm.querySelectorAll("[data-tax-preset]").forEach((b) => b.classList.toggle("active", b === taxPresetBtn));
+        updateTaxLivePreview(taxForm);
+      }
+      return;
+    }
+    const svcPresetBtn = event.target.closest?.("[data-service-preset]");
+    if (svcPresetBtn) {
+      const svcForm = svcPresetBtn.closest('form[data-form="settings"][data-kind="service"]');
+      if (svcForm) {
+        const rateInput = svcForm.elements.namedItem("serviceRate");
+        if (rateInput) rateInput.value = svcPresetBtn.dataset.servicePreset;
+        svcForm.querySelectorAll("[data-service-preset]").forEach((b) => b.classList.toggle("active", b === svcPresetBtn));
+      }
+      return;
+    }
     const presetBtn = event.target.closest?.("[data-bill-preset]");
     if (!presetBtn) return;
     const billForm = presetBtn.closest('form[data-form="settings"][data-kind="billDesign"]');
@@ -868,10 +975,29 @@ function initDashboardPage() {
     }
     const billForm = event.target.closest?.('form[data-form="settings"][data-kind="billDesign"]');
     if (billForm) updateBillDesignPreview(billForm);
+    const taxForm = event.target.closest?.('form[data-form="settings"][data-kind="tax"]');
+    if (taxForm) updateTaxLivePreview(taxForm);
   });
   document.addEventListener("change", (event) => {
     const billForm = event.target.closest?.('form[data-form="settings"][data-kind="billDesign"]');
     if (billForm) updateBillDesignPreview(billForm);
+    const taxForm = event.target.closest?.('form[data-form="settings"][data-kind="tax"]');
+    if (taxForm) updateTaxLivePreview(taxForm);
+    if (event.target.name === "upiQrFile" && event.target.files?.[0]) {
+      const img = document.getElementById("upi-qr-live-preview");
+      if (img) {
+        img.src = URL.createObjectURL(event.target.files[0]);
+        img.style.opacity = "1";
+      }
+    }
+    if ((event.target.name === "fssaiDocFile" || event.target.name === "gstDocFile") && event.target.files?.[0]) {
+      const previewId = event.target.name === "fssaiDocFile" ? "fssai-doc-preview" : "gst-doc-preview";
+      const box = document.getElementById(previewId);
+      if (box) {
+        const url = URL.createObjectURL(event.target.files[0]);
+        box.innerHTML = `<img src="${url}" alt="Selected Document" style="width:56px;height:56px;object-fit:cover;border-radius:8px;border:1px solid var(--line)"><small class="muted">Ready to upload</small>`;
+      }
+    }
   });
 
   const resolveHashView = (raw) => {

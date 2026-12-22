@@ -16,6 +16,7 @@ import {
   fmt,
   getInitialSearchQuery,
   notify,
+  requireManagerPin,
   showOrderDetailModal,
   showReceiptModal,
 } from "../views/UIHelper.js";
@@ -135,11 +136,30 @@ function initBillingPage() {
         return;
       }
       if (a === "confirm-cancel-order") {
+        const w = WorkspaceCoordinator.getWorkspace();
+        const verified = await requireManagerPin(w.settings, "Cancel Active Order");
+        if (!verified) {
+          notify("Manager PIN verification cancelled");
+          return;
+        }
         Logger.info("Billing", "Cancelling unpaid order", { orderId: id });
         await WorkspaceCoordinator.transitionOrder(id, "CANCELLED", "Cancelled from billing");
         Logger.success("Billing", "Order cancelled", { orderId: id });
         closeModal();
         notify("Order cancelled");
+      }
+      if (a === "void-item") {
+        WorkspaceCoordinator.roleGuard(["Owner", "Manager", "Cashier", "Waiter"]);
+        const [orderId, lineId, itemIdx] = JSON.parse(id);
+        const w = WorkspaceCoordinator.getWorkspace();
+        const verified = await requireManagerPin(w.settings, "Void Order Item");
+        if (!verified) {
+          notify("Manager PIN verification cancelled");
+          return;
+        }
+        await WorkspaceCoordinator.updateKitchenStatus(orderId, lineId, itemIdx, "VOIDED", "Voided by staff");
+        showOrderDetailModal(WorkspaceCoordinator.findOrder(orderId), WorkspaceCoordinator.getWorkspace(), session);
+        notify("Item voided");
       }
     } catch (err) {
       Logger.error("Billing", "Billing click action failed", err);
@@ -169,6 +189,15 @@ function initBillingPage() {
       if (action === "adjust-bill") {
         const discount = numVal("discount");
         const waiveService = fd.has("waiveService");
+        const w = WorkspaceCoordinator.getWorkspace();
+        if (discount > 0) {
+          const verified = await requireManagerPin(w.settings, `Apply ₹${discount.toFixed(2)} Discount`);
+          if (!verified) {
+            notify("Manager PIN verification cancelled");
+            openSettlementForOrder(orderId);
+            return;
+          }
+        }
         Logger.info("Billing", "Adjusting bill", { orderId, discount, waiveService });
         await WorkspaceCoordinator.adjustBill(orderId, discount, waiveService);
         Logger.success("Billing", "Bill adjusted", { orderId, discount, waiveService });

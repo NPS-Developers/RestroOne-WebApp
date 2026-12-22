@@ -90,7 +90,7 @@ export class BillingView {
       : ["READY", "SERVED", "BILLING"].includes(o.sourceStatus);
     const upiId = String(workspace.settings?.upiId || "").trim();
     const upiUri = upiId
-      ? `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(workspace.settings?.restaurantName || "RestroOne")}&am=${encodeURIComponent(String(total.grandTotal))}&cu=INR`
+      ? `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(workspace.settings?.restaurantName || "MultiRestro")}&am=${encodeURIComponent(String(total.grandTotal))}&cu=INR`
       : "";
     let upiQrUrl = "";
     if (upiUri) {

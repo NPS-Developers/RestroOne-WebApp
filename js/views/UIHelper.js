@@ -607,6 +607,79 @@ export function confirmAction(title, text, action, id) {
   );
 }
 
+/**
+ * Prompts for the 4-digit Manager PIN when configured in restaurant settings.
+ * Resolves `true` if no PIN is configured or if the entered PIN matches `settings.managerPin`.
+ */
+export function requireManagerPin(settings, actionLabel = "perform this action") {
+  const expected = String(settings?.managerPin || "").trim();
+  if (!expected) return Promise.resolve(true);
+
+  return new Promise((resolve) => {
+    const dialog = document.querySelector("#modal");
+    if (!dialog) {
+      resolve(false);
+      return;
+    }
+
+    let settled = false;
+    const finish = (result) => {
+      if (settled) return;
+      settled = true;
+      dialog.removeEventListener("close", onDialogClose);
+      resolve(result);
+    };
+
+    const onDialogClose = () => finish(false);
+    dialog.addEventListener("close", onDialogClose);
+
+    showModal(
+      "Manager Security PIN",
+      `<form id="manager-pin-verify-form" class="pin-verify-box">
+        <p class="muted">Enter the 4-digit Manager PIN to <strong>${esc(actionLabel)}</strong>.</p>
+        <label>4-Digit Manager PIN
+          <input name="pin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" required autocomplete="off" placeholder="••••" class="pin-verify-input">
+        </label>
+        <p class="form-error" hidden></p>
+        <div class="form-actions">
+          <button type="button" class="button secondary" data-pin-cancel>Cancel</button>
+          <button type="submit" class="button">Verify &amp; Proceed</button>
+        </div>
+      </form>`,
+    );
+
+    const form = dialog.querySelector("#manager-pin-verify-form");
+    const input = form?.querySelector('input[name="pin"]');
+    const errEl = form?.querySelector(".form-error");
+    const cancelBtn = form?.querySelector("[data-pin-cancel]");
+
+    setTimeout(() => input?.focus(), 40);
+
+    cancelBtn?.addEventListener("click", () => {
+      closeModal();
+      finish(false);
+    });
+
+    form?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const entered = String(input?.value || "").trim();
+      if (entered !== expected) {
+        if (errEl) {
+          errEl.textContent = "Invalid 4-digit Manager PIN. Please try again.";
+          errEl.hidden = false;
+        }
+        if (input) {
+          input.value = "";
+          input.focus();
+        }
+        return;
+      }
+      closeModal();
+      finish(true);
+    });
+  });
+}
+
 export function loginRedirectUrl() {
   return appUrl("pages/auth/portals.html");
 }
@@ -799,7 +872,7 @@ export function renderItemProgressPanel(o, activeSession) {
         next === "SERVED"
           ? ["Waiter", "Owner", "Manager"].includes(activeSession.role)
           : ["Kitchen", "Owner", "Manager"].includes(activeSession.role);
-      return `<div class="item-progress-row"><div><strong>${esc(i.name)}</strong><small>${i.quantity} ordered · ${i.readyQuantity || 0} ready</small></div>${badge(status)}<div class="row-start">${next && can ? btn(next === "PREPARING" ? "Prepare" : next === "READY" ? "Ready" : "Serve", "item-progress", JSON.stringify([o.id, i.id, next, idx]), "small") : ""}${["PENDING", "PREPARING"].includes(status) && ["Kitchen", "Owner", "Manager"].includes(activeSession.role) ? btn("Reject Item", "item-reject", JSON.stringify([o.id, i.id, idx]), "small danger") : ""}</div></div>`;
+      return `<div class="item-progress-row"><div><strong>${esc(i.name)}</strong><small>${i.quantity} ordered · ${i.readyQuantity || 0} ready</small></div>${badge(status)}<div class="row-start">${next && can ? btn(next === "PREPARING" ? "Prepare" : next === "READY" ? "Ready" : "Serve", "item-progress", JSON.stringify([o.id, i.id, next, idx]), "small") : ""}${["PENDING", "PREPARING"].includes(status) && ["Kitchen", "Owner", "Manager"].includes(activeSession.role) ? btn("Reject Item", "item-reject", JSON.stringify([o.id, i.id, idx]), "small danger") : ""}${!["REJECTED", "VOIDED", "SERVED"].includes(status) && ["Owner", "Manager", "Cashier", "Waiter"].includes(activeSession.role) ? btn("Void Item", "void-item", JSON.stringify([o.id, i.id, idx]), "small danger") : ""}</div></div>`;
     })
     .join("")}</div>`;
 }
@@ -856,7 +929,7 @@ export function showReceiptModal(o, w, { settledJustNow = false } = {}) {
   const billTitle = s.billTitle || "TAX INVOICE";
   const upiQrUrl =
     s.showUpiQrOnReceipt !== false && s.upiId
-      ? `https://api.qrserver.com/v1/create-qr-code/?size=110x110&data=${encodeURIComponent(`upi://pay?pa=${s.upiId}&pn=${s.upiPayeeName || s.restaurantName || "RestroOne"}&am=${Number(t.grandTotal || 0).toFixed(2)}&cu=INR`)}`
+      ? `https://api.qrserver.com/v1/create-qr-code/?size=110x110&data=${encodeURIComponent(`upi://pay?pa=${s.upiId}&pn=${s.upiPayeeName || s.restaurantName || "MultiRestro"}&am=${Number(t.grandTotal || 0).toFixed(2)}&cu=INR`)}`
       : "";
   lastRenderedReceipt = { order: o, workspace: w };
   const connMode = s.printerConnection || "Browser Print";
@@ -958,7 +1031,7 @@ export function showReceiptModal(o, w, { settledJustNow = false } = {}) {
       ${s.billSocialHandle ? `<p class="receipt-social-line">${esc(s.billSocialHandle)}</p>` : ""}
       ${s.billTerms ? `<p class="receipt-terms">${esc(s.billTerms)}</p>` : ""}
       <p class="receipt-footer-brand">Thank you for dining with us!</p>
-      ${s.showPoweredBy !== false ? `<p class="receipt-footer-brand" style="font-size:9px;margin-top:4px">Powered by RestroOne POS</p>` : ""}
+      ${s.showPoweredBy !== false ? `<p class="receipt-footer-brand" style="font-size:9px;margin-top:4px">Powered by MultiRestro POS</p>` : ""}
     </article>
     <div class="form-actions print-actions">
       ${btn("Close", "close", "", "secondary")}
@@ -986,8 +1059,8 @@ export function renderShell(activeSession, snapshot, workspace, activeView, allo
     <button type="button" class="nav-backdrop" data-action="close-nav" aria-label="Close navigation" tabindex="-1"></button>
     <aside class="sidebar" id="workspace-sidebar">
       <div class="brand">
-        <img src="${esc(workspace.settings?.logoUrl || appUrl("assets/images/logo-256.png"))}" alt="RestroOne">
-        <div><strong>RestroOne</strong><small>RESTAURANT WORKSPACE</small></div>
+        <img src="${esc(workspace.settings?.logoUrl || appUrl("assets/images/logo-256.png"))}" alt="MultiRestro">
+        <div><strong>MultiRestro</strong><small>RESTAURANT WORKSPACE</small></div>
       </div>
       <div class="sidebar-scroll">
         <div class="nav-caption">WORKSPACE</div>
@@ -1023,7 +1096,7 @@ export function renderShell(activeSession, snapshot, workspace, activeView, allo
         </div>
         <div class="topbar-right">
           <span class="badge orange" data-offline-badge hidden title="Working from offline cache">Offline</span>
-          <button type="button" class="icon-button topbar-windows-button" data-action="windows-download-modal" data-windows-topbar hidden title="Download RestroOne for Windows (PC App)" aria-label="Download RestroOne for Windows"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="#1d74d8" d="M2 3.5 11 2.2v8.9H2V3.5zm10.2-1.5L22 .6v10.5h-9.8V2zM2 12.2h9v8.9L2 19.8v-7.6zm10.2 0H22v10.6l-9.8-1.4v-9.2z"/></svg></button>
+          <button type="button" class="icon-button topbar-windows-button" data-action="windows-download-modal" data-windows-topbar hidden title="Download MultiRestro for Windows (PC App)" aria-label="Download MultiRestro for Windows"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="#1d74d8" d="M2 3.5 11 2.2v8.9H2V3.5zm10.2-1.5L22 .6v10.5h-9.8V2zM2 12.2h9v8.9L2 19.8v-7.6zm10.2 0H22v10.6l-9.8-1.4v-9.2z"/></svg></button>
           ${["Owner", "Manager", "Waiter", "Cashier"].includes(activeSession.role) ? '<button type="button" class="button small secondary scan-qr-button" data-action="scan-qr" title="Scan Table QR" aria-label="Scan Table QR"><svg class="scan-qr-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="4" height="4" rx="0.5"/><rect x="13" y="7" width="4" height="4" rx="0.5"/><rect x="7" y="13" width="4" height="4" rx="0.5"/><path d="M13 13h4v4h-4z"/></svg><span class="scan-qr-label">Scan QR</span></button>' : ""}
           <button type="button" class="button small topbar-new-order-button" data-action="new-order" title="New Order" aria-label="New Order">${icon("add")}<span>New Order</span></button>
           <span class="date-label muted"><img class="topbar-svg" src="${appUrl("assets/svg/calendar.svg")}" alt="" aria-hidden="true"><small>${new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}</small></span>
@@ -1099,7 +1172,7 @@ export function mountWorkspaceShell(activeSession, snapshot, workspace, activeVi
       const { pushEnabled } = getNotificationPreferences();
       if (pushEnabled && document.hidden) {
         try {
-          new window.Notification("RestroOne Alert", { body: msg, icon: appUrl("assets/images/logo-256.png") });
+          new window.Notification("MultiRestro Alert", { body: msg, icon: appUrl("assets/images/logo-256.png") });
         } catch {
           /* ignore OS notification errors */
         }

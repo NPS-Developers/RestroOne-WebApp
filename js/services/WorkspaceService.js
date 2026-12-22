@@ -17,6 +17,7 @@ import { TableRepository } from "../repo/TableRepository.js";
 import { CacheStore } from "../utils/CacheStore.js";
 import { ErrorHandler } from "../utils/ErrorHandler.js";
 import { Logger } from "../utils/Logger.js";
+import { NotificationService } from "./NotificationService.js";
 import { enforceRoleRouteGuard, formatOrderId, notify, registerCloudNotificationSync } from "../views/UIHelper.js";
 
 const genId = (prefix) => `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
@@ -229,6 +230,7 @@ export const WorkspaceCoordinator = {
         ]),
       );
       w.orders = [...map.values()].sort((a, b) => b.createdAt - a.createdAt);
+      NotificationService.processOrderSnapshot(rid, w.orders);
       emitUpdate();
     };
 
@@ -403,7 +405,13 @@ export const WorkspaceCoordinator = {
     });
   },
   async updateKitchenStatus(orderId, lineId, itemIdx, nextStatus, reason = "") {
-    WorkspaceCoordinator.roleGuard(nextStatus === "SERVED" ? ["Owner", "Manager", "Waiter"] : ["Owner", "Manager", "Kitchen"]);
+    WorkspaceCoordinator.roleGuard(
+      nextStatus === "SERVED"
+        ? ["Owner", "Manager", "Waiter"]
+        : nextStatus === "VOIDED"
+          ? ["Owner", "Manager", "Cashier", "Waiter"]
+          : ["Owner", "Manager", "Kitchen"],
+    );
     const order = WorkspaceCoordinator.findOrder(orderId);
     if (!reason && order.floorId && order.tableId) {
       try {

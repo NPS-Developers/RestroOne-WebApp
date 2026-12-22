@@ -1,7 +1,7 @@
 /**
  * Web Camera QR Code Scanner Helper
  * Uses `navigator.mediaDevices.getUserMedia` + `BarcodeDetector` (with manual URL fallback)
- * to scan RestroOne Table QR codes and route staff to `/pages/operations/pos.html#table=<tableId>`.
+ * to scan MultiRestro Table QR codes and route staff to `/pages/operations/pos.html#table=<tableId>`.
  */
 import { appUrl } from "../config/appPaths.js";
 import { ErrorHandler } from "./ErrorHandler.js";
@@ -98,7 +98,7 @@ export async function openQRScannerModal() {
     }
 
     const detector = new window.BarcodeDetector({ formats: ["qr_code"] });
-    if (statusEl) statusEl.textContent = "Point camera at a RestroOne Table QR code…";
+    if (statusEl) statusEl.textContent = "Point camera at a MultiRestro Table QR code…";
 
     const tick = async () => {
       if (!activeStream || !video || video.readyState < 2) {

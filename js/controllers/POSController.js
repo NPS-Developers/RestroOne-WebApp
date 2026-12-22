@@ -18,6 +18,7 @@ import {
   mountWorkspaceShell,
   notify,
   renderWithSearchFocus,
+  requireManagerPin,
   showReceiptModal,
 } from "../views/UIHelper.js";
 import { WorkspaceCoordinator } from "../services/WorkspaceService.js";
@@ -325,6 +326,13 @@ function initPOSPage() {
         return;
       }
       if (a === "confirm-clear-cart") {
+        if (cart.appendOrderId) {
+          const verified = await requireManagerPin(WorkspaceCoordinator.getWorkspace().settings, "Cancel Appended Order Draft");
+          if (!verified) {
+            notify("Manager PIN verification cancelled");
+            return;
+          }
+        }
         cart = blankCart();
         saveCart();
         Logger.info("POS", "Cleared POS cart");
@@ -333,6 +341,13 @@ function initPOSPage() {
         return;
       }
       if (a === "cart-delete") {
+        if (cart.appendOrderId) {
+          const verified = await requireManagerPin(WorkspaceCoordinator.getWorkspace().settings, "Void Cart Item");
+          if (!verified) {
+            notify("Manager PIN verification cancelled");
+            return;
+          }
+        }
         cart.items = cart.items.filter((x) => x.id !== id);
         saveCart();
         renderPOSPage();

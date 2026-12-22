@@ -30,9 +30,9 @@ if (page === "portal-select") {
   if (badge) badge.textContent = portalName;
 
   if (portal === "staff") {
-    document.title = "Staff Login - RestroOne";
+    document.title = "Staff Login - MultiRestro";
   } else if (page === "owner-login") {
-    document.title = `${isMulti ? "Multi-Restaurant" : "Single Restaurant"} Login - RestroOne`;
+    document.title = `${isMulti ? "Multi-Restaurant" : "Single Restaurant"} Login - MultiRestro`;
   }
 
   Logger.info("Portal", "Portal screen ready", { page, portal, portalName });

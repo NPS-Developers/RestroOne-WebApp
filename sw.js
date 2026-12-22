@@ -1,5 +1,5 @@
 /**
- * RestroOne Progressive Web App Service Worker
+ * MultiRestro Progressive Web App Service Worker
  * - Pre-caches app shell, core CSS, ES modules, SVG icons & brand assets.
  * - Stale-While-Revalidate for instant CSS/JS/font repeat loads (~0-2ms).
  * - Network-First with cached fallback for HTML navigations.
@@ -7,7 +7,7 @@
  * - Leaves Firebase Auth/Firestore API traffic untouched (handled by Firestore persistentLocalCache).
  */
 
-const CACHE_VERSION = "restroone-pwa-v7";
+const CACHE_VERSION = "restroone-pwa-v8";
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 const IMAGE_CACHE = `${CACHE_VERSION}-media`;
@@ -51,8 +51,10 @@ const PRECACHE_URLS = [
   "./js/config/firebase.js",
   "./js/services/WorkspaceService.js",
   "./js/services/StorageService.js",
+  "./js/services/NotificationService.js",
   "./js/utils/Compressor.js",
   "./js/utils/CacheStore.js",
+  "./js/utils/ReportExportHelper.js",
   "./js/utils/PwaManager.js",
   "./js/utils/ThermalPrinter.js",
   "./js/utils/ErrorHandler.js",
@@ -201,4 +203,46 @@ self.addEventListener("fetch", (event) => {
   if (isSameOriginAsset || isFontAsset || isFirebaseSdk) {
     event.respondWith(staleWhileRevalidate(request, RUNTIME_CACHE));
   }
+});
+
+self.addEventListener("push", (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = { body: event.data ? event.data.text() : "New KOT received" };
+  }
+  const notif = data.notification || data;
+  const title = notif.title || "MultiRestro — New KOT";
+  const options = {
+    body: notif.body || "A new kitchen order has arrived.",
+    icon: "./assets/images/logo-192.png",
+    badge: "./assets/images/logo-192.png",
+    tag: notif.tag || "restroone-fcm-kot",
+    renotify: true,
+    data: { url: notif.url || data.url || "./pages/operations/kds.html" },
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const targetUrl = event.notification?.data?.url || "./pages/operations/kds.html";
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
+      for (const client of clients) {
+        if ("focus" in client) {
+          client.focus();
+          if (targetUrl && "navigate" in client && !client.url.includes("kds.html")) {
+            return client.navigate(targetUrl).catch(() => client);
+          }
+          return client;
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetUrl);
+      }
+      return null;
+    }),
+  );
 });

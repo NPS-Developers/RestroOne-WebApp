@@ -1,5 +1,5 @@
 /**
- * RestroOne Multi-Transport Thermal Printer Utility
+ * MultiRestro Multi-Transport Thermal Printer Utility
  * Supports:
  * 1. USB / Serial ESC/POS (Web Serial API)
  * 2. Bluetooth BLE ESC/POS (Web Bluetooth API)
@@ -92,7 +92,7 @@ export class ThermalPrinter {
       setAlign(alignCenter);
       setBold(true);
       setSize(1, 1);
-      pushText(s.restaurantName || "RESTROONE");
+      pushText(s.restaurantName || "MULTIRESTRO");
       setSize(0, 0);
       if (s.billTitle) pushText(String(s.billTitle).toUpperCase());
       setBold(false);
@@ -168,7 +168,7 @@ export class ThermalPrinter {
       if (s.receiptFooter) pushText(s.receiptFooter);
       if (s.billSocialHandle) pushText(s.billSocialHandle);
       if (s.billTerms) pushText(s.billTerms);
-      if (s.showPoweredBy !== false) pushText("Powered by RestroOne POS");
+      if (s.showPoweredBy !== false) pushText("Powered by MultiRestro POS");
       pushText("\n\n");
 
       if (s.autoCutPaper !== false) pushBytes(GS, 0x56, 0x42, 0x00);

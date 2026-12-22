@@ -203,7 +203,7 @@ export class POSView {
       "KOT / Order Estimate",
       `<article class="receipt thermal-receipt" id="thermal-receipt">
         <header class="receipt-header">
-          <h2 class="receipt-restaurant-name">${esc(workspace.settings?.restaurantName || "RestroOne")}</h2>
+          <h2 class="receipt-restaurant-name">${esc(workspace.settings?.restaurantName || "MultiRestro")}</h2>
           <p class="receipt-address">KITCHEN ORDER TICKET / ESTIMATE</p>
         </header>
         <div class="receipt-divider">--------------------------------</div>

@@ -653,3 +653,95 @@ dialog[open]::backdrop {
     grid-template-columns: 1fr;
   }
 }
+
+/* ==========================================================================
+   Settings Studio Controls, Legal Doc Uploader, PIN Overlay & KDS Rejection
+   ========================================================================== */
+
+.chip-radio-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip-radio {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.chip-radio input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.chip-radio span {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-soft);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 600;
+  transition: background .15s ease, border-color .15s ease, color .15s ease;
+}
+
+.chip-radio input:checked + span {
+  background: var(--copper);
+  border-color: var(--copper);
+  color: #fff;
+}
+
+.doc-upload-card {
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface-soft);
+}
+
+.doc-preview-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  min-height: 44px;
+}
+
+.pin-verify-box {
+  display: grid;
+  gap: 12px;
+}
+
+.pin-verify-input {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.45em;
+  text-align: center;
+  max-width: 180px;
+}
+
+.rejection-reason-list {
+  display: grid;
+  gap: 8px;
+}
+
+.rejection-reason-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface-soft);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.rejection-reason-option:has(input:checked) {
+  border-color: var(--copper);
+  background: var(--copper-tint);
+  font-weight: 600;
+}

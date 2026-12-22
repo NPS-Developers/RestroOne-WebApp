@@ -133,6 +133,20 @@ function initKDSPage() {
     }
   });
 
+  document.addEventListener("change", (event) => {
+    const radio = event.target;
+    if (radio?.name !== "reasonPreset") return;
+    const form = radio.closest("form");
+    const customWrap = form?.querySelector(".custom-reason-wrap");
+    const textarea = form?.querySelector('textarea[name="reason"]');
+    const isCustom = radio.value === "Custom Reason";
+    if (customWrap) customWrap.hidden = !isCustom;
+    if (textarea) {
+      textarea.required = isCustom;
+      if (isCustom) textarea.focus();
+    }
+  });
+
   document.addEventListener("submit", async (event) => {
     const form = event.target;
     const action = form.dataset?.form;
@@ -142,9 +156,12 @@ function initKDSPage() {
     const submit = form.querySelector('[type="submit"]');
     if (submit) submit.disabled = true;
     const fd = new FormData(form);
-    const reason = String(fd.get("reason") || "").trim();
+    const preset = String(fd.get("reasonPreset") || "").trim();
+    const custom = String(fd.get("reason") || "").trim();
+    const reason = preset === "Custom Reason" ? custom : preset || custom;
 
     try {
+      if (!reason) throw new Error("Please enter a rejection reason");
       if (action === "reject") {
         Logger.info("KDS", "Rejecting order", { orderId: form.dataset.id, reason });
         await WorkspaceCoordinator.transitionOrder(form.dataset.id, "REJECTED", reason);

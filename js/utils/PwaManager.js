@@ -1,5 +1,5 @@
 /**
- * RestroOne PWA Lifecycle, Topbar Windows App Trigger & Main-Screen Install Popup
+ * MultiRestro PWA Lifecycle, Topbar Windows App Trigger & Main-Screen Install Popup
  */
 import { ErrorHandler } from "./ErrorHandler.js";
 
@@ -80,7 +80,7 @@ function ensureWindowsPopupDialog() {
           </svg>
         </span>
         <div>
-          <h2 id="windows-modal-title">Download RestroOne for Windows</h2>
+          <h2 id="windows-modal-title">Download MultiRestro for Windows</h2>
           <small class="muted">Fast Standalone Desktop App · Offline Cache · Thermal Receipts</small>
         </div>
       </div>
@@ -104,7 +104,7 @@ function ensureWindowsPopupDialog() {
       <div class="win-install-steps">
         <div class="win-step-card">
           <span class="win-step-title">1. Google Chrome (Windows 10 / 11)</span>
-          <p>Address bar ke right side me <strong>Install RestroOne</strong> icon par click karein aur <strong>Install</strong> dabayein (ya menu <strong>⋮ → Cast, save, and share → Install page as app…</strong>).</p>
+          <p>Address bar ke right side me <strong>Install MultiRestro</strong> icon par click karein aur <strong>Install</strong> dabayein (ya menu <strong>⋮ → Cast, save, and share → Install page as app…</strong>).</p>
         </div>
         <div class="win-step-card">
           <span class="win-step-title">2. Microsoft Edge (Windows 10 / 11)</span>
@@ -165,7 +165,7 @@ export const PwaManager = {
     const result = await promptEvent.userChoice.catch(() => ({ outcome: "dismissed" }));
     if (result?.outcome === "accepted") {
       markInstalled(true);
-      ErrorHandler.showToast("RestroOne Windows app installed!");
+      ErrorHandler.showToast("MultiRestro Windows app installed!");
       return true;
     }
     return false;
@@ -196,7 +196,7 @@ export const PwaManager = {
     window.addEventListener("appinstalled", () => {
       deferredPrompt = null;
       markInstalled(true);
-      ErrorHandler.showToast("RestroOne installed on your device");
+      ErrorHandler.showToast("MultiRestro installed on your device");
     });
 
     window.addEventListener("online", () => syncOnlineStatusBadge(true));

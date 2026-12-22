@@ -231,7 +231,7 @@ export class DashboardView {
     paidOrders.forEach((o) => o.items.forEach((i) => (foods[i.name] = (foods[i.name] || 0) + i.quantity)));
     return (
       heading("Reports & Analytics", "Revenue, taxes and payment breakdown from settled bills.") +
-      `<div class="toolbar">${chips(["All", "Today", "7 Days", "30 Days"], "filter", filter)}<div class="toolbar-end">${btn("Export CSV", "export-reports", "", "secondary", "export")}</div></div>
+      `<div class="toolbar">${chips(["All", "Today", "7 Days", "30 Days"], "filter", filter)}<div class="toolbar-end" style="gap:8px;flex-wrap:wrap">${btn("Export to PDF", "export-reports-pdf", "", "secondary", "export")}${btn("Export to Excel", "export-reports-xlsx", "", "secondary", "export")}${btn("Export CSV", "export-reports", "", "secondary", "export")}</div></div>
        <div class="grid grid-4">
          ${metricCard("Net Collections", fmt(sum("grandTotal")), `${paidOrders.length} settled bills`, "payments", "green")}
          ${metricCard("Average Bill", fmt(paidOrders.length ? sum("grandTotal") / paidOrders.length : 0), "Per settled order", "analytics", "blue")}
@@ -259,7 +259,17 @@ export class DashboardView {
              .map(([name, n]) => `<div class="review-row"><span>${esc(name)}</span><strong>${n} sold</strong></div>`)
              .join("") || empty("Settle bills to see item sales", "analytics")
          }</article>
-       </div>`
+       </div>
+       <article class="card" style="margin-top:20px">
+         <div class="row" style="margin-bottom:12px"><h2>Settled Transactions</h2><div class="row-start" style="gap:8px">${btn("PDF", "export-reports-pdf", "", "small secondary", "export")}${btn("Excel", "export-reports-xlsx", "", "small secondary", "export")}</div></div>
+         ${dataTable(
+           ["Order", "Date", "Customer", "Payment", "Tax", "Total"],
+           paidOrders.slice(0, 50).map((o) => {
+             const t = OrderModel.calculateTotals(o, workspace.settings);
+             return `<tr><td><strong>${esc(formatOrderId(o))}</strong></td><td>${dateStr(o.paidAt || o.createdAt)}</td><td>${esc(o.customerName || "Walk-in")}</td><td>${esc(o.paymentMethod || "Cash")}</td><td>${fmt(t.tax)}</td><td><strong>${fmt(t.grandTotal)}</strong></td></tr>`;
+           }),
+         )}
+       </article>`
     );
   }
 
@@ -288,7 +298,7 @@ export class DashboardView {
     if (s.upiId) {
       try {
         upiQrUrl = generateQRDataUrl(
-          `upi://pay?pa=${encodeURIComponent(s.upiId)}&pn=${encodeURIComponent(s.upiPayeeName || s.restaurantName || "RestroOne")}&cu=INR`,
+          `upi://pay?pa=${encodeURIComponent(s.upiId)}&pn=${encodeURIComponent(s.upiPayeeName || s.restaurantName || "MultiRestro")}&cu=INR`,
           120,
         );
       } catch {
@@ -336,17 +346,35 @@ export class DashboardView {
         ],
       },
       {
+        id: "licenses",
+        tab: "Business & Hours",
+        title: "Licenses & Legal Documents",
+        sub: "FSSAI license number, GSTIN & uploaded certificates",
+        icon: "logs",
+        tone: s.fssaiDocUrl || s.gstDocUrl ? "green" : "slate",
+        status: [
+          s.fssai && s.gstin ? "Configured" : s.fssai || s.gstin ? "Partial" : "Not Set",
+          s.fssai && s.gstin ? "green" : "orange",
+        ],
+        rows: [
+          ["FSSAI License", s.fssai || "Not set"],
+          ["FSSAI Certificate", s.fssaiDocUrl ? "Uploaded" : "Not uploaded"],
+          ["GSTIN", s.gstin || "Not set"],
+          ["GST Certificate", s.gstDocUrl ? "Uploaded" : "Not uploaded"],
+        ],
+      },
+      {
         id: "tax",
         tab: "Tax & Billing",
         title: "Sales Tax & GST Rules",
-        sub: "CGST / SGST rate split & tax-inclusive pricing",
+        sub: "CGST / SGST rate split, GSTIN & tax-inclusive pricing",
         icon: "analytics",
         tone: "blue",
         status: [s.taxEnabled ? `${s.taxRate}% ${s.taxLabel || "GST"}` : "Tax Off", s.taxEnabled ? "green" : "inactive"],
         rows: [
-          ["Tax Split", s.taxEnabled ? `${Number(((Number(s.taxRate) || 0) / 2).toFixed(2))}% CGST + ${Number(((Number(s.taxRate) || 0) / 2).toFixed(2))}% SGST` : "Disabled"],
+          ["Tax Split", s.taxEnabled ? ((s.taxLabel || "GST") === "GST" ? `${Number(((Number(s.taxRate) || 0) / 2).toFixed(2))}% CGST + ${Number(((Number(s.taxRate) || 0) / 2).toFixed(2))}% SGST` : `${Number(s.taxRate) || 0}% ${s.taxLabel}`) : "Disabled"],
           ["Pricing Mode", s.inclusiveTax ? "Tax Inclusive" : "Tax Exclusive"],
-          ["Label", s.taxLabel || "GST"],
+          ["GSTIN", s.gstin || "Not set"],
         ],
       },
       {
@@ -358,9 +386,23 @@ export class DashboardView {
         tone: "blue",
         status: [s.serviceEnabled ? `${s.serviceRate}% Active` : "Disabled", s.serviceEnabled ? "green" : "inactive"],
         rows: [
+          ["Label", s.serviceLabel || "Service Charge"],
           ["Rate", s.serviceEnabled ? `${s.serviceRate}%` : "Off"],
           ["Applies To", s.dineInOnly ? "Dine-In Only" : "All Order Types"],
           ["Tax on Service", s.serviceTax ? "Yes" : "No"],
+        ],
+      },
+      {
+        id: "managerPin",
+        tab: "Tax & Billing",
+        title: "Manager Security PIN",
+        sub: "4-digit PIN to authorize voids, discounts & cancellations",
+        icon: "lock",
+        tone: s.managerPin ? "green" : "orange",
+        status: [s.managerPin ? "PIN Active" : "Not Set", s.managerPin ? "green" : "inactive"],
+        rows: [
+          ["PIN Status", s.managerPin ? "•••• (4-digit PIN set)" : "Disabled"],
+          ["Protected Actions", "Item Voids, Discounts, Cancellations"],
         ],
       },
       {
@@ -392,7 +434,7 @@ export class DashboardView {
           ["Automation", `${s.autoPrintBill ? "Auto Bill" : "Manual Bill"} · ${s.autoPrintKot ? "Auto KOT" : "Manual KOT"} · ${s.autoCutPaper !== false ? "Auto-Cut" : "No Cut"}`],
         ],
         previewHtml: `<div class="settings-receipt-mini">
-          <strong>${esc(s.restaurantName || "RestroOne")}</strong>
+          <strong>${esc(s.restaurantName || "MultiRestro")}</strong>
           <small>${esc((s.receiptPrefix || "INV-").replace(/-+$/, ""))}-ORD-1024 · ${esc(s.paperSize || "80mm")} · ${esc(s.printerFontSize || "Normal")}</small>
           <div><span>2× Paneer Tikka</span><span>₹320.00</span></div>
           <small class="muted">${esc(s.receiptFooter || "Thank You Visit Again")}</small>
@@ -414,7 +456,7 @@ export class DashboardView {
           ["Elements", [s.showLogo ? "Logo" : "", s.showGstinOnReceipt !== false ? "GSTIN" : "", s.showTaxBreakup !== false ? "Tax Split" : "", s.showUpiQrOnReceipt !== false && s.upiId ? "UPI QR" : ""].filter(Boolean).join(" · ") || "Minimal"],
         ],
         previewHtml: `<div class="settings-receipt-mini" style="text-align:${s.billHeaderAlign === "Left" ? "left" : "center"};border-left:3px solid ${esc(s.billAccentColor || "#ad5c2e")}">
-          <strong>${esc(s.billTitle || "TAX INVOICE")} · ${esc(s.restaurantName || "RestroOne")}</strong>
+          <strong>${esc(s.billTitle || "TAX INVOICE")} · ${esc(s.restaurantName || "MultiRestro")}</strong>
           <small>${esc(s.billTemplate || "Classic Thermal")} · ${esc(s.billDividerStyle || "Dashed")}</small>
           ${s.receiptHeader ? `<small>${esc(s.receiptHeader)}</small>` : ""}
           <small class="muted">${esc(s.receiptFooter || "Thank You Visit Again")}</small>
@@ -434,8 +476,8 @@ export class DashboardView {
           ["Payee Name", s.upiPayeeName || s.restaurantName || "—"],
           ["Accepted Modes", (s.acceptedMethods || ["Cash", "UPI", "Card", "Wallet"]).join(", ")],
         ],
-        previewHtml: upiQrUrl
-          ? `<div class="settings-upi-mini"><img src="${esc(upiQrUrl)}" alt="UPI QR" width="76" height="76"><div><strong>Counter UPI QR</strong><small class="muted">${esc(s.upiId)}</small></div></div>`
+        previewHtml: (s.upiQrUrl || upiQrUrl)
+          ? `<div class="settings-upi-mini"><img src="${esc(s.upiQrUrl || upiQrUrl)}" alt="UPI QR" width="76" height="76" style="object-fit:cover;border-radius:8px"><div><strong>${s.upiQrUrl ? "Uploaded UPI QR" : "Counter UPI QR"}</strong><small class="muted">${esc(s.upiId || "Custom QR")}</small></div></div>`
           : "",
       },
       {
@@ -554,16 +596,16 @@ export class DashboardView {
     const activePlan = String(workspace.plan || "").toLowerCase();
     return (
       heading("Subscription & Plans", "Plan overview synced with your restaurant account.") +
-      `<div class="notice warn">Paid plans and entitlements are verified by the RestroOne backend and managed through your RestroOne Android app.</div>
+      `<div class="notice warn">Paid plans and entitlements are verified by the MultiRestro backend and managed through your MultiRestro Android app.</div>
        <div class="grid grid-3">${[
          ["Free Trial", "30-day starter access", "Included", ["Full restaurant workspace", "Tables, menu and live KDS", "Synced with Firebase backend"]],
-         ["Monthly", "Flexible monthly cycle", "App Managed", ["Continue restaurant operations", "Unlimited tables & KOTs", "Managed in RestroOne app"]],
-         ["Yearly", "Annual outlet license", "Best Value", ["Full year restaurant access", "Priority support & updates", "Managed in RestroOne app"]],
+         ["Monthly", "Flexible monthly cycle", "App Managed", ["Continue restaurant operations", "Unlimited tables & KOTs", "Managed in MultiRestro app"]],
+         ["Yearly", "Annual outlet license", "Best Value", ["Full year restaurant access", "Priority support & updates", "Managed in MultiRestro app"]],
        ]
          .map(
            ([name, term, priceLabel, features]) => {
              const isCurrent = activePlan.includes(name.toLowerCase()) || (name === "Free Trial" && activePlan.includes("trial"));
-             return `<article class="card plan-card ${isCurrent ? "selected" : ""}">${badge(isCurrent ? "ACTIVE PLAN" : name === "Free Trial" ? "STARTER" : "OWNER PASS", isCurrent ? "green" : "orange")}<h3>${name}</h3><div class="plan-price">${priceLabel} <small>${term}</small></div><small class="muted">${isCurrent ? "Currently active on this outlet" : "Available in RestroOne Android app"}</small><ul>${features.map((f) => `<li>${f}</li>`).join("")}</ul></article>`;
+             return `<article class="card plan-card ${isCurrent ? "selected" : ""}">${badge(isCurrent ? "ACTIVE PLAN" : name === "Free Trial" ? "STARTER" : "OWNER PASS", isCurrent ? "green" : "orange")}<h3>${name}</h3><div class="plan-price">${priceLabel} <small>${term}</small></div><small class="muted">${isCurrent ? "Currently active on this outlet" : "Available in MultiRestro Android app"}</small><ul>${features.map((f) => `<li>${f}</li>`).join("")}</ul></article>`;
            },
          )
          .join("")}</div>`
@@ -572,10 +614,10 @@ export class DashboardView {
 
   static renderHelp() {
     return (
-      heading("Help & Support", "RestroOne Web · Live Restaurant Workspace") +
+      heading("Help & Support", "MultiRestro Web · Live Restaurant Workspace") +
       `<article class="card" style="max-width:800px">
         <h2>How the workspace works</h2>
-        <p class="muted">Orders, kitchen tickets, table statuses, staff accounts, and settlements sync 1:1 with the RestroOne Android app in real time.</p>
+        <p class="muted">Orders, kitchen tickets, table statuses, staff accounts, and settlements sync 1:1 with the MultiRestro Android app in real time.</p>
         ${[
           ["Waiter / Cashier (Table POS)", "Select table or Take Away → customize menu → Send KOT"],
           ["Kitchen Staff (KDS)", "Accept incoming KOT → Preparing → Ready to Serve"],
@@ -601,12 +643,14 @@ export class DashboardView {
     const titles = {
       business: "Restaurant & Business Profile",
       hours: "Operating Hours & Contact",
-      tax: "Sales Tax (GST)",
-      service: "Service Charge",
+      licenses: "Licenses & Legal Documents",
+      tax: "Tax Configuration",
+      service: "Service Charge Settings",
+      managerPin: "Manager Security PIN",
       billingRules: "Billing, Discounts & Round-Off",
-      receipt: "Receipt & Thermal Printer",
+      receipt: "Custom Receipt & Bill Layout",
       billDesign: "Bill Design & Receipt Layout",
-      upi: "UPI & Payment Modes",
+      upi: "Payment Methods & UPI QR",
       qrOrdering: "Table QR Self-Ordering",
       alerts: "Kitchen SLA & Sound Alerts",
       rules: "Kitchen & Order Rules",
@@ -617,35 +661,100 @@ export class DashboardView {
       fields = `<div class="row-start" style="gap:14px;align-items:center"><img src="${esc(settings.logoUrl || appUrl("assets/images/logo-256.png"))}" alt="Outlet Logo" style="width:58px;height:58px;border-radius:12px;object-fit:cover;border:1px solid var(--line);background:#fff"><label style="flex:1">Update Restaurant Logo (1:1 Crop)<input name="logoFile" type="file" accept="image/png,image/jpeg,image/webp"></label></div><div class="form-grid two">${field("Restaurant Name *", "restaurantName", settings.restaurantName, "text", 'required maxlength="100"')}${select("Business Type", "businessType", ["Restaurant", "Fine Dining", "Fast Food / QSR", "Café & Bakery", "Dhaba / Local Eatery", "Bar & Pub", "Cloud Kitchen", "Other"], settings.businessType || "Restaurant")}${field("Owner Name", "ownerName", settings.ownerName, "text", 'maxlength="100"')}${field("Contact Number", "phone", settings.phone, "tel", 'maxlength="15"')}${field("GSTIN", "gstin", settings.gstin, "text", 'maxlength="15"')}${field("FSSAI Number", "fssai", settings.fssai, "text", 'maxlength="20"')}</div><label>Address<textarea name="address" maxlength="400">${esc(settings.address)}</textarea></label>`;
     } else if (kind === "hours") {
       fields = `<div class="form-grid two">${field("Opening Time", "openingTime", settings.openingTime || "09:00", "time")}${field("Closing Time", "closingTime", settings.closingTime || "23:00", "time")}${field("Open Days", "openDays", settings.openDays || "7 / 7", "text", 'maxlength="40" placeholder="Mon – Sun or 7 / 7"')}${field("WhatsApp Order / Support No.", "whatsappNumber", settings.whatsappNumber || "", "tel", 'maxlength="15" placeholder="+91 9876543210"')}</div>`;
+    } else if (kind === "licenses") {
+      fields = `<div class="notice">Upload and manage your restaurant's FSSAI license and GSTIN registration certificates for compliance.</div>
+        <div class="form-grid two">
+          <div class="doc-upload-card">
+            ${field("FSSAI License Number", "fssai", settings.fssai, "text", 'maxlength="20" placeholder="14-digit FSSAI No."')}
+            <label style="margin-top:10px">Upload FSSAI Certificate Image<input name="fssaiDocFile" type="file" accept="image/png,image/jpeg,image/webp"></label>
+            <div class="doc-preview-row" id="fssai-doc-preview">
+              ${settings.fssaiDocUrl ? `<img src="${esc(settings.fssaiDocUrl)}" alt="FSSAI Certificate" style="width:56px;height:56px;object-fit:cover;border-radius:8px;border:1px solid var(--line)"><a href="${esc(settings.fssaiDocUrl)}" target="_blank" rel="noopener noreferrer" class="button small secondary">View FSSAI Doc</a>` : `<small class="muted">No FSSAI document uploaded</small>`}
+            </div>
+          </div>
+          <div class="doc-upload-card">
+            ${field("GSTIN Registration Number", "gstin", settings.gstin, "text", 'maxlength="15" placeholder="22AAAAA0000A1Z5"')}
+            <label style="margin-top:10px">Upload GSTIN Certificate Image<input name="gstDocFile" type="file" accept="image/png,image/jpeg,image/webp"></label>
+            <div class="doc-preview-row" id="gst-doc-preview">
+              ${settings.gstDocUrl ? `<img src="${esc(settings.gstDocUrl)}" alt="GST Certificate" style="width:56px;height:56px;object-fit:cover;border-radius:8px;border:1px solid var(--line)"><a href="${esc(settings.gstDocUrl)}" target="_blank" rel="noopener noreferrer" class="button small secondary">View GST Doc</a>` : `<small class="muted">No GST document uploaded</small>`}
+            </div>
+          </div>
+        </div>`;
     } else if (kind === "tax") {
-      fields = `${check("Charge Tax on Bills", "taxEnabled", settings.taxEnabled)}<div class="form-grid two">${select("Tax Label", "taxLabel", ["GST", "VAT", "Sales Tax"], settings.taxLabel || "GST")}${field("Default Tax Rate (%)", "taxRate", settings.taxRate, "number", 'required min="0" max="100" step="0.01"')}</div>${check("Price Includes Tax", "inclusiveTax", settings.inclusiveTax)}<div class="notice">Tax is automatically split equally into CGST and SGST on thermal receipts.</div>`;
+      const currentType = settings.taxLabel || "GST";
+      const rateNum = Number(settings.taxRate ?? 5);
+      const halfRate = (rateNum / 2).toFixed(1);
+      const previewMsg = !settings.taxEnabled
+        ? "Tax is currently disabled on customer bills."
+        : currentType === "GST"
+          ? `${rateNum.toFixed(1)}% GST will be applied as ${halfRate}% CGST + ${halfRate}% SGST${settings.inclusiveTax ? " (included in item prices)" : ""}.`
+          : `${rateNum.toFixed(1)}% ${currentType} will be applied${settings.inclusiveTax ? " (included in item prices)" : " on subtotal"}.`;
+      fields = `${check("Charge Tax on Bills", "taxEnabled", settings.taxEnabled)}
+        <div>
+          <span style="display:block;font-size:12px;color:var(--muted);margin-bottom:6px">Tax Type</span>
+          <div class="chip-radio-group">
+            ${["GST", "VAT", "Sales Tax"].map((t) => `<label class="chip-radio"><input type="radio" name="taxLabel" value="${t}" ${currentType === t ? "checked" : ""}><span>${t}</span></label>`).join("")}
+          </div>
+        </div>
+        <div>
+          <span style="display:block;font-size:12px;color:var(--muted);margin-bottom:6px">Quick Rate Presets</span>
+          <div class="row-start" style="gap:8px;flex-wrap:wrap;margin-bottom:10px">
+            ${[5, 12, 18].map((r) => `<button type="button" class="chip ${Number(settings.taxRate) === r ? "active" : ""}" data-tax-preset="${r}">${r}%</button>`).join("")}
+          </div>
+          <div class="form-grid two">
+            ${field("Custom Tax Rate (%)", "taxRate", settings.taxRate, "number", 'required min="0" max="100" step="0.01"')}
+            ${field("GSTIN Registration Number", "gstin", settings.gstin, "text", 'maxlength="15" placeholder="22AAAAA0000A1Z5"')}
+          </div>
+        </div>
+        ${check("Price Includes Tax", "inclusiveTax", settings.inclusiveTax)}
+        <div class="notice" id="tax-live-preview">${esc(previewMsg)}</div>`;
     } else if (kind === "service") {
-      fields = `${check("Enable Service Charge", "serviceEnabled", settings.serviceEnabled)}${field("Service Charge (%)", "serviceRate", settings.serviceRate, "number", 'required min="0" max="100" step="0.01"')}${check("Apply Only to Dine-In Orders", "dineInOnly", settings.dineInOnly)}${check("Apply Tax to Service Charge", "serviceTax", settings.serviceTax)}`;
+      const rateNum = Number(settings.serviceRate ?? 5);
+      fields = `${check("Enable Service Charge", "serviceEnabled", settings.serviceEnabled)}
+        <div>
+          <span style="display:block;font-size:12px;color:var(--muted);margin-bottom:6px">Quick Rate Presets</span>
+          <div class="row-start" style="gap:8px;flex-wrap:wrap;margin-bottom:10px">
+            ${[5, 7.5, 10, 12.5].map((r) => `<button type="button" class="chip ${rateNum === r ? "active" : ""}" data-service-preset="${r}">${r}%</button>`).join("")}
+          </div>
+          <div class="form-grid two">
+            ${field("Service Charge (%)", "serviceRate", settings.serviceRate, "number", 'required min="0" max="100" step="0.01"')}
+            ${field("Service Charge Label", "serviceLabel", settings.serviceLabel || "Service Charge", "text", 'required maxlength="40" placeholder="Service Charge"')}
+          </div>
+        </div>
+        ${check("Dine-In Only", "dineInOnly", settings.dineInOnly)}
+        ${check("Calculate Tax on Service Charge", "serviceTax", settings.serviceTax)}`;
+    } else if (kind === "managerPin") {
+      fields = `<div class="notice">Set a 4-digit Manager PIN to require authorization before staff can void items, apply discounts, or cancel active orders in POS &amp; Billing.</div>
+        <div class="form-grid two">
+          ${field("4-Digit Manager PIN", "managerPin", settings.managerPin || "", "password", 'maxlength="4" inputmode="numeric" pattern="[0-9]{4}" placeholder="Leave blank to disable" autocomplete="new-password"')}
+          ${field("Confirm 4-Digit PIN", "managerPinConfirm", settings.managerPin || "", "password", 'maxlength="4" inputmode="numeric" pattern="[0-9]{4}" placeholder="Re-enter 4-digit PIN" autocomplete="new-password"')}
+        </div>`;
     } else if (kind === "billingRules") {
       fields = `<div class="form-grid two">${field("Max Cashier Discount (%)", "maxDiscountPercent", settings.maxDiscountPercent ?? 100, "number", 'required min="0" max="100" step="1"')}${select("Default POS Order Type", "defaultOrderType", ["Dine In", "Take Away", "Delivery"], settings.defaultOrderType || "Dine In")}</div>${check("Auto Round-Off Grand Total to Nearest ₹1", "roundOffTotal", settings.roundOffTotal)}<div class="notice">Max Cashier Discount prevents accidental excessive discounts during settlement.</div>`;
     } else if (kind === "receipt") {
-      fields = `<div class="notice">Configure your thermal printer connection, paper size, copies, automation, and receipt layout. Settings sync across Web &amp; Android.</div>
+      fields = `<div class="notice">Configure your thermal printer connection, paper size, invoice numbering, and receipt layout. Settings sync across Web &amp; Android.</div>
         <div class="form-grid two">
           ${field("Printer Profile Name", "printerName", settings.printerName || "Main Counter Printer", "text", 'maxlength="80" placeholder="Main Counter Printer"')}
           ${select("Connection Type", "printerConnection", ["Browser Print", "Bluetooth", "USB / Serial", "LAN / Wi-Fi"], settings.printerConnection || "Browser Print")}
           ${field("Network Printer IP (for LAN/Wi-Fi)", "printerIp", settings.printerIp || "", "text", 'maxlength="45" placeholder="192.168.1.100"')}
           ${field("Network Port (ESC/POS)", "printerPort", settings.printerPort || 9100, "number", 'min="1" max="65535" step="1"')}
-          ${select("Thermal Paper Size", "paperSize", ["80mm", "58mm", "A4"], settings.paperSize || "80mm")}
+          <label>Paper Size<select name="paperSize"><option value="58mm" ${settings.paperSize === "58mm" ? "selected" : ""}>58 mm thermal</option><option value="80mm" ${(settings.paperSize || "80mm") === "80mm" ? "selected" : ""}>80 mm thermal</option><option value="A4" ${settings.paperSize === "A4" ? "selected" : ""}>A4 standard</option></select></label>
           ${select("Font Size / Density", "printerFontSize", ["Compact", "Normal", "Large"], settings.printerFontSize || "Normal")}
-          ${field("Bill Invoice Prefix", "receiptPrefix", settings.receiptPrefix || "INV-", "text", 'required maxlength="12"')}
+          ${field("Custom Invoice Prefix", "receiptPrefix", settings.receiptPrefix || "INV-", "text", 'required maxlength="12"')}
+          ${field("Starting Invoice Number", "startingInvoiceNumber", settings.startingInvoiceNumber || 1, "number", 'required min="1" step="1"')}
           ${field("KOT Ticket Prefix", "kotPrefix", settings.kotPrefix || "KOT-", "text", 'maxlength="12"')}
           ${field("Bill Receipt Copies", "billCopies", settings.billCopies || 1, "number", 'required min="1" max="5" step="1"')}
           ${field("KOT Copies", "kotCopies", settings.kotCopies || 1, "number", 'required min="1" max="5" step="1"')}
         </div>
-        ${field("Receipt Header Note (Optional)", "receiptHeader", settings.receiptHeader || "", "text", 'maxlength="120" placeholder="Freshly cooked with love!"')}
-        ${field("Receipt Footer Message", "receiptFooter", settings.receiptFooter || "Thank You Visit Again", "text", 'maxlength="160"')}
+        ${field("Custom Header Tagline", "receiptHeader", settings.receiptHeader || "", "text", 'maxlength="120" placeholder="Freshly cooked with love!"')}
+        ${field("Custom Footer Message", "receiptFooter", settings.receiptFooter || "Thank You Visit Again", "text", 'maxlength="160"')}
         <div class="form-grid two">
           ${check("Auto-Print Bill on Settlement", "autoPrintBill", settings.autoPrintBill)}
           ${check("Auto-Print KOT on Send", "autoPrintKot", settings.autoPrintKot)}
           ${check("Auto-Cut Paper (ESC/POS)", "autoCutPaper", settings.autoCutPaper !== false)}
           ${check("Open Cash Drawer on Cash Bill", "openCashDrawer", settings.openCashDrawer)}
           ${check("Show Logo on Receipts", "showLogo", settings.showLogo)}
-          ${check("Show GSTIN / FSSAI on Receipts", "showGstinOnReceipt", settings.showGstinOnReceipt !== false)}
+          ${check("Show GSTIN Number", "showGstinOnReceipt", settings.showGstinOnReceipt !== false)}
+          ${check("Show FSSAI License", "showFssaiOnReceipt", settings.showFssaiOnReceipt !== false)}
           ${check("Show Customer Details", "showCustomer", settings.showCustomer)}
           ${check("Show Waiter Name on Receipts", "showWaiterName", settings.showWaiterName !== false)}
           ${check("Show UPI QR Code on Receipts", "showUpiQrOnReceipt", settings.showUpiQrOnReceipt !== false)}
@@ -703,12 +812,12 @@ export class DashboardView {
           ${check("Show Waiter Name", "showWaiterName", settings.showWaiterName !== false)}
           ${check("Show Item Notes on Bill", "showBillItemNotes", settings.showBillItemNotes)}
           ${check("Show Counter UPI QR on Bill", "showUpiQrOnReceipt", settings.showUpiQrOnReceipt !== false)}
-          ${check('Show "Powered by RestroOne"', "showPoweredBy", settings.showPoweredBy !== false)}
+          ${check('Show "Powered by MultiRestro"', "showPoweredBy", settings.showPoweredBy !== false)}
         </div>
         <div class="bill-design-preview-wrap">
           <div class="row" style="margin-bottom:8px"><strong style="font-size:12px;color:var(--muted)">LIVE BILL PREVIEW</strong><span class="badge purple">${esc(tpl)}</span></div>
           <div id="bill-design-live-preview" class="settings-receipt-mini" style="text-align:${align === "Left" ? "left" : "center"};border-top:3px solid ${esc(accent)};padding:14px;background:#fff;border-radius:10px;font-family:${fontFam.includes("Sans") ? "Poppins, sans-serif" : fontFam.includes("Serif") ? "Georgia, serif" : "'Courier New', monospace"}">
-            <strong style="display:block;font-size:14px">${esc(settings.restaurantName || "RestroOne")}</strong>
+            <strong style="display:block;font-size:14px">${esc(settings.restaurantName || "MultiRestro")}</strong>
             <small style="display:block;font-weight:700;color:${esc(accent)}">${esc(billTitle)}</small>
             ${headerNote ? `<small style="display:block">${esc(headerNote)}</small>` : ""}
             ${subHeader ? `<small style="display:block;color:var(--muted)">${esc(subHeader)}</small>` : ""}
@@ -725,7 +834,25 @@ export class DashboardView {
         </div>`;
     } else if (kind === "upi") {
       const accepted = settings.acceptedMethods || ["Cash", "UPI", "Card", "Wallet"];
-      fields = `<div class="form-grid two">${field("UPI ID", "upiId", settings.upiId, "text", 'maxlength="100" placeholder="merchant@upi"')}${field("Merchant Payee Name", "upiPayeeName", settings.upiPayeeName || settings.restaurantName, "text", 'maxlength="80"')}</div><div><span style="display:block;font-size:12px;color:var(--muted);margin-bottom:8px">Accepted Payment Modes</span><div class="grid grid-2" style="gap:8px">${["Cash", "UPI", "Card", "Wallet"].map((m) => check(m, "acceptedMethods", accepted.includes(m)).replace(`>${m}<`, ` value="${m}">${m}<`)).join("")}</div></div><div class="notice warn">Saves your UPI identity for generating counter QR codes; payment verification happens externally.</div>`;
+      let generatedQr = "";
+      if (settings.upiId) {
+        try {
+          generatedQr = generateQRDataUrl(
+            `upi://pay?pa=${encodeURIComponent(settings.upiId)}&pn=${encodeURIComponent(settings.upiPayeeName || settings.restaurantName || "MultiRestro")}&cu=INR`,
+            120,
+          );
+        } catch {
+          generatedQr = "";
+        }
+      }
+      const qrPreviewSrc = settings.upiQrUrl || generatedQr;
+      fields = `<div class="form-grid two">${field("Restaurant UPI VPA ID", "upiId", settings.upiId, "text", 'maxlength="100" placeholder="restaurant@upi"')}${field("Merchant Payee Name", "upiPayeeName", settings.upiPayeeName || settings.restaurantName, "text", 'maxlength="80"')}</div>
+        <div class="row-start" style="gap:14px;align-items:center">
+          <img id="upi-qr-live-preview" src="${esc(qrPreviewSrc || appUrl("assets/images/logo-256.png"))}" alt="UPI QR Preview" style="width:76px;height:76px;border-radius:10px;object-fit:cover;border:1px solid var(--line);background:#fff;${qrPreviewSrc ? "" : "opacity:.35"}">
+          <label style="flex:1">Upload Custom UPI QR Code Image (Compresses to JPEG)<input name="upiQrFile" type="file" accept="image/png,image/jpeg,image/webp"></label>
+        </div>
+        <div><span style="display:block;font-size:12px;color:var(--muted);margin-bottom:8px">Accepted Payment Modes</span><div class="grid grid-2" style="gap:8px">${["Cash", "UPI", "Card", "Wallet"].map((m) => check(m, "acceptedMethods", accepted.includes(m)).replace(`>${m}<`, ` value="${m}">${m}<`)).join("")}</div></div>
+        <div class="notice warn">Saves your UPI identity &amp; custom QR image to Firebase Storage (<code>upi_qr/</code>) for counter &amp; receipt display.</div>`;
     } else if (kind === "qrOrdering") {
       fields = `${check("Enable Public Table QR Self-Ordering", "qrOrderingEnabled", settings.qrOrderingEnabled !== false)}${check("Require Guest Name & 10-Digit Mobile Before Ordering", "qrRequireGuestInfo", settings.qrRequireGuestInfo !== false)}${field("Estimated Preparation Time (Minutes)", "qrPrepMinutes", settings.qrPrepMinutes || 20, "number", 'required min="1" max="180" step="1"')}<label>Welcome Message on QR Menu (Optional)<textarea name="qrWelcomeNote" maxlength="160" placeholder="Freshly prepared to order!">${esc(settings.qrWelcomeNote || "")}</textarea></label>`;
     } else if (kind === "alerts") {

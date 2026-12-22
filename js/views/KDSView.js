@@ -57,17 +57,33 @@ export class KDSView {
     });
   }
 
+  static renderRejectionReasons() {
+    const reasons = ["Item Out of Stock", "Kitchen Capacity Full", "Custom Reason"];
+    return `<div class="rejection-reason-list">
+      <span style="display:block;font-size:12px;color:var(--muted);margin-bottom:6px">Select Rejection Reason</span>
+      ${reasons
+        .map(
+          (r, idx) =>
+            `<label class="rejection-reason-option"><input type="radio" name="reasonPreset" value="${esc(r)}" ${idx === 0 ? "checked" : ""}><span>${esc(r)}</span></label>`,
+        )
+        .join("")}
+      <label class="custom-reason-wrap" hidden style="margin-top:8px">Custom Reason Details
+        <textarea name="reason" maxlength="300" placeholder="Enter reason for rejection…"></textarea>
+      </label>
+    </div>`;
+  }
+
   static openRejectOrderModal(orderId) {
     showModal(
       "Reject Order",
-      `<form data-form="reject" data-id="${esc(orderId)}"><label>Reason for Rejection<textarea name="reason" required maxlength="300"></textarea></label>${formActions("Reject Order")}</form>`,
+      `<form data-form="reject" data-id="${esc(orderId)}">${KDSView.renderRejectionReasons()}${formActions("Reject Order")}</form>`,
     );
   }
 
   static openRejectItemModal(orderId, lineId, itemIdx) {
     showModal(
       "Reject Selected Item",
-      `<form data-form="item-reject" data-id="${esc(JSON.stringify([orderId, lineId, itemIdx]))}"><label>Reason<textarea name="reason" required maxlength="300"></textarea></label>${formActions("Reject Item")}</form>`,
+      `<form data-form="item-reject" data-id="${esc(JSON.stringify([orderId, lineId, itemIdx]))}">${KDSView.renderRejectionReasons()}${formActions("Reject Item")}</form>`,
     );
   }
 }
