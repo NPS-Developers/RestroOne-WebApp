@@ -9,6 +9,7 @@ import { AuthRepository } from "../repo/AuthRepository.js";
 import { MenuRepository } from "../repo/MenuRepository.js";
 import { StorageService } from "../services/StorageService.js";
 import { ErrorHandler } from "../utils/ErrorHandler.js";
+import { isSubscriptionExpiredError } from "../services/SubscriptionGuard.js";
 import { MenuView } from "../views/MenuView.js";
 import {
   bindSharedShellEvents,
@@ -17,6 +18,7 @@ import {
   mountWorkspaceShell,
   notify,
   renderWithSearchFocus,
+  showSubscriptionLockoutModal,
 } from "../views/UIHelper.js";
 import { WorkspaceCoordinator } from "../services/WorkspaceService.js";
 
@@ -104,11 +106,16 @@ function initMenuPage() {
     if (guarded) { busy = true; el.disabled = true; }
 
     try {
+      WorkspaceCoordinator.assertActiveSubscription();
       const w = WorkspaceCoordinator.getWorkspace();
       const rid = WorkspaceCoordinator.getSnapshot().activeRestaurantId;
 
       if (a === "category") { category = id; renderPage(); return; }
       if (a === "menu-diet") { diet = id; renderPage(); return; }
+
+      if (["add-category", "edit-menu", "toggle-menu", "delete-menu", "confirm-delete-menu"].includes(a)) {
+        WorkspaceCoordinator.assertActiveSubscription();
+      }
 
       if (a === "add-category") { MenuView.openAddCategoryModal(); return; }
 
@@ -148,6 +155,10 @@ function initMenuPage() {
         return;
       }
     } catch (err) {
+      if (isSubscriptionExpiredError(err)) {
+        showSubscriptionLockoutModal(session);
+        return;
+      }
       notify(ErrorHandler.format(err));
     } finally {
       if (guarded) { busy = false; el.disabled = false; }
@@ -170,6 +181,7 @@ function initMenuPage() {
     const id = form.dataset.id;
 
     try {
+      WorkspaceCoordinator.assertActiveSubscription();
       const w = WorkspaceCoordinator.getWorkspace();
       const rid = WorkspaceCoordinator.getSnapshot().activeRestaurantId;
 

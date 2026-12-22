@@ -8,6 +8,7 @@ import { ROLE_VIEWS } from "../models/UserModel.js";
 import { AuthRepository } from "../repo/AuthRepository.js";
 import { ErrorHandler } from "../utils/ErrorHandler.js";
 import { Logger } from "../utils/Logger.js";
+import { isSubscriptionExpiredError } from "../services/SubscriptionGuard.js";
 import { BillingView } from "../views/BillingView.js";
 import {
   bindSharedShellEvents,
@@ -19,6 +20,7 @@ import {
   requireManagerPin,
   showOrderDetailModal,
   showReceiptModal,
+  showSubscriptionLockoutModal,
 } from "../views/UIHelper.js";
 import { WorkspaceCoordinator } from "../services/WorkspaceService.js";
 
@@ -105,6 +107,9 @@ function initBillingPage() {
         showOrderDetailModal(WorkspaceCoordinator.findOrder(id), WorkspaceCoordinator.getWorkspace(), session);
         return;
       }
+      if (["settle", "append-order", "request-bill", "handover", "cancel-order", "confirm-cancel-order"].includes(a)) {
+        WorkspaceCoordinator.assertActiveSubscription();
+      }
       if (a === "append-order") {
         Logger.info("Billing", "Navigating to append items in POS", { orderId: id });
         window.location.href = appUrl(`pages/operations/pos.html#append=${encodeURIComponent(id)}`);
@@ -162,6 +167,10 @@ function initBillingPage() {
         notify("Item voided");
       }
     } catch (err) {
+      if (isSubscriptionExpiredError(err)) {
+        showSubscriptionLockoutModal(session);
+        return;
+      }
       Logger.error("Billing", "Billing click action failed", err);
       notify(ErrorHandler.format(err));
     } finally {
@@ -186,6 +195,7 @@ function initBillingPage() {
     const orderId = form.dataset.id;
 
     try {
+      WorkspaceCoordinator.assertActiveSubscription();
       if (action === "adjust-bill") {
         const discount = numVal("discount");
         const waiveService = fd.has("waiveService");
@@ -214,6 +224,11 @@ function initBillingPage() {
         notify("Bill settled");
       }
     } catch (err) {
+      if (isSubscriptionExpiredError(err)) {
+        closeModal();
+        showSubscriptionLockoutModal(session);
+        return;
+      }
       Logger.error("Billing", "Billing action failed", err);
       ErrorHandler.setFormError(form, err);
     } finally {

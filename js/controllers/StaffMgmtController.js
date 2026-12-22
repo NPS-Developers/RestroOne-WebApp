@@ -9,6 +9,7 @@ import { AuthRepository } from "../repo/AuthRepository.js";
 import { StaffRepository } from "../repo/StaffRepository.js";
 import { ErrorHandler } from "../utils/ErrorHandler.js";
 import { Logger } from "../utils/Logger.js";
+import { isSubscriptionExpiredError } from "../services/SubscriptionGuard.js";
 import { ROLE_PERMISSION_PRESETS, StaffView } from "../views/StaffView.js";
 import {
   bindSharedShellEvents,
@@ -19,6 +20,7 @@ import {
   mountWorkspaceShell,
   notify,
   renderWithSearchFocus,
+  showSubscriptionLockoutModal,
 } from "../views/UIHelper.js";
 import { WorkspaceCoordinator } from "../services/WorkspaceService.js";
 
@@ -128,6 +130,9 @@ function initStaffPage() {
         if (input) input.type = input.type === "password" ? "text" : "password";
         return;
       }
+      if (["edit-staff", "toggle-staff-status", "delete-staff", "confirm-delete-staff"].includes(a)) {
+        WorkspaceCoordinator.assertActiveSubscription();
+      }
 
       if (a === "apply-role-preset") {
         const form = el.closest("form");
@@ -198,6 +203,10 @@ function initStaffPage() {
         return;
       }
     } catch (err) {
+      if (isSubscriptionExpiredError(err)) {
+        showSubscriptionLockoutModal(session);
+        return;
+      }
       Logger.error("Staff", "Staff action failed", err);
       notify(ErrorHandler.format(err));
     } finally {

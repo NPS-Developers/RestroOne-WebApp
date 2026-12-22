@@ -8,6 +8,7 @@ import { ROLE_VIEWS } from "../models/UserModel.js";
 import { AuthRepository } from "../repo/AuthRepository.js";
 import { ErrorHandler } from "../utils/ErrorHandler.js";
 import { Logger } from "../utils/Logger.js";
+import { isSubscriptionExpiredError } from "../services/SubscriptionGuard.js";
 import { POSView } from "../views/POSView.js";
 import {
   bindSharedShellEvents,
@@ -20,6 +21,7 @@ import {
   renderWithSearchFocus,
   requireManagerPin,
   showReceiptModal,
+  showSubscriptionLockoutModal,
 } from "../views/UIHelper.js";
 import { WorkspaceCoordinator } from "../services/WorkspaceService.js";
 
@@ -184,6 +186,9 @@ function initPOSPage() {
         diet = id;
         renderPOSPage();
         return;
+      }
+      if (["customize", "clear-cart", "confirm-clear-cart", "cart-plus", "cart-minus", "pick-table", "send-kot"].includes(a)) {
+        WorkspaceCoordinator.assertActiveSubscription();
       }
       if (a === "set-order-type") {
         cart.orderType = id;
@@ -409,6 +414,10 @@ function initPOSPage() {
       if (a === "success-orders") { closeModal(); window.location.href = appUrl("pages/admin/dashboard.html#orders"); return; }
       if (a === "success-tables") { closeModal(); window.location.href = appUrl("pages/admin/dashboard.html#tables"); }
     } catch (err) {
+      if (isSubscriptionExpiredError(err)) {
+        showSubscriptionLockoutModal(session);
+        return;
+      }
       Logger.error("POS", "Order submission failed", err);
       notify(ErrorHandler.format(err));
     } finally {
@@ -440,6 +449,7 @@ function initPOSPage() {
     const numVal = (k) => Number(String(fd.get(k) || "").trim());
 
     try {
+      WorkspaceCoordinator.assertActiveSubscription();
       const food = WorkspaceCoordinator.getWorkspace().menu.find((i) => i.id === form.dataset.id);
       if (!food?.available) throw new Error("Item is no longer available");
       const variant = food.variants[numVal("variant")];
@@ -476,6 +486,11 @@ function initPOSPage() {
       renderPOSPage();
       notify("Item added to order");
     } catch (err) {
+      if (isSubscriptionExpiredError(err)) {
+        closeModal();
+        showSubscriptionLockoutModal(session);
+        return;
+      }
       Logger.error("POS", "Failed to add item to cart", err);
       ErrorHandler.setFormError(form, err);
     }

@@ -6,8 +6,9 @@ import { ROLE_VIEWS } from "../models/UserModel.js";
 import { AuthRepository } from "../repo/AuthRepository.js";
 import { ErrorHandler } from "../utils/ErrorHandler.js";
 import { Logger } from "../utils/Logger.js";
+import { isSubscriptionExpiredError } from "../services/SubscriptionGuard.js";
 import { KDSView } from "../views/KDSView.js";
-import { bindSharedShellEvents, closeModal, getInitialSearchQuery, notify, showOrderDetailModal, showReceiptModal } from "../views/UIHelper.js";
+import { bindSharedShellEvents, closeModal, getInitialSearchQuery, notify, showOrderDetailModal, showReceiptModal, showSubscriptionLockoutModal } from "../views/UIHelper.js";
 import { WorkspaceCoordinator } from "../services/WorkspaceService.js";
 
 let session = null;
@@ -94,6 +95,9 @@ function initKDSPage() {
         showOrderDetailModal(WorkspaceCoordinator.findOrder(id), WorkspaceCoordinator.getWorkspace(), session);
         return;
       }
+      if (["transition", "reject-order", "item-progress", "item-reject"].includes(a)) {
+        WorkspaceCoordinator.assertActiveSubscription();
+      }
       if (a === "transition") {
         const [orderId, status] = id.split(":");
         Logger.info("KDS", "Transitioning order status", { orderId, status });
@@ -123,6 +127,10 @@ function initKDSPage() {
         KDSView.openRejectItemModal(orderId, lineId, itemIdx);
       }
     } catch (err) {
+      if (isSubscriptionExpiredError(err)) {
+        showSubscriptionLockoutModal(session);
+        return;
+      }
       Logger.error("KDS", "KDS action failed", err);
       notify(ErrorHandler.format(err));
     } finally {
@@ -161,6 +169,7 @@ function initKDSPage() {
     const reason = preset === "Custom Reason" ? custom : preset || custom;
 
     try {
+      WorkspaceCoordinator.assertActiveSubscription();
       if (!reason) throw new Error("Please enter a rejection reason");
       if (action === "reject") {
         Logger.info("KDS", "Rejecting order", { orderId: form.dataset.id, reason });
@@ -177,6 +186,11 @@ function initKDSPage() {
         notify("Item rejected");
       }
     } catch (err) {
+      if (isSubscriptionExpiredError(err)) {
+        closeModal();
+        showSubscriptionLockoutModal(session);
+        return;
+      }
       Logger.error("KDS", `KDS ${action} failed`, err);
       ErrorHandler.setFormError(form, err);
     } finally {

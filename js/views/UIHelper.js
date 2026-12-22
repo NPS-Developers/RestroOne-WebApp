@@ -6,6 +6,7 @@ import { appUrl } from "../config/appPaths.js";
 import { OrderModel } from "../models/OrderModel.js";
 import { ROLE_VIEWS } from "../models/UserModel.js";
 import { getLandingPageForRole, isPageAllowedForRole } from "../services/AuthService.js";
+import { evaluateSubscription } from "../services/SubscriptionGuard.js";
 import { ErrorHandler } from "../utils/ErrorHandler.js";
 import { Logger } from "../utils/Logger.js";
 import { PwaManager } from "../utils/PwaManager.js";
@@ -1121,6 +1122,7 @@ export function renderShell(activeSession, snapshot, workspace, activeView, allo
         </div>
       </header>
       <section class="content">
+        ${renderSubscriptionBanner(activeSession, snapshot, workspace)}
         ${content}
       </section>
     </main>
@@ -1147,6 +1149,68 @@ export function playAlertChime() {
   } catch {
     /* ignore audio autoplay blocks */
   }
+}
+
+export function renderSubscriptionBanner(activeSession, snapshot, workspace) {
+  if (!activeSession || activeSession.role === "Admin") return "";
+  const activeRestRaw = snapshot?.restaurants?.find((r) => r.id === snapshot.activeRestaurantId)?.raw || {};
+  const sub = evaluateSubscription({
+    ...activeRestRaw,
+    plan: workspace?.plan,
+    subscription: workspace?.subscription || activeRestRaw.subscription,
+  });
+  if (sub.bannerLevel === "none") return "";
+
+  const isOwnerOrManager = ["Owner", "Manager"].includes(activeSession.role);
+  const days = Math.max(0, Number(sub.daysRemaining ?? 0));
+  let text = "";
+  let ctaLabel = "";
+
+  if (sub.bannerLevel === "expired") {
+    text = isOwnerOrManager
+      ? "⛔ Subscription Has Expired — POS, KDS, and Billing mutations are paused."
+      : "⛔ Restaurant Subscription Expired — POS operations are paused. Contact your owner or manager.";
+    ctaLabel = "Upgrade Now";
+  } else if (sub.bannerLevel === "urgent") {
+    text = "Urgent: Your RestroOne subscription expires in 1 day. Renew to avoid POS interruption.";
+    ctaLabel = "Renew Now";
+  } else {
+    text = `Reminder: ${days} days left on your RestroOne subscription. Renew early to keep operations uninterrupted.`;
+    ctaLabel = "Renew Subscription";
+  }
+
+  return `<div class="sub-expiry-banner is-${sub.bannerLevel}" role="alert">
+    <div class="sub-expiry-copy"><strong>${esc(text)}</strong></div>
+    ${isOwnerOrManager ? `<button type="button" class="button small sub-expiry-btn" data-action="open-subscription-plans">${esc(ctaLabel)}</button>` : ""}
+  </div>`;
+}
+
+export function showSubscriptionLockoutModal(activeSession) {
+  const isOwnerOrManager = ["Owner", "Manager"].includes(activeSession?.role);
+  if (isOwnerOrManager) {
+    showModal(
+      "⛔ Subscription Expired",
+      `<div class="stack" style="gap:16px">
+        <p style="margin:0;line-height:1.6">Your restaurant's POS &amp; Billing pass has ended. Upgrade your subscription pass to restore order taking, kitchen KDS, and settlement center operations.</p>
+        <div class="form-actions">
+          <button type="button" class="button secondary" data-action="close">Cancel</button>
+          <button type="button" class="button" data-action="open-subscription-plans">Upgrade Subscription</button>
+        </div>
+      </div>`,
+    );
+    return;
+  }
+
+  showModal(
+    "⛔ Restaurant Subscription Expired",
+    `<div class="stack" style="gap:16px">
+      <p style="margin:0;line-height:1.6">Your restaurant's subscription pass has ended. POS operations are currently paused. Please contact your restaurant owner/manager to renew the subscription.</p>
+      <div class="form-actions">
+        <button type="button" class="button secondary" data-action="logout">Logout</button>
+        <button type="button" class="button" data-action="close">OK</button>
+      </div>
+    </div>`,
+  );
 }
 
 export function mountWorkspaceShell(activeSession, snapshot, workspace, activeView, allowedViews, content) {
@@ -1354,7 +1418,20 @@ export function bindSharedShellEvents({
         setNavOpen(!isOpen);
         return;
       }
+      if (a === "open-subscription-plans") {
+        closeModal();
+        if (page === "dashboard" && onNavigateLocal) {
+          onNavigateLocal("subscription");
+          return;
+        }
+        window.location.href = appUrl("pages/admin/dashboard.html#subscription");
+        return;
+      }
       if (a === "new-order") {
+        if (activeSession.role !== "Admin" && evaluateSubscription(getWorkspace()).isExpired) {
+          showSubscriptionLockoutModal(activeSession);
+          return;
+        }
         window.location.href = appUrl("pages/operations/pos.html");
         return;
       }

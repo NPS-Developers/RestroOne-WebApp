@@ -17,6 +17,7 @@ import { ErrorHandler } from "../utils/ErrorHandler.js";
 import { Logger } from "../utils/Logger.js";
 import { ReportExportHelper } from "../utils/ReportExportHelper.js";
 import { ThermalPrinter } from "../utils/ThermalPrinter.js";
+import { isSubscriptionExpiredError } from "../services/SubscriptionGuard.js";
 import { CustomerView } from "../views/CustomerView.js";
 import { DashboardView } from "../views/DashboardView.js";
 import { InventoryView } from "../views/InventoryView.js";
@@ -34,6 +35,7 @@ import {
   notify,
   playAlertChime,
   renderWithSearchFocus,
+  showSubscriptionLockoutModal,
   showOrderDetailModal,
   showReceiptModal,
 } from "../views/UIHelper.js";
@@ -236,6 +238,17 @@ function initDashboardPage() {
         renderDashboardPage();
         return;
       }
+      if ([
+        "new-order", "table-order", "append-order", "settle", "request-bill", "handover",
+        "transition", "item-progress", "reject-order", "item-reject", "toggle-open-status",
+        "edit-table", "add-floor", "delete-table", "confirm-delete-table", "force-free-table",
+        "reserve-table", "release-reservation", "edit-menu", "toggle-menu", "delete-menu", "confirm-delete-menu",
+        "add-category", "edit-staff", "toggle-staff-status", "delete-staff", "confirm-delete-staff",
+        "inv-adjust", "edit-inventory", "delete-inventory", "confirm-delete-inventory",
+        "cancel-order", "confirm-cancel-order",
+      ].includes(a)) {
+        WorkspaceCoordinator.assertActiveSubscription();
+      }
       if (a === "new-order") { window.location.href = appUrl("pages/operations/pos.html"); return; }
       if (a === "table-order") { window.location.href = appUrl(`pages/operations/pos.html#table=${encodeURIComponent(id)}`); return; }
       if (a === "table-more") {
@@ -405,6 +418,11 @@ function initDashboardPage() {
         notify("Table marked free");
         return;
       }
+      if (a === "select-plan") {
+        WorkspaceCoordinator.roleGuard(["Owner", "Manager"]);
+        DashboardView.openUpgradePlanModal(id, w, session, rid);
+        return;
+      }
       if (a === "settings") {
         WorkspaceCoordinator.roleGuard(["Owner", "Manager"]);
         DashboardView.openSettingsModal(id, w.settings);
@@ -516,6 +534,10 @@ function initDashboardPage() {
         ]);
       }
     } catch (err) {
+      if (isSubscriptionExpiredError(err)) {
+        showSubscriptionLockoutModal(session);
+        return;
+      }
       notify(ErrorHandler.format(err));
     } finally {
       if (guarded) {
@@ -541,6 +563,9 @@ function initDashboardPage() {
     const id = form.dataset.id;
 
     try {
+      if (action !== "settings") {
+        WorkspaceCoordinator.assertActiveSubscription();
+      }
       const w = WorkspaceCoordinator.getWorkspace();
       const rid = WorkspaceCoordinator.getSnapshot().activeRestaurantId;
 
@@ -861,6 +886,11 @@ function initDashboardPage() {
         notify("Settings saved");
       }
     } catch (err) {
+      if (isSubscriptionExpiredError(err)) {
+        closeModal();
+        showSubscriptionLockoutModal(session);
+        return;
+      }
       ErrorHandler.setFormError(form, err);
     } finally {
       if (submit) submit.disabled = false;

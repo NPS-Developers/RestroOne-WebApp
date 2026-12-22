@@ -4,6 +4,7 @@
  */
 import { appUrl } from "../config/appPaths.js";
 import { OrderModel } from "../models/OrderModel.js";
+import { evaluateSubscription } from "../services/SubscriptionGuard.js";
 import { generateQRDataUrl } from "../utils/QRCodeGenerator.js";
 import {
   VIEW_META,
@@ -593,22 +594,90 @@ export class DashboardView {
   }
 
   static renderSubscription({ workspace }) {
-    const activePlan = String(workspace.plan || "").toLowerCase();
+    const sub = evaluateSubscription(workspace);
+    const activePlan = String(workspace.plan || sub.status || "").toLowerCase();
+    const plans = [
+      {
+        key: "trial",
+        name: "Free Trial",
+        term: "30-day starter access",
+        priceLabel: "Included",
+        features: ["Full restaurant workspace", "Tables, menu and live KDS", "Synced with Firebase backend"],
+      },
+      {
+        key: "monthly",
+        name: "Monthly",
+        term: "Flexible monthly cycle",
+        priceLabel: "Monthly Pass",
+        features: ["Continue restaurant operations", "Unlimited tables & KOTs", "Priority cloud sync & support"],
+      },
+      {
+        key: "yearly",
+        name: "Yearly",
+        term: "Annual outlet license",
+        priceLabel: "Best Value",
+        features: ["Full year restaurant access", "Priority support & updates", "All POS, KDS & Billing features"],
+      },
+    ];
+
     return (
       heading("Subscription & Plans", "Plan overview synced with your restaurant account.") +
-      `<div class="notice warn">Paid plans and entitlements are verified by the MultiRestro backend and managed through your MultiRestro Android app.</div>
-       <div class="grid grid-3">${[
-         ["Free Trial", "30-day starter access", "Included", ["Full restaurant workspace", "Tables, menu and live KDS", "Synced with Firebase backend"]],
-         ["Monthly", "Flexible monthly cycle", "App Managed", ["Continue restaurant operations", "Unlimited tables & KOTs", "Managed in MultiRestro app"]],
-         ["Yearly", "Annual outlet license", "Best Value", ["Full year restaurant access", "Priority support & updates", "Managed in MultiRestro app"]],
-       ]
-         .map(
-           ([name, term, priceLabel, features]) => {
-             const isCurrent = activePlan.includes(name.toLowerCase()) || (name === "Free Trial" && activePlan.includes("trial"));
-             return `<article class="card plan-card ${isCurrent ? "selected" : ""}">${badge(isCurrent ? "ACTIVE PLAN" : name === "Free Trial" ? "STARTER" : "OWNER PASS", isCurrent ? "green" : "orange")}<h3>${name}</h3><div class="plan-price">${priceLabel} <small>${term}</small></div><small class="muted">${isCurrent ? "Currently active on this outlet" : "Available in MultiRestro Android app"}</small><ul>${features.map((f) => `<li>${f}</li>`).join("")}</ul></article>`;
-           },
-         )
+      `<div class="notice ${sub.isExpired ? "danger" : "warn"}">${
+        sub.isExpired
+          ? "Your current pass has expired. Select Monthly or Yearly below to renew and restore POS, KDS, and Billing."
+          : "Paid plans and entitlements are verified by the RestroOne backend and synced with your RestroOne Android app."
+      }</div>
+       <div class="grid grid-3">${plans
+         .map((p) => {
+           const isTrial = p.key === "trial";
+           const isCurrent = activePlan.includes(p.key) || (isTrial && activePlan.includes("trial"));
+           const badgeLabel = isCurrent ? (sub.isExpired ? "EXPIRED" : "ACTIVE PLAN") : isTrial ? "STARTER" : "OWNER PASS";
+           const badgeTone = isCurrent ? (sub.isExpired ? "rejected" : "green") : "orange";
+           const statusCopy = isCurrent
+             ? sub.isExpired
+               ? "Expired on this outlet"
+               : "Currently active on this outlet"
+             : "Select to renew or upgrade";
+           return `<article class="card plan-card ${isCurrent ? "selected" : ""}">
+             ${badge(badgeLabel, badgeTone)}
+             <h3>${p.name}</h3>
+             <div class="plan-price">${p.priceLabel} <small>${p.term}</small></div>
+             <small class="muted">${statusCopy}</small>
+             <ul>${p.features.map((f) => `<li>${f}</li>`).join("")}</ul>
+             <div style="margin-top:auto;padding-top:14px">
+               ${
+                 isTrial
+                   ? `<button type="button" class="button small secondary full" disabled>${sub.isExpired ? "Trial Ended" : "Current Trial"}</button>`
+                   : `<button type="button" class="button small full" data-action="select-plan" data-id="${p.key}">${isCurrent && !sub.isExpired ? "Manage Plan" : `Choose ${p.name} →`}</button>`
+               }
+             </div>
+           </article>`;
+         })
          .join("")}</div>`
+    );
+  }
+
+  static openUpgradePlanModal(planKey, workspace, session, restaurantId) {
+    const planLabel = planKey === "yearly" ? "Yearly License (Best Value)" : "Monthly Pass (Flexible Cycle)";
+    const outletName = workspace?.settings?.restaurantName || "RestroOne Outlet";
+    const subject = encodeURIComponent(`Subscription Upgrade (${planLabel}) - ${outletName}`);
+    const body = encodeURIComponent(
+      `Hello RestroOne Billing Team,\n\nPlease activate/renew the ${planLabel} for our outlet:\n- Restaurant: ${outletName}\n- Outlet ID: ${restaurantId}\n- Owner: ${session?.name || ""}\n- Mobile: ${session?.mobile || ""}\n`,
+    );
+    showModal(
+      `Upgrade to ${planKey === "yearly" ? "Yearly" : "Monthly"} Plan`,
+      `<div class="stack" style="gap:14px">
+        <div class="review-row"><span>Selected Plan</span><strong>${esc(planLabel)}</strong></div>
+        <div class="review-row"><span>Restaurant</span><strong>${esc(outletName)}</strong></div>
+        <div class="review-row"><span>Outlet ID</span><strong><code>${esc(restaurantId)}</code></strong></div>
+        <p class="muted" style="margin:0;font-size:13px;line-height:1.6">
+          Online web checkout is verified via the RestroOne backend. You can renew directly in the <strong>RestroOne Android Owner App</strong>, or send an instant activation request to our billing desk below.
+        </p>
+        <div class="form-actions">
+          <button type="button" class="button secondary" data-action="close">Cancel</button>
+          <a class="button" href="mailto:support@restroone.co.in?subject=${subject}&body=${body}">Request Activation via Email →</a>
+        </div>
+      </div>`,
     );
   }
 

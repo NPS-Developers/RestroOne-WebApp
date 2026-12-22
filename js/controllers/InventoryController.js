@@ -9,6 +9,7 @@ import { ROLE_VIEWS } from "../models/UserModel.js";
 import { AuthRepository } from "../repo/AuthRepository.js";
 import { InventoryRepository } from "../repo/InventoryRepository.js";
 import { ErrorHandler } from "../utils/ErrorHandler.js";
+import { isSubscriptionExpiredError } from "../services/SubscriptionGuard.js";
 import { InventoryView } from "../views/InventoryView.js";
 import {
   bindSharedShellEvents,
@@ -17,6 +18,7 @@ import {
   mountWorkspaceShell,
   notify,
   renderWithSearchFocus,
+  showSubscriptionLockoutModal,
 } from "../views/UIHelper.js";
 import { WorkspaceCoordinator } from "../services/WorkspaceService.js";
 
@@ -77,6 +79,10 @@ function initInventoryPage() {
       // Inventory-specific filter chip
       if (a === "inv-filter") { filter = id; renderPage(); return; }
 
+      if (["inv-adjust", "edit-inventory", "delete-inventory", "confirm-delete-inventory"].includes(a)) {
+        WorkspaceCoordinator.assertActiveSubscription();
+      }
+
       if (a === "inv-adjust") {
         WorkspaceCoordinator.roleGuard(["Owner", "Manager", "Kitchen"]);
         const [itemId, deltaStr] = id.split(":");
@@ -118,6 +124,10 @@ function initInventoryPage() {
         return;
       }
     } catch (err) {
+      if (isSubscriptionExpiredError(err)) {
+        showSubscriptionLockoutModal(session);
+        return;
+      }
       notify(ErrorHandler.format(err));
     } finally {
       if (guarded) { busy = false; el.disabled = false; }

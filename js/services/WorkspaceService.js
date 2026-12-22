@@ -18,6 +18,7 @@ import { CacheStore } from "../utils/CacheStore.js";
 import { ErrorHandler } from "../utils/ErrorHandler.js";
 import { Logger } from "../utils/Logger.js";
 import { NotificationService } from "./NotificationService.js";
+import { evaluateSubscription, SubscriptionExpiredError } from "./SubscriptionGuard.js";
 import { enforceRoleRouteGuard, formatOrderId, notify, registerCloudNotificationSync } from "../views/UIHelper.js";
 
 const genId = (prefix) => `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
@@ -124,7 +125,26 @@ export const WorkspaceCoordinator = {
       customers: [],
       notifications: [],
       plan: "Account Plan",
+      subscription: null,
     },
+  getSubscriptionStatus() {
+    const w = WorkspaceCoordinator.getWorkspace();
+    const res = state?.restaurants?.find((r) => r.id === state.activeRestaurantId)?.raw || {};
+    return evaluateSubscription({
+      ...res,
+      plan: w.plan,
+      subscription: w.subscription || res.subscription,
+    });
+  },
+  isSubscriptionExpired() {
+    if (session?.role === "Admin") return false;
+    return WorkspaceCoordinator.getSubscriptionStatus().isExpired;
+  },
+  assertActiveSubscription() {
+    if (WorkspaceCoordinator.isSubscriptionExpired()) {
+      throw new SubscriptionExpiredError("SUBSCRIPTION_EXPIRED");
+    }
+  },
   roleGuard(allowed) {
     if (!state || !session || !AuthRepository.currentUser()) {
       throw new Error("An active authenticated Firebase workspace session is required.");
@@ -249,10 +269,15 @@ export const WorkspaceCoordinator = {
       OrderRepository.watchRestaurantData(
         rid,
         {
-          onSettings: (settings) => {
+          onSettings: (settings, raw = {}) => {
             w.settings = settings;
+            if (raw.subscription !== undefined) w.subscription = raw.subscription;
+            if (raw.subscription?.status) w.plan = raw.subscription.status;
             const res = state.restaurants.find((r) => r.id === rid);
-            if (res) res.status = settings.operationalStatus;
+            if (res) {
+              res.status = settings.operationalStatus;
+              if (raw && Object.keys(raw).length) res.raw = raw;
+            }
             emitUpdate();
           },
           onActiveRoot: needsOrders ? (list) => {
@@ -388,6 +413,7 @@ export const WorkspaceCoordinator = {
     await WorkspaceCoordinator.watchRestaurant(rid, { settingsOnly: false });
   },
   async transitionOrder(orderId, status, reason = "") {
+    WorkspaceCoordinator.assertActiveSubscription();
     WorkspaceCoordinator.roleGuard(
       status === "CANCELLED"
         ? ["Owner", "Manager", "Waiter", "Cashier"]
@@ -405,6 +431,7 @@ export const WorkspaceCoordinator = {
     });
   },
   async updateKitchenStatus(orderId, lineId, itemIdx, nextStatus, reason = "") {
+    WorkspaceCoordinator.assertActiveSubscription();
     WorkspaceCoordinator.roleGuard(
       nextStatus === "SERVED"
         ? ["Owner", "Manager", "Waiter"]
@@ -439,6 +466,7 @@ export const WorkspaceCoordinator = {
     });
   },
   async submitOrder(draft) {
+    WorkspaceCoordinator.assertActiveSubscription();
     WorkspaceCoordinator.roleGuard(["Owner", "Manager", "Waiter", "Cashier"]);
     if (!draft.items?.length) throw new Error("Cannot place order: Cart is empty");
     const rid = state.activeRestaurantId;
@@ -554,6 +582,7 @@ export const WorkspaceCoordinator = {
     return orderId;
   },
   async adjustBill(orderId, discount, waiveService) {
+    WorkspaceCoordinator.assertActiveSubscription();
     WorkspaceCoordinator.roleGuard(["Owner", "Manager", "Cashier"]);
     const order = WorkspaceCoordinator.findOrder(orderId);
     await OrderRepository.adjustBillTransaction({
@@ -565,6 +594,7 @@ export const WorkspaceCoordinator = {
     });
   },
   async settleBill(orderId, method, received) {
+    WorkspaceCoordinator.assertActiveSubscription();
     WorkspaceCoordinator.roleGuard(["Owner", "Manager", "Cashier"]);
     const order = WorkspaceCoordinator.findOrder(orderId);
     const rid = state.activeRestaurantId;
@@ -598,6 +628,7 @@ export const WorkspaceCoordinator = {
     });
   },
   async markPickup(orderId) {
+    WorkspaceCoordinator.assertActiveSubscription();
     WorkspaceCoordinator.roleGuard(["Owner", "Manager", "Cashier"]);
     const order = WorkspaceCoordinator.findOrder(orderId);
     if (!order.paid || order.orderType === "Dine In") {
@@ -667,6 +698,7 @@ export const WorkspaceCoordinator = {
           customers: [],
           notifications: [],
           plan: r.raw.subscription?.status || "Account Plan",
+          subscription: r.raw.subscription || null,
         };
       }
       state = {

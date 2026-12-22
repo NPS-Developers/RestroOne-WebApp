@@ -1402,6 +1402,52 @@ body[data-page="staff"] #root {
   box-shadow: 0 10px 26px rgba(185, 28, 28, 0.18);
 }
 
+/* ── Subscription Expiry Sticky Banner ──────────────────────────────────── */
+.sub-expiry-banner {
+  position: sticky;
+  top: 0;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 12px 18px;
+  margin-bottom: 18px;
+  border-radius: 14px;
+  border: 1.5px solid transparent;
+  box-shadow: 0 8px 20px rgba(35, 23, 16, 0.08);
+}
+
+.sub-expiry-banner.is-warning {
+  background: linear-gradient(90deg, #fef3c7 0%, #fffbeb 100%);
+  border-color: #f59e0b;
+  color: #78350f;
+}
+
+.sub-expiry-banner.is-urgent {
+  background: linear-gradient(90deg, #fee2e2 0%, #fff5f5 100%);
+  border-color: #dc2626;
+  color: #7f1d1d;
+}
+
+.sub-expiry-banner.is-expired {
+  background: linear-gradient(90deg, #991b1b 0%, #b91c1c 100%);
+  border-color: #7f1d1d;
+  color: #ffffff;
+}
+
+.sub-expiry-banner.is-expired .sub-expiry-btn {
+  background: #ffffff;
+  color: #991b1b;
+  border-color: #ffffff;
+}
+
+.sub-expiry-copy {
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
 /* ── Staff & Customer Summary Strips & Avatars ──────────────────────────── */
 .roster-summary-strip {
   display: grid;

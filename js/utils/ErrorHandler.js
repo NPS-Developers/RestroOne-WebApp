@@ -17,6 +17,7 @@ const CODE_MESSAGES = {
   "functions/permission-denied": "Your account does not have permission for this action.",
   "functions/not-found": "Requested backend authentication service was not found.",
   "functions/internal": "Something went wrong on the server. Please check your details and try again.",
+  SUBSCRIPTION_EXPIRED: "Your restaurant's subscription pass has expired. Please upgrade to continue.",
 };
 
 let toastTimer;
@@ -24,6 +25,9 @@ let toastTimer;
 export class ErrorHandler {
   static format(error) {
     if (!error) return "Something went wrong. Please try again.";
+    if (error.isSubscriptionExpired || String(error.message || "").toUpperCase().includes("SUBSCRIPTION_EXPIRED")) {
+      return CODE_MESSAGES.SUBSCRIPTION_EXPIRED;
+    }
     const code = String(error.code || "").trim();
     const msg = String(error.message || "").replace(/^Firebase:\s*/i, "").trim();
     if (code === "functions/not-found" && msg && !/^not[-_ ]?found$/i.test(msg)) {
