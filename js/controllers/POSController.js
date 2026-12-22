@@ -157,6 +157,9 @@ function initPOSPage() {
       cart = blankCart();
       saveCart();
       renderPOSPage();
+      if (!["Owner", "Manager", "Admin"].includes(activeSession.role) && WorkspaceCoordinator.isSubscriptionExpired()) {
+        showSubscriptionLockoutModal(activeSession);
+      }
     },
     onShowReceipt: (id) => showReceiptModal(WorkspaceCoordinator.findOrder(id), WorkspaceCoordinator.getWorkspace()),
   });
@@ -547,6 +550,9 @@ function initPOSPage() {
         tableId: cart.tableId || "(none)",
       });
       renderPOSPage();
+      if (!["Owner", "Manager", "Admin"].includes(activeSession.role) && WorkspaceCoordinator.isSubscriptionExpired()) {
+        showSubscriptionLockoutModal(activeSession);
+      }
     },
     () => {
       if (cart.restaurantId !== WorkspaceCoordinator.getSnapshot().activeRestaurantId) {

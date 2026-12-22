@@ -1151,6 +1151,28 @@ export function playAlertChime() {
   }
 }
 
+export const SUBSCRIPTION_LOCKED_VIEWS = new Set([
+  "tables",
+  "pos",
+  "orders",
+  "kitchen",
+  "billing",
+  "menu",
+  "staff",
+  "inventory",
+]);
+
+function isViewBlockedBySubscription(targetView, activeSession, snapshot, workspace) {
+  if (!activeSession || activeSession.role === "Admin") return false;
+  if (!SUBSCRIPTION_LOCKED_VIEWS.has(targetView)) return false;
+  const activeRestRaw = snapshot?.restaurants?.find((r) => r.id === snapshot.activeRestaurantId)?.raw || {};
+  return evaluateSubscription({
+    ...activeRestRaw,
+    plan: workspace?.plan,
+    subscription: workspace?.subscription || activeRestRaw.subscription,
+  }).isExpired;
+}
+
 export function renderSubscriptionBanner(activeSession, snapshot, workspace) {
   if (!activeSession || activeSession.role === "Admin") return "";
   const activeRestRaw = snapshot?.restaurants?.find((r) => r.id === snapshot.activeRestaurantId)?.raw || {};
@@ -1170,7 +1192,7 @@ export function renderSubscriptionBanner(activeSession, snapshot, workspace) {
     text = isOwnerOrManager
       ? "⛔ Subscription Has Expired — POS, KDS, and Billing mutations are paused."
       : "⛔ Restaurant Subscription Expired — POS operations are paused. Contact your owner or manager.";
-    ctaLabel = "Upgrade Now";
+    ctaLabel = "Upgrade Subscription";
   } else if (sub.bannerLevel === "urgent") {
     text = "Urgent: Your RestroOne subscription expires in 1 day. Renew to avoid POS interruption.";
     ctaLabel = "Renew Now";
@@ -1186,12 +1208,16 @@ export function renderSubscriptionBanner(activeSession, snapshot, workspace) {
 }
 
 export function showSubscriptionLockoutModal(activeSession) {
+  const dlg = document.querySelector("#modal");
+  if (dlg?.open && dlg.querySelector("[data-subscription-lockout-modal]")) return;
+
   const isOwnerOrManager = ["Owner", "Manager"].includes(activeSession?.role);
   if (isOwnerOrManager) {
     showModal(
-      "⛔ Subscription Expired",
-      `<div class="stack" style="gap:16px">
-        <p style="margin:0;line-height:1.6">Your restaurant's POS &amp; Billing pass has ended. Upgrade your subscription pass to restore order taking, kitchen KDS, and settlement center operations.</p>
+      "⛔ Restaurant Pass Expired",
+      `<div class="stack" data-subscription-lockout-modal="owner" style="gap:16px">
+        <p style="margin:0;line-height:1.6">Your restaurant's POS &amp; Billing pass has ended.</p>
+        <p style="margin:0;line-height:1.6">Upgrade your subscription pass to restore live order taking, kitchen KDS workstation, and cashier settlement center access.</p>
         <div class="form-actions">
           <button type="button" class="button secondary" data-action="close">Cancel</button>
           <button type="button" class="button" data-action="open-subscription-plans">Upgrade Subscription</button>
@@ -1203,11 +1229,11 @@ export function showSubscriptionLockoutModal(activeSession) {
 
   showModal(
     "⛔ Restaurant Subscription Expired",
-    `<div class="stack" style="gap:16px">
-      <p style="margin:0;line-height:1.6">Your restaurant's subscription pass has ended. POS operations are currently paused. Please contact your restaurant owner/manager to renew the subscription.</p>
+    `<div class="stack" data-subscription-lockout-modal="staff" style="gap:16px">
+      <p style="margin:0;line-height:1.6">Your restaurant's subscription pass has ended. All live order taking, kitchen KDS workstation, and cashier settlement features are temporarily paused.</p>
+      <p style="margin:0;line-height:1.6">Please inform your restaurant owner or manager to renew the subscription pass to resume service.</p>
       <div class="form-actions">
-        <button type="button" class="button secondary" data-action="logout">Logout</button>
-        <button type="button" class="button" data-action="close">OK</button>
+        <button type="button" class="button" data-action="logout">Logout Account</button>
       </div>
     </div>`,
   );
@@ -1374,6 +1400,10 @@ export function bindSharedShellEvents({
     if (!activeSession) return;
 
     if (el.dataset.searchView) {
+      if (isViewBlockedBySubscription(el.dataset.searchView, activeSession, getSnapshot(), getWorkspace())) {
+        showSubscriptionLockoutModal(activeSession);
+        return;
+      }
       navigateToSearchResult(el.dataset.searchView, el.dataset.searchQuery || "");
       return;
     }
@@ -1381,6 +1411,10 @@ export function bindSharedShellEvents({
     if (el.dataset.view) {
       if (mobileNavigation) setNavOpen(false);
       const targetView = el.dataset.view;
+      if (isViewBlockedBySubscription(targetView, activeSession, getSnapshot(), getWorkspace())) {
+        showSubscriptionLockoutModal(activeSession);
+        return;
+      }
       if (PAGE_ROUTES[targetView]) {
         if (page !== targetView) {
           window.location.href = PAGE_ROUTES[targetView];
@@ -1406,6 +1440,8 @@ export function bindSharedShellEvents({
         localStorage.removeItem("staffId");
         localStorage.removeItem("staffName");
         localStorage.removeItem("restaurantId");
+        localStorage.removeItem("restroone_restaurant_id");
+        localStorage.removeItem("restroone_staff_permissions");
         await onSignOut();
         window.location.href = loginRedirectUrl();
         return;

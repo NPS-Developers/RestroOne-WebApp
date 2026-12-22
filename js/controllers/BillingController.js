@@ -68,6 +68,10 @@ function initBillingPage() {
     onSwitchRestaurant: async (id) => {
       await WorkspaceCoordinator.switchRestaurant(id);
       renderBillingPage();
+      if (!["Owner", "Manager", "Admin"].includes(activeSession.role) && WorkspaceCoordinator.isSubscriptionExpired()) {
+        showSubscriptionLockoutModal(activeSession);
+        return;
+      }
     },
     onShowReceipt: (id) => showReceiptModal(WorkspaceCoordinator.findOrder(id), WorkspaceCoordinator.getWorkspace()),
   });
@@ -92,6 +96,10 @@ function initBillingPage() {
         filter = id;
         Logger.debug("Billing", "Changed billing filter", { filter });
         renderBillingPage();
+      if (!["Owner", "Manager", "Admin"].includes(activeSession.role) && WorkspaceCoordinator.isSubscriptionExpired()) {
+        showSubscriptionLockoutModal(activeSession);
+        return;
+      }
         return;
       }
       if (a === "new-order") {
@@ -284,6 +292,10 @@ function initBillingPage() {
         ordersCount: WorkspaceCoordinator.getWorkspace().orders.length,
       });
       renderBillingPage();
+      if (!["Owner", "Manager", "Admin"].includes(activeSession.role) && WorkspaceCoordinator.isSubscriptionExpired()) {
+        showSubscriptionLockoutModal(activeSession);
+        return;
+      }
       const targetId = decodeURIComponent(location.hash.slice(1) || "");
       if (targetId && WorkspaceCoordinator.getWorkspace().orders.some((o) => o.id === targetId)) {
         try {

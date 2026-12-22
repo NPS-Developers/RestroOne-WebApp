@@ -58,6 +58,9 @@ function initKDSPage() {
     onSwitchRestaurant: async (id) => {
       await WorkspaceCoordinator.switchRestaurant(id);
       renderKDSPage();
+      if (!["Owner", "Manager", "Admin"].includes(activeSession.role) && WorkspaceCoordinator.isSubscriptionExpired()) {
+        showSubscriptionLockoutModal(activeSession);
+      }
     },
     onShowReceipt: (id) => showReceiptModal(WorkspaceCoordinator.findOrder(id), WorkspaceCoordinator.getWorkspace()),
   });
@@ -218,6 +221,9 @@ function initKDSPage() {
         ordersCount: WorkspaceCoordinator.getWorkspace().orders.length,
       });
       renderKDSPage();
+      if (!["Owner", "Manager", "Admin"].includes(activeSession.role) && WorkspaceCoordinator.isSubscriptionExpired()) {
+        showSubscriptionLockoutModal(activeSession);
+      }
     },
     () => {
       if (session) renderKDSPage();
