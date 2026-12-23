@@ -12,6 +12,7 @@ import { OrderRepository, settingsFromSource } from "../repo/OrderRepository.js"
 import { StaffRepository } from "../repo/StaffRepository.js";
 import { TableRepository } from "../repo/TableRepository.js";
 import { StorageService } from "../services/StorageService.js";
+import { DashboardMetricsService } from "../services/DashboardMetricsService.js";
 import { startSubscriptionCheckout } from "../services/SubscriptionCheckout.js";
 import { WorkspaceCoordinator } from "../services/WorkspaceService.js";
 import { ErrorHandler } from "../utils/ErrorHandler.js";
@@ -70,52 +71,11 @@ function parseOptions(text) {
 }
 
 function reportOrders(w) {
-  const now = Date.now();
-  const day = (t) => new Date(t).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-  return w.orders.filter(
-    (o) =>
-      o.paid &&
-      (filter === "All" ||
-        (filter === "Today" ? day(o.paidAt) === day(now) : now - o.paidAt < (filter === "7 Days" ? 7 : 30) * 86400000)),
-  );
+  return DashboardMetricsService.filterReportOrders(w, filter);
 }
 
 function computeOverviewData(w) {
-  const day = (t) => new Date(t).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-  const paid = w.orders.filter((o) => o.paid && day(o.paidAt) === day(Date.now()));
-  const metrics = {
-    paid,
-    sales: paid.reduce((s, o) => s + OrderModel.calculateTotals(o, w.settings).grandTotal, 0),
-    active: w.orders.filter((o) => !o.paid && !["CANCELLED", "REJECTED", "COMPLETED", "PAID"].includes(o.status)),
-    occupied: w.tables.filter((t) => t.isOccupied()).length,
-    lowStockCount: w.inventory.filter((i) => i.isLowStock()).length,
-  };
-  const trendBars = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date();
-    d.setDate(d.getDate() - 6 + i);
-    const targetDay = d.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-    return {
-      label: d.toLocaleDateString("en-IN", { weekday: "short", timeZone: "Asia/Kolkata" }),
-      value: w.orders
-        .filter((o) => o.paid && new Date(o.paidAt).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }) === targetDay)
-        .reduce((sum, o) => sum + OrderModel.calculateTotals(o, w.settings).grandTotal, 0),
-    };
-  });
-  const shiftTotals = [
-    ["Morning", 8, 12],
-    ["Lunch Rush", 12, 16],
-    ["Evening", 16, 20],
-    ["Dinner Rush", 20, 24],
-  ].map(([label, a, b]) => [
-    label,
-    paid
-      .filter((o) => {
-        const hour = Number(new Date(o.paidAt).toLocaleString("en-GB", { hour: "2-digit", hour12: false, timeZone: "Asia/Kolkata" }));
-        return hour >= a && hour < b;
-      })
-      .reduce((n, o) => n + OrderModel.calculateTotals(o, w.settings).grandTotal, 0),
-  ]);
-  return { metrics, trendBars, shiftTotals };
+  return DashboardMetricsService.computeOverviewData(w);
 }
 
 function renderDashboardPage() {
@@ -540,6 +500,7 @@ function initDashboardPage() {
         showSubscriptionLockoutModal(session);
         return;
       }
+      Logger.error("Dashboard", `Action "${a}" failed`, err);
       notify(ErrorHandler.format(err));
     } finally {
       if (guarded) {

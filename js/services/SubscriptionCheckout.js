@@ -33,12 +33,30 @@ export async function startSubscriptionCheckout({ planKey, restaurantId, session
 
   Logger.info("Subscription", "Creating Razorpay order", { planId: selectedPlanId, restaurantId });
   await ensureRazorpayLoaded();
-  const orderData = await callFunction("createSubscriptionPaymentOrder", {
-    planId: selectedPlanId,
-    restaurantId,
+  Logger.debug("Subscription", "Razorpay SDK ready; calling createSubscriptionPaymentOrder", { planId: selectedPlanId });
+  let orderData;
+  try {
+    orderData = await callFunction("createSubscriptionPaymentOrder", {
+      planId: selectedPlanId,
+      restaurantId,
+    });
+  } catch (err) {
+    Logger.error("Subscription", "createSubscriptionPaymentOrder failed", {
+      code: err?.code,
+      message: err?.message,
+      details: err?.details,
+    });
+    throw err;
+  }
+
+  Logger.debug("Subscription", "createSubscriptionPaymentOrder response", {
+    hasOrderId: Boolean(orderData?.orderId),
+    hasKeyId: Boolean(orderData?.keyId),
+    amount: orderData?.amount ?? orderData?.numericPrice,
   });
 
   if (!orderData?.orderId || !orderData?.keyId) {
+    Logger.error("Subscription", "Invalid orderData returned from createSubscriptionPaymentOrder", orderData);
     throw new Error("Unable to initialize subscription payment order");
   }
 
@@ -92,7 +110,10 @@ export async function startSubscriptionCheckout({ planKey, restaurantId, session
         color: "#D97706",
       },
       modal: {
-        ondismiss: () => resolve(null),
+        ondismiss: () => {
+          Logger.warn("Subscription", "Razorpay checkout dismissed by user", { planId: selectedPlanId });
+          resolve(null);
+        },
       },
     };
 
@@ -101,6 +122,11 @@ export async function startSubscriptionCheckout({ planKey, restaurantId, session
       const errMsg = resp?.error?.description || "Payment failed. Please try again.";
       Logger.error("Subscription", "Razorpay payment failed", resp?.error);
       reject(new Error(errMsg));
+    });
+    Logger.info("Subscription", "Opening Razorpay checkout modal", {
+      orderId: orderData.orderId,
+      amountPaise,
+      planId: selectedPlanId,
     });
     rzp.open();
   });
