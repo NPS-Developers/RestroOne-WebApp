@@ -1194,10 +1194,10 @@ export function renderSubscriptionBanner(activeSession, snapshot, workspace) {
       : "⛔ Restaurant Subscription Expired — POS operations are paused. Contact your owner or manager.";
     ctaLabel = "Upgrade Subscription";
   } else if (sub.bannerLevel === "urgent") {
-    text = "Urgent: Your RestroOne subscription expires in 1 day. Renew to avoid POS interruption.";
+    text = "Urgent: Your MultiRestro subscription expires in 1 day. Renew to avoid POS interruption.";
     ctaLabel = "Renew Now";
   } else {
-    text = `Reminder: ${days} days left on your RestroOne subscription. Renew early to keep operations uninterrupted.`;
+    text = `Reminder: ${days} days left on your MultiRestro subscription. Renew early to keep operations uninterrupted.`;
     ctaLabel = "Renew Subscription";
   }
 

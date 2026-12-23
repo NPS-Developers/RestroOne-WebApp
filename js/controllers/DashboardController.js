@@ -12,6 +12,7 @@ import { OrderRepository, settingsFromSource } from "../repo/OrderRepository.js"
 import { StaffRepository } from "../repo/StaffRepository.js";
 import { TableRepository } from "../repo/TableRepository.js";
 import { StorageService } from "../services/StorageService.js";
+import { startSubscriptionCheckout } from "../services/SubscriptionCheckout.js";
 import { WorkspaceCoordinator } from "../services/WorkspaceService.js";
 import { ErrorHandler } from "../utils/ErrorHandler.js";
 import { Logger } from "../utils/Logger.js";
@@ -217,7 +218,7 @@ function initDashboardPage() {
     if (!el || !session) return;
     const a = el.dataset.action;
     const id = el.dataset.id || "";
-    const guarded = ["item-progress", "transition", "request-bill", "handover", "toggle-open-status"].includes(a);
+    const guarded = ["item-progress", "transition", "request-bill", "handover", "toggle-open-status", "select-plan", "pay-subscription"].includes(a);
     if (guarded && busy) return;
     if (guarded) {
       busy = true;
@@ -418,9 +419,10 @@ function initDashboardPage() {
         notify("Table marked free");
         return;
       }
-      if (a === "select-plan") {
+      if (a === "select-plan" || a === "pay-subscription") {
         WorkspaceCoordinator.roleGuard(["Owner", "Manager"]);
-        DashboardView.openUpgradePlanModal(id, w, session, rid);
+        notify("Opening Razorpay checkout...");
+        await startSubscriptionCheckout({ planKey: id, restaurantId: rid, session });
         return;
       }
       if (a === "settings") {

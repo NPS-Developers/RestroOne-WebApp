@@ -625,7 +625,7 @@ export class DashboardView {
       `<div class="notice ${sub.isExpired ? "danger" : "warn"}">${
         sub.isExpired
           ? "Your current pass has expired. Select Monthly or Yearly below to renew and restore POS, KDS, and Billing."
-          : "Paid plans and entitlements are verified by the RestroOne backend and synced with your RestroOne Android app."
+          : "Paid plans and entitlements are verified by the MultiRestro backend and synced with your MultiRestro Android app."
       }</div>
        <div class="grid grid-3">${plans
          .map((p) => {
@@ -657,13 +657,9 @@ export class DashboardView {
     );
   }
 
-  static openUpgradePlanModal(planKey, workspace, session, restaurantId) {
+  static openUpgradePlanModal(planKey, workspace, _session, restaurantId) {
     const planLabel = planKey === "yearly" ? "Yearly License (Best Value)" : "Monthly Pass (Flexible Cycle)";
-    const outletName = workspace?.settings?.restaurantName || "RestroOne Outlet";
-    const subject = encodeURIComponent(`Subscription Upgrade (${planLabel}) - ${outletName}`);
-    const body = encodeURIComponent(
-      `Hello RestroOne Billing Team,\n\nPlease activate/renew the ${planLabel} for our outlet:\n- Restaurant: ${outletName}\n- Outlet ID: ${restaurantId}\n- Owner: ${session?.name || ""}\n- Mobile: ${session?.mobile || ""}\n`,
-    );
+    const outletName = workspace?.settings?.restaurantName || "MultiRestro Outlet";
     showModal(
       `Upgrade to ${planKey === "yearly" ? "Yearly" : "Monthly"} Plan`,
       `<div class="stack" style="gap:14px">
@@ -671,11 +667,11 @@ export class DashboardView {
         <div class="review-row"><span>Restaurant</span><strong>${esc(outletName)}</strong></div>
         <div class="review-row"><span>Outlet ID</span><strong><code>${esc(restaurantId)}</code></strong></div>
         <p class="muted" style="margin:0;font-size:13px;line-height:1.6">
-          Online web checkout is verified via the RestroOne backend. You can renew directly in the <strong>RestroOne Android Owner App</strong>, or send an instant activation request to our billing desk below.
+          Online web checkout is verified via the MultiRestro backend. Select your pass below to renew your restaurant outlet subscription instantly.
         </p>
         <div class="form-actions">
           <button type="button" class="button secondary" data-action="close">Cancel</button>
-          <a class="button" href="mailto:support@restroone.co.in?subject=${subject}&body=${body}">Request Activation via Email →</a>
+          <button type="button" class="button" data-action="pay-subscription" data-id="${esc(planKey)}">Pay &amp; Activate →</button>
         </div>
       </div>`,
     );
