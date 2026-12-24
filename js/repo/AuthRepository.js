@@ -4,6 +4,7 @@
  */
 import { auth, authSDK, callFunction, FirebaseFlags } from "../config/firebase.js";
 import { SessionResolver } from "../services/SessionResolver.js";
+import { CacheStore } from "../utils/CacheStore.js";
 import { Logger } from "../utils/Logger.js";
 import { SessionCache } from "../utils/SessionCache.js";
 import { OwnerOnboardingRepository } from "./OwnerOnboardingRepository.js";
@@ -191,9 +192,9 @@ export class AuthRepository {
     return authSDK.sendPasswordResetEmail(auth, email);
   }
 
-  static signOut() {
-    Logger.info("AuthRepo", "Clearing SessionCache and signing out of Firebase Auth");
-    SessionCache.clearAll();
+  static async signOut() {
+    Logger.info("AuthRepo", "Clearing SessionCache & IndexedDB CacheStore and signing out of Firebase Auth");
+    await CacheStore.clearAll().catch(() => {});
     if (!FirebaseFlags.enabled) return Promise.resolve();
     return authSDK.signOut(auth);
   }

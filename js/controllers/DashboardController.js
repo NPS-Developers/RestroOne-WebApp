@@ -1049,6 +1049,9 @@ function initDashboardPage() {
         initialView: view,
         allowedViews: ROLE_VIEWS[activeSession.role],
       });
+      if (view === "subscription") {
+        void WorkspaceCoordinator.setDashboardView("subscription");
+      }
       renderDashboardPage();
     },
     () => {

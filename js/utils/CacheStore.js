@@ -4,6 +4,8 @@
  * hydrate instant UI in <15ms while live Firestore listeners catch up cleanly.
  */
 import { DataCompressor } from "./Compressor.js";
+import { Logger } from "./Logger.js";
+import { SessionCache } from "./SessionCache.js";
 
 const DB_NAME = "restroone_perf_cache_v1";
 const STORE_NAME = "snapshots";
@@ -72,6 +74,7 @@ export class CacheStore {
       staff: workspace.staff || [],
       customers: (workspace.customers || []).slice(0, 120),
       plan: workspace.plan || "Account Plan",
+      subscription: workspace.subscription || null,
     };
 
     const packed = await DataCompressor.compressJsonToBytes(slimPayload);
@@ -148,5 +151,67 @@ export class CacheStore {
     } catch {
       return null;
     }
+  }
+
+  static async remove(key) {
+    if (!key) return false;
+    const rawKey = String(key);
+    const idbKeys = rawKey.startsWith("ws:")
+      ? [rawKey]
+      : rawKey.startsWith("snapshot_") || rawKey.startsWith("restaurant_")
+        ? [`ws:${rawKey.replace(/^(snapshot_|restaurant_)/, "")}`, rawKey]
+        : [`ws:${rawKey}`, rawKey];
+
+    const rid = rawKey.replace(/^(ws:|snapshot_|restaurant_)/, "");
+    if (rid) {
+      clearTimeout(lastSaveTimers.get(rid));
+      lastSaveTimers.delete(rid);
+      lastStats.delete(rid);
+      SessionCache.invalidateRestaurant(rid);
+    }
+
+    const db = await openCacheDb();
+    if (!db) return false;
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(STORE_NAME, "readwrite");
+        const store = tx.objectStore(STORE_NAME);
+        for (const k of idbKeys) store.delete(k);
+        tx.oncomplete = () => {
+          Logger.debug("CacheStore", "Removed IndexedDB snapshot entry", { key: rawKey });
+          resolve(true);
+        };
+        tx.onerror = () => resolve(false);
+      } catch {
+        resolve(false);
+      }
+    });
+  }
+
+  static async clearAll() {
+    for (const timer of lastSaveTimers.values()) clearTimeout(timer);
+    lastSaveTimers.clear();
+    lastStats.clear();
+    SessionCache.clearAll();
+    try {
+      if (typeof sessionStorage !== "undefined") sessionStorage.clear();
+    } catch {
+      /* ignore */
+    }
+    const db = await openCacheDb();
+    if (!db) return false;
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(STORE_NAME, "readwrite");
+        tx.objectStore(STORE_NAME).clear();
+        tx.oncomplete = () => {
+          Logger.info("CacheStore", "Cleared IndexedDB restroone_perf_cache_v1 and sessionStorage caches");
+          resolve(true);
+        };
+        tx.onerror = () => resolve(false);
+      } catch {
+        resolve(false);
+      }
+    });
   }
 }

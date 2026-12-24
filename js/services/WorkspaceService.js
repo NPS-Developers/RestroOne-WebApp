@@ -300,6 +300,17 @@ export const WorkspaceCoordinator = {
 
     const applyRestaurantStaticData = (settings, raw = {}) => {
       w.settings = settings;
+      const liveSub = raw?.subscription || {};
+      const currentSub = w.subscription || {};
+      const hasSubChanged =
+        liveSub.status !== currentSub.status ||
+        liveSub.expiryDateTimestamp !== currentSub.expiryDateTimestamp;
+
+      if (hasSubChanged && (currentSub.status || currentSub.expiryDateTimestamp)) {
+        console.log("🔄 [Workspace] Subscription changed in Firestore. Invalidating local IndexedDB snapshot...");
+        CacheStore.remove(`snapshot_${rid}`);
+        CacheStore.remove(`restaurant_${rid}`);
+      }
       if (raw.subscription !== undefined) w.subscription = raw.subscription;
       if (raw.subscription?.status) w.plan = raw.subscription.status;
       const res = state?.restaurants?.find((r) => r.id === rid);
@@ -312,7 +323,7 @@ export const WorkspaceCoordinator = {
         plan: w.plan,
         subscription: w.subscription || raw.subscription,
       });
-      console.log("💳 [WEB-DEBUG] Subscription status:", subStatus);
+      console.log("💳 [WEB-DEBUG] Subscription status updated:", subStatus);
       Logger.info("Workspace", "Subscription status evaluated", { rid, ...subStatus });
     };
 
@@ -462,6 +473,17 @@ export const WorkspaceCoordinator = {
     const w = WorkspaceCoordinator.getWorkspace();
     const res = await OrderRepository.fetchRestaurantSettings(rid, { forceRefresh: true });
     if (res) {
+      const liveSub = res.raw?.subscription || {};
+      const currentSub = w.subscription || {};
+      const hasSubChanged =
+        liveSub.status !== currentSub.status ||
+        liveSub.expiryDateTimestamp !== currentSub.expiryDateTimestamp;
+
+      if (hasSubChanged) {
+        console.log("🔄 [Workspace] Subscription changed in Firestore. Invalidating local IndexedDB snapshot...");
+        await CacheStore.remove(`snapshot_${rid}`);
+        await CacheStore.remove(`restaurant_${rid}`);
+      }
       w.settings = res.settings;
       if (res.raw?.subscription !== undefined) w.subscription = res.raw.subscription;
       if (res.raw?.subscription?.status) w.plan = res.raw.subscription.status;
@@ -470,6 +492,12 @@ export const WorkspaceCoordinator = {
         r.status = res.settings.operationalStatus;
         if (res.raw) r.raw = res.raw;
       }
+      const subStatus = evaluateSubscription({
+        ...(res.raw || {}),
+        plan: w.plan,
+        subscription: w.subscription || res.raw?.subscription,
+      });
+      console.log("💳 [WEB-DEBUG] Subscription status updated:", subStatus);
       emitUpdate();
     }
     return res;
@@ -477,6 +505,12 @@ export const WorkspaceCoordinator = {
   async setDashboardView(view) {
     if (!state) return;
     const rid = state.activeRestaurantId;
+    if (view === "subscription" && rid) {
+      await CacheStore.remove(`restaurant_${rid}`);
+      await CacheStore.remove(`snapshot_${rid}`);
+      await WorkspaceCoordinator.refreshRestaurantSettings();
+      return;
+    }
     if (view === "customers" && rid) {
       const w = WorkspaceCoordinator.getWorkspace();
       if (!w._customersLoaded) {
