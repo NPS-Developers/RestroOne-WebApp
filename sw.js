@@ -98,25 +98,37 @@ const BYPASS_HOSTS = [
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(SHELL_CACHE).then(async (cache) => {
-      await Promise.allSettled(
-        PRECACHE_URLS.map((url) =>
-          cache.add(new Request(url, { cache: "reload" })).catch(() => null),
-        ),
-      );
-    }).then(() => self.skipWaiting()),
+    (async () => {
+      try {
+        const cache = await caches.open(SHELL_CACHE);
+        await Promise.allSettled(
+          PRECACHE_URLS.map((url) =>
+            cache.add(new Request(url, { cache: "reload" })).catch(() => null),
+          ),
+        );
+      } catch (err) {
+        console.warn("[SW] CacheStorage unavailable during install:", err);
+      }
+      await self.skipWaiting();
+    })(),
   );
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys
-          .filter((k) => !k.startsWith(CACHE_VERSION))
-          .map((k) => caches.delete(k)),
-      ),
-    ).then(() => self.clients.claim()),
+    (async () => {
+      try {
+        const keys = await caches.keys();
+        await Promise.all(
+          keys
+            .filter((k) => !k.startsWith(CACHE_VERSION))
+            .map((k) => caches.delete(k).catch(() => false)),
+        );
+      } catch (err) {
+        console.warn("[SW] CacheStorage unavailable during activate:", err);
+      }
+      await self.clients.claim();
+    })(),
   );
 });
 
@@ -134,24 +146,42 @@ async function networkFirstNavigation(request) {
   try {
     const net = await fetch(request);
     if (net && net.ok) {
-      const cache = await caches.open(SHELL_CACHE);
-      cache.put(request, net.clone()).catch(() => {});
+      try {
+        const cache = await caches.open(SHELL_CACHE);
+        cache.put(request, net.clone()).catch(() => {});
+      } catch (err) {
+        console.warn("[SW] CacheStorage unavailable, skipping navigation cache write:", err);
+      }
     }
     return net;
-  } catch {
-    const cache = await caches.open(SHELL_CACHE);
-    const exact = await cache.match(request, { ignoreSearch: true });
-    if (exact) return exact;
-    return (await cache.match("./index.html")) || (await cache.match("./pages/auth/portals.html"));
+  } catch (netErr) {
+    try {
+      const cache = await caches.open(SHELL_CACHE);
+      const exact = await cache.match(request, { ignoreSearch: true });
+      if (exact) return exact;
+      const fallback = (await cache.match("./index.html")) || (await cache.match("./pages/auth/portals.html"));
+      if (fallback) return fallback;
+    } catch (err) {
+      console.warn("[SW] CacheStorage unavailable, falling back to direct fetch:", err);
+    }
+    throw netErr;
   }
 }
 
 async function staleWhileRevalidate(request, cacheName) {
-  const cache = await caches.open(cacheName);
-  const cached = await cache.match(request);
+  let cache = null;
+  let cached = null;
+  try {
+    cache = await caches.open(cacheName);
+    cached = await cache.match(request);
+  } catch (err) {
+    console.warn("[SW] CacheStorage unavailable, falling back to direct fetch:", err);
+    return fetch(request);
+  }
+
   const fetchPromise = fetch(request)
     .then((res) => {
-      if (res && (res.ok || res.type === "opaque")) {
+      if (cache && res && (res.ok || res.type === "opaque")) {
         cache.put(request, res.clone()).catch(() => {});
       }
       return res;
@@ -164,12 +194,19 @@ async function staleWhileRevalidate(request, cacheName) {
 }
 
 async function cacheFirstMedia(request) {
-  const cache = await caches.open(IMAGE_CACHE);
-  const cached = await cache.match(request);
-  if (cached) return cached;
+  let cache = null;
+  try {
+    cache = await caches.open(IMAGE_CACHE);
+    const cached = await cache.match(request);
+    if (cached) return cached;
+  } catch (err) {
+    console.warn("[SW] CacheStorage unavailable, falling back to direct fetch:", err);
+    return fetch(request);
+  }
+
   try {
     const net = await fetch(request);
-    if (net && (net.ok || net.type === "opaque")) {
+    if (cache && net && (net.ok || net.type === "opaque")) {
       cache.put(request, net.clone()).catch(() => {});
     }
     return net;

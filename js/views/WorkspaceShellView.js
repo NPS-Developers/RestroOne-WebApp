@@ -91,7 +91,9 @@ export function renderSubscriptionBanner(activeSession, snapshot, workspace) {
     plan: workspace?.plan,
     subscription: workspace?.subscription || activeRestRaw.subscription,
   });
-  if (sub.bannerLevel === "none") return "";
+  if (!sub.isExpired && (!sub.bannerLevel || sub.bannerLevel === "none" || sub.bannerLevel === "active")) {
+    return "";
+  }
 
   const isOwnerOrManager = ["Owner", "Manager"].includes(activeSession.role);
   const days = Math.max(0, Number(sub.daysRemaining ?? 0));

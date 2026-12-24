@@ -174,15 +174,19 @@ export class OrderRepository {
       }
     } else {
       const restaurantIds = [...new Set([profile.restaurantId, ...(profile.restaurantIds || [])].filter(Boolean))];
-      const readFast = async (rId) => {
+      const readFresh = async (rId) => {
         const ref = f.doc(db, OrderRepositoryPaths.restaurant(rId));
-        if (f.getDocFromCache) {
-          const cached = await f.getDocFromCache(ref).catch(() => null);
-          if (cached?.exists()) return cached;
+        try {
+          const snap = await f.getDoc(ref);
+          if (snap?.exists()) return snap;
+        } catch {
+          if (f.getDocFromCache) {
+            return f.getDocFromCache(ref).catch(() => null);
+          }
         }
-        return f.getDoc(ref).catch(() => null);
+        return null;
       };
-      const docs = await Promise.all(restaurantIds.map(readFast));
+      const docs = await Promise.all(restaurantIds.map(readFresh));
       docs.filter((d) => d?.exists()).forEach((d) => docMap.set(d.id, d));
     }
 

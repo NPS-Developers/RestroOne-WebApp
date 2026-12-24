@@ -3,13 +3,19 @@
  * Evaluates `restaurants/{restaurantId}.subscription` and enforces read-only lockout when expired.
  */
 
-function toMillis(val) {
-  if (!val) return 0;
-  if (typeof val === "number") return Number.isFinite(val) ? val : 0;
-  if (typeof val?.toMillis === "function") return val.toMillis();
-  if (typeof val?.seconds === "number") return val.seconds * 1000;
-  const parsed = Date.parse(String(val));
-  return Number.isFinite(parsed) ? parsed : 0;
+function parseExpiryMs(rawExpiry, nowMs = Date.now()) {
+  if (!rawExpiry) return nowMs + 30 * 24 * 60 * 60 * 1000;
+  if (typeof rawExpiry === "number") return Number.isFinite(rawExpiry) ? rawExpiry : nowMs;
+  if (typeof rawExpiry === "string") {
+    const trimmed = rawExpiry.trim();
+    if (/^\d+$/.test(trimmed)) return parseInt(trimmed, 10) || nowMs;
+    const parsed = Date.parse(trimmed);
+    return Number.isFinite(parsed) ? parsed : nowMs;
+  }
+  if (typeof rawExpiry?.toMillis === "function") return rawExpiry.toMillis();
+  if (typeof rawExpiry?.toDate === "function") return rawExpiry.toDate().getTime();
+  if (typeof rawExpiry?.seconds === "number") return rawExpiry.seconds * 1000;
+  return nowMs;
 }
 
 export class SubscriptionExpiredError extends Error {
@@ -28,60 +34,60 @@ export function isSubscriptionExpiredError(err) {
   return msg.includes("SUBSCRIPTION_EXPIRED");
 }
 
+const PAID_ACTIVE_STATUSES = new Set([
+  "ACTIVE_YEARLY",
+  "YEARLY",
+  "ACTIVE_MONTHLY",
+  "MONTHLY",
+  "ACTIVE",
+  "PAID",
+]);
+
 /**
  * Evaluates restaurant subscription status & remaining days.
  * @param {object} source - Workspace or raw restaurant document
  * @param {number} [nowMs=Date.now()]
- * @returns {{ isExpired: boolean, status: string, daysRemaining: number|null, expiryMs: number, bannerLevel: "none"|"warning"|"urgent"|"expired", planLabel: string }}
+ * @returns {{ isExpired: boolean, status: string, daysRemaining: number, expiryMs: number, bannerLevel: "active"|"expired", planLabel: string }}
  */
 export function evaluateSubscription(source = {}, nowMs = Date.now()) {
   const sub = source?.subscription || {};
-  const status = String(sub.status || source?.subscriptionStatus || source?.plan || "")
+  const rawStatus = String(sub.status || source?.subscriptionStatus || source?.plan || "TRIAL")
     .trim()
     .toUpperCase();
 
-  const expiryMs = toMillis(
+  const rawExpiry =
     sub.expiryDateTimestamp ??
-      sub.expiryDate ??
-      sub.endDate ??
-      sub.trialEndsAt ??
-      source?.expiryDateTimestamp ??
-      source?.trialEndsAt,
-  );
+    sub.expiryMs ??
+    sub.expiryDate ??
+    sub.endDate ??
+    sub.trialEndsAt ??
+    source?.expiryDateTimestamp ??
+    source?.trialEndsAt;
 
-  const rawTrialDays = sub.trialDaysRemaining ?? source?.trialDaysRemaining;
-  const hasTrialDays = rawTrialDays !== undefined && rawTrialDays !== null && rawTrialDays !== "";
-  const explicitDays = hasTrialDays ? Number(rawTrialDays) : null;
-  const computedDays = expiryMs > 0 ? Math.ceil((expiryMs - nowMs) / 86400000) : null;
+  const expiryMs = parseExpiryMs(rawExpiry, nowMs);
+  const daysRemaining = expiryMs > nowMs ? Math.ceil((expiryMs - nowMs) / (1000 * 60 * 60 * 24)) : 0;
+  const isPaidStatus = PAID_ACTIVE_STATUSES.has(rawStatus);
 
-  let daysRemaining = null;
-  if (Number.isFinite(explicitDays) && Number.isFinite(computedDays)) {
-    daysRemaining = Math.min(explicitDays, computedDays);
-  } else if (Number.isFinite(explicitDays)) {
-    daysRemaining = explicitDays;
-  } else if (Number.isFinite(computedDays)) {
-    daysRemaining = computedDays;
-  }
+  let isExpired = false;
+  let evaluatedStatus = rawStatus;
 
-  const isExpired =
-    status === "EXPIRED" ||
-    (expiryMs > 0 && expiryMs <= nowMs) ||
-    (status === "TRIAL" && daysRemaining !== null && daysRemaining <= 0);
-
-  let bannerLevel = "none";
-  if (isExpired) {
-    bannerLevel = "expired";
-  } else if (daysRemaining !== null) {
-    if (daysRemaining <= 1) bannerLevel = "urgent";
-    else if (daysRemaining <= 5) bannerLevel = "warning";
+  if (isPaidStatus) {
+    isExpired = expiryMs <= nowMs;
+    evaluatedStatus = isExpired ? "EXPIRED" : rawStatus;
+  } else if (rawStatus === "TRIAL" || rawStatus === "ACTIVE_TRIAL") {
+    isExpired = daysRemaining <= 0 || expiryMs <= nowMs;
+    evaluatedStatus = isExpired ? "EXPIRED" : "TRIAL";
+  } else {
+    isExpired = true;
+    evaluatedStatus = "EXPIRED";
   }
 
   return {
     isExpired,
-    status: status || "TRIAL",
+    status: evaluatedStatus,
     daysRemaining,
     expiryMs,
-    bannerLevel,
-    planLabel: sub.planName || sub.plan || status || "Account Plan",
+    bannerLevel: isExpired ? "expired" : "active",
+    planLabel: sub.planName || sub.planId || sub.plan || evaluatedStatus || "Account Plan",
   };
 }
