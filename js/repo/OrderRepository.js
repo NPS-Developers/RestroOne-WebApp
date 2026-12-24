@@ -174,19 +174,15 @@ export class OrderRepository {
       }
     } else {
       const restaurantIds = [...new Set([profile.restaurantId, ...(profile.restaurantIds || [])].filter(Boolean))];
-      const readFresh = async (rId) => {
+      const readFast = async (rId) => {
         const ref = f.doc(db, OrderRepositoryPaths.restaurant(rId));
-        try {
-          const snap = await f.getDoc(ref);
-          if (snap?.exists()) return snap;
-        } catch {
-          if (f.getDocFromCache) {
-            return f.getDocFromCache(ref).catch(() => null);
-          }
+        if (f.getDocFromCache) {
+          const cached = await f.getDocFromCache(ref).catch(() => null);
+          if (cached?.exists()) return cached;
         }
-        return null;
+        return f.getDoc(ref).catch(() => null);
       };
-      const docs = await Promise.all(restaurantIds.map(readFresh));
+      const docs = await Promise.all(restaurantIds.map(readFast));
       docs.filter((d) => d?.exists()).forEach((d) => docMap.set(d.id, d));
     }
 
@@ -276,7 +272,7 @@ export class OrderRepository {
 
     if (onCompleted) {
       unsubs.push(f.onSnapshot(
-        f.query(f.collection(db, `${base}/completed_orders`), f.orderBy("completedAt", "desc"), f.limit(100)),
+        f.query(f.collection(db, `${base}/completed_orders`), f.orderBy("completedAt", "desc"), f.limit(40)),
         (snap) => onCompleted(snap.docs.map((d) => OrderModel.fromFirestore(d))),
         wrapErr("completed_orders"),
       ));
@@ -333,7 +329,7 @@ export class OrderRepository {
 
     if (onLogs) {
       unsubs.push(f.onSnapshot(
-        f.query(f.collection(db, `${base}/logs`), f.orderBy("createdAt", "desc"), f.limit(100)),
+        f.query(f.collection(db, `${base}/logs`), f.orderBy("createdAt", "desc"), f.limit(40)),
         (snap) =>
           onLogs(
             snap.docs

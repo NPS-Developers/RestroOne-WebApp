@@ -7,6 +7,7 @@ import { AppRoleConstants } from "../constants/AppRoleConstants.js";
 import { DEFAULT_ROLE_MAP } from "../models/StaffModel.js";
 import { UserModel } from "../models/UserModel.js";
 import { Logger } from "../utils/Logger.js";
+import { SessionCache } from "../utils/SessionCache.js";
 
 export class SessionResolver {
   static async resolve(user, hints = {}) {
@@ -18,23 +19,27 @@ export class SessionResolver {
     });
     const f = firestoreSDK;
     const hasProfileHint = Boolean(hints.userProfile && typeof hints.userProfile === "object");
+    const cachedSession = !hasProfileHint && !hints.staffProfile ? SessionCache.get(`session_model_${user.uid}`) : null;
+    if (cachedSession) {
+      console.log("⚡ [WEB-DEBUG] Fast-Load: Serving resolved session from 5-min session cache (0 Firestore reads)");
+      Logger.debug("AuthRepo", "Returning resolved session from 5-min SessionCache", { uid: user.uid, role: cachedSession.role });
+      return new UserModel(cachedSession);
+    }
+
     const userDocRef = f.doc(db, "users", user.uid);
-    const readCachedUser = async () => {
-      if (f.getDocFromCache) {
-        const cached = await f.getDocFromCache(userDocRef).catch(() => null);
-        if (cached?.exists()) {
-          f.getDoc(userDocRef).catch(() => null);
-          return cached;
+    const readUserDoc = async () => {
+      return f.getDoc(userDocRef).catch(async (err) => {
+        if (f.getDocFromCache) {
+          const cached = await f.getDocFromCache(userDocRef).catch(() => null);
+          if (cached?.exists()) return cached;
         }
-      }
-      return f.getDoc(userDocRef).catch((err) => {
         Logger.warn("AuthRepo", "Failed to read users/{uid} doc", { uid: user.uid, code: err?.code, message: err?.message });
         return null;
       });
     };
     const [token, userDoc] = await Promise.all([
       user.getIdTokenResult(),
-      hasProfileHint ? Promise.resolve(null) : readCachedUser(),
+      hasProfileHint ? Promise.resolve(null) : readUserDoc(),
     ]);
     let profile = null;
     let staffDocId = "";
@@ -272,6 +277,9 @@ export class SessionResolver {
       staffDocId: sessionModel.staffDocId || undefined,
       isSetupComplete: sessionModel.isSetupComplete,
     });
+    if (!hints.staffProfile) {
+      SessionCache.set(`session_model_${user.uid}`, sessionModel);
+    }
     return sessionModel;
   }
 }

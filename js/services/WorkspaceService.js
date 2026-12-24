@@ -96,7 +96,7 @@ const emitUpdate = (immediate = false) => {
   const inBurst = !immediate && Date.now() < burstCoalesceUntil;
   if (inBurst) {
     if (batchTimer) return;
-    batchTimer = setTimeout(flushUpdate, 18);
+    batchTimer = setTimeout(flushUpdate, 140);
     return;
   }
   if (batchTimer) {
@@ -227,7 +227,7 @@ export const WorkspaceCoordinator = {
     }
 
     WorkspaceCoordinator.stopListeners();
-    burstCoalesceUntil = Date.now() + 130;
+    burstCoalesceUntil = Date.now() + 400;
     if (!rid || typeof rid !== "string" || !state?.workspaces?.[rid]) {
       Logger.warn("Workspace", "Skipping listeners: invalid or missing activeRestaurantId", { rid });
       return;

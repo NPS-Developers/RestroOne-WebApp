@@ -64,7 +64,9 @@ export class TableRepository {
         nextFloors.forEach((floor) => floors.set(floor.id, floor));
         const floorRecords = [...floors.values()].sort((a, b) => a.display - b.display);
         onFloors(floorRecords);
-        emitTables();
+        if (!floorRecords.length || tableSnapshots.size >= floorRecords.length) {
+          emitTables();
+        }
 
         if (!floorRecords.length) {
           return;
