@@ -7,7 +7,16 @@ export class PhoneFormatter {
     const cleanDigits = String(phone || "").replace(/\D/g, "");
     if (cleanDigits.length === 10) return `+91${cleanDigits}`;
     if (cleanDigits.length === 12 && cleanDigits.startsWith("91")) return `+${cleanDigits}`;
+    if (cleanDigits.length > 10 && cleanDigits.endsWith(cleanDigits.slice(-10))) {
+      const last10 = cleanDigits.slice(-10);
+      if (/^[6-9]\d{9}$/.test(last10) && cleanDigits.startsWith("91")) return `+91${last10}`;
+    }
     return String(phone || "").trim();
+  }
+
+  /** Format mobile/contact number in Indian E.164 (`+91XXXXXXXXXX`) for Firestore storage. */
+  static formatE164(phone) {
+    return PhoneFormatter.format(phone);
   }
 
   /** Format mobile/contact number with a space (`+91 xxxxxxxxxx`) matching Android schema. */

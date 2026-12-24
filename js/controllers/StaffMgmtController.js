@@ -9,6 +9,7 @@ import { AuthRepository } from "../repo/AuthRepository.js";
 import { StaffRepository } from "../repo/StaffRepository.js";
 import { ErrorHandler } from "../utils/ErrorHandler.js";
 import { Logger } from "../utils/Logger.js";
+import { PhoneFormatter } from "../utils/PhoneFormatter.js";
 import { isSubscriptionExpiredError } from "../services/SubscriptionGuard.js";
 import { ROLE_PERMISSION_PRESETS, StaffView } from "../views/StaffView.js";
 import {
@@ -62,8 +63,10 @@ function initStaffPage() {
     getSnapshot: () => WorkspaceCoordinator.getSnapshot(),
     getWorkspace: () => WorkspaceCoordinator.getWorkspace(),
     onSignOut: async () => {
-      await AuthRepository.signOut();
+      WorkspaceCoordinator.disconnect();
+      if (typeof sessionStorage !== "undefined") sessionStorage.clear();
       localStorage.removeItem("restroone_staff_permissions");
+      await AuthRepository.signOut();
     },
     onSwitchRestaurant: async (id) => {
       await WorkspaceCoordinator.switchRestaurant(id);
@@ -243,7 +246,7 @@ function initStaffPage() {
         staffId: val("staffId") || existing?.staffId || undefined,
         role: val("role"),
         department: val("department") || existing?.department || "Floor",
-        mobile: val("mobile"),
+        mobile: val("mobile") ? PhoneFormatter.format(val("mobile")) : "",
         email: val("email"),
         shift: val("shift"),
         salary: numVal("salary"),

@@ -6,6 +6,7 @@ import { db, firestoreSDK } from "../config/firebase.js";
 import { TableModel } from "../models/TableModel.js";
 import { OrderModel } from "../models/OrderModel.js";
 import { DataCompressor } from "../utils/Compressor.js";
+import { Logger } from "../utils/Logger.js";
 
 const num = (v) => Number(String(v ?? 0).replace(/[^0-9.\-]/g, "")) || 0;
 
@@ -79,6 +80,10 @@ export class TableRepository {
               emitTables();
             },
             (err) => {
+              if (err?.code === "permission-denied" || err?.code === "unauthenticated") {
+                Logger.warn("TableRepo", `Floor tables listener stopped gracefully (${err.code})`, { rid, floorId: fl.id });
+                return;
+              }
               if (active && onError) onError(err);
             },
           );
@@ -86,6 +91,10 @@ export class TableRepository {
         }
       },
       (err) => {
+        if (err?.code === "permission-denied" || err?.code === "unauthenticated") {
+          Logger.warn("TableRepo", `Floors listener stopped gracefully (${err.code})`, { rid });
+          return;
+        }
         if (active && onError) onError(err);
       },
     );

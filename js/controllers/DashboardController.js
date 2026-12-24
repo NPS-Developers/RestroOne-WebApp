@@ -17,7 +17,9 @@ import { startSubscriptionCheckout } from "../services/SubscriptionCheckout.js";
 import { WorkspaceCoordinator } from "../services/WorkspaceService.js";
 import { ErrorHandler } from "../utils/ErrorHandler.js";
 import { Logger } from "../utils/Logger.js";
+import { PhoneFormatter } from "../utils/PhoneFormatter.js";
 import { ReportExportHelper } from "../utils/ReportExportHelper.js";
+import { SessionCache } from "../utils/SessionCache.js";
 import { ThermalPrinter } from "../utils/ThermalPrinter.js";
 import { isSubscriptionExpiredError } from "../services/SubscriptionGuard.js";
 import { CustomerView } from "../views/CustomerView.js";
@@ -158,8 +160,11 @@ function initDashboardPage() {
     getSnapshot: () => WorkspaceCoordinator.getSnapshot(),
     getWorkspace: () => WorkspaceCoordinator.getWorkspace(),
     onSignOut: async () => {
-      await AuthRepository.signOut();
+      WorkspaceCoordinator.disconnect();
+      SessionCache.clearAll();
+      if (typeof sessionStorage !== "undefined") sessionStorage.clear();
       localStorage.removeItem("restroone_staff_permissions");
+      await AuthRepository.signOut();
     },
     onSwitchRestaurant: async (id) => {
       await WorkspaceCoordinator.switchRestaurant(id);
@@ -739,38 +744,47 @@ function initDashboardPage() {
             gstDocUrl = await StorageService.uploadLegalDocument(rid, "gst", gstDocFile);
           }
         }
-        await OrderRepository.saveSettings(rid, {
+        const normalizedPhone = s.phone ? PhoneFormatter.format(s.phone) : "";
+        const normalizedOwnerMobile = s.ownerMobile ? PhoneFormatter.format(s.ownerMobile) : normalizedPhone;
+        const normalizedWhatsapp = s.whatsappNumber ? PhoneFormatter.format(s.whatsappNumber) : "";
+        const settingsPayload = {
+          restaurantId: rid,
           restaurantName: s.restaurantName,
-          businessType: s.businessType || "Restaurant",
           ownerName: s.ownerName,
-          contactPhone: s.phone,
-          address: s.address,
-          gstNumber: s.gstin,
-          fssaiNumber: s.fssai,
-          fssaiDocUrl,
-          gstDocUrl,
-          managerPin: s.managerPin || "",
-          upiId: s.upiId || "",
-          upiQrUrl,
-          ...(logoUrl ? { restaurantLogoUri: logoUrl, logoUrl } : {}),
+          ownerMobile: normalizedOwnerMobile,
+          mobile: normalizedOwnerMobile,
+          phone: normalizedPhone,
+          ownerProfile: {
+            ownerFullName: s.ownerName || "",
+            ownerEmail: s.ownerEmail || "",
+            ownerMobile: normalizedOwnerMobile,
+          },
+          restaurantProfile: {
+            restaurantName: s.restaurantName,
+            businessType: s.businessType || "Restaurant",
+            ...(logoUrl ? { restaurantLogoUri: logoUrl } : {}),
+          },
           operatingDetails: {
             openingTime: s.openingTime || "09:00",
             closingTime: s.closingTime || "23:00",
             openDays: s.openDays || "7 / 7",
           },
           addressInfo: {
-            whatsappNumber: s.whatsappNumber || "",
+            address: s.address || "",
+            contactNumber: normalizedPhone,
+            whatsappNumber: normalizedWhatsapp,
           },
-          chargeTaxOnBills: s.taxEnabled,
-          defaultTaxRate: String(s.taxRate),
-          priceIncludesTax: s.inclusiveTax,
           taxSettings: {
-            chargeTaxOnBills: s.taxEnabled,
-            defaultTaxRate: s.taxRate,
-            gstNumber: s.gstin,
-            fssaiNumber: s.fssai,
-            priceIncludesTax: s.inclusiveTax,
+            chargeTaxOnBills: Boolean(s.taxEnabled),
+            defaultTaxRate: Number(s.taxRate) || 0,
+            gstNumber: s.gstin || "",
+            panNumber: s.panNumber || "",
+            fssaiNumber: s.fssai || "",
+            fssaiExpiryDate: s.fssaiExpiryDate || "",
             taxLabel: s.taxLabel || "GST",
+            priceIncludesTax: Boolean(s.inclusiveTax),
+            ...(fssaiDocUrl ? { fssaiDocUrl } : {}),
+            ...(gstDocUrl ? { gstDocUrl } : {}),
           },
           billingPrinterSettings: {
             invoicePrefix: s.receiptPrefix,
@@ -790,6 +804,7 @@ function initDashboardPage() {
             autoPrintKot: Boolean(s.autoPrintKot),
             autoCutPaper: s.autoCutPaper !== false,
             openCashDrawer: Boolean(s.openCashDrawer),
+            ...(logoUrl ? { restaurantLogoUri: logoUrl } : {}),
             showLogoOnReceipts: s.showLogo,
             showGstinOnReceipt: s.showGstinOnReceipt !== false,
             showFssaiOnReceipt: s.showFssaiOnReceipt !== false,
@@ -816,23 +831,19 @@ function initDashboardPage() {
             roundOffTotal: Boolean(s.roundOffTotal),
             maxDiscountPercent: Number(s.maxDiscountPercent ?? 100),
             defaultOrderType: s.defaultOrderType || "Dine In",
+            managerPin: s.managerPin || "",
           },
-          serviceChargeEnabled: s.serviceEnabled,
-          serviceChargePercent: s.serviceRate,
-          serviceChargeLabel: s.serviceLabel || "Service Charge",
-          serviceChargeDineInOnly: s.dineInOnly,
-          serviceChargeApplyTax: s.serviceTax,
           serviceChargeSettings: {
-            enabled: s.serviceEnabled,
-            percent: s.serviceRate,
-            dineInOnly: s.dineInOnly,
-            applyTax: s.serviceTax,
+            enabled: Boolean(s.serviceEnabled),
+            percent: Number(s.serviceRate) || 0,
             label: s.serviceLabel || "Service Charge",
+            dineInOnly: Boolean(s.dineInOnly),
+            applyTax: Boolean(s.serviceTax),
           },
           upiSettings: {
-            upiId: s.upiId,
-            upiQrUrl,
-            payeeName: s.upiPayeeName || s.restaurantName,
+            upiId: s.upiId || "",
+            upiQrUrl: upiQrUrl || "",
+            payeeName: s.upiPayeeName || s.restaurantName || "",
             acceptedMethods: s.acceptedMethods || ["Cash", "UPI", "Card", "Wallet"],
           },
           qrSettings: {
@@ -844,8 +855,21 @@ function initDashboardPage() {
           kitchenSettings: {
             kotAlertMinutes: Number(s.kotAlertMinutes) || 15,
           },
-        });
+        };
+        await OrderRepository.saveSettings(rid, settingsPayload);
+        w.settings = {
+          ...w.settings,
+          ...s,
+          phone: normalizedPhone,
+          ownerMobile: normalizedOwnerMobile,
+          whatsappNumber: normalizedWhatsapp,
+          logoUrl,
+          upiQrUrl,
+          fssaiDocUrl,
+          gstDocUrl,
+        };
         closeModal();
+        renderDashboardPage();
         notify("Settings saved");
       }
     } catch (err) {

@@ -236,14 +236,17 @@ function initOwnerAuthPages() {
         const identifier = val("identifier");
         const password = val("password");
         if (!identifier) throw new Error("Enter your 10-digit phone number");
-        if (!/^\d{10}$/.test(identifier)) throw new Error("Enter a valid 10-digit phone number");
+        const { e164 } = PhoneFormatter.normalize(identifier);
+        if (!PhoneFormatter.isValidIndianMobile(e164)) {
+          throw new Error("Enter a valid 10-digit Indian mobile number");
+        }
         if (!password) throw new Error("Enter your password");
         localStorage.setItem("restroone-last-portal", "owner");
         Logger.info("Auth", "Owner sign-in attempt", {
           method: "mobile",
-          identifier,
+          identifier: e164,
         });
-        const userData = await AuthRepository.loginOwnerByMobile(PhoneFormatter.format(identifier), password);
+        const userData = await AuthRepository.loginOwnerByMobile(e164, password);
         const target = landingPageFor(userData);
         Logger.success("Auth", "Owner signed in; redirecting", {
           uid: userData.uid,
@@ -301,7 +304,7 @@ function initOwnerAuthPages() {
 
         const profileToRegister = pendingSignupProfile || {
           fullName: result.user.displayName || "",
-          mobile: result.user.phoneNumber || "",
+          mobile: PhoneFormatter.format(result.user.phoneNumber || ""),
           digits10: String(result.user.phoneNumber || "").replace(/\D/g, "").slice(-10),
           email: "",
           password: "",

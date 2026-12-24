@@ -7,6 +7,7 @@ import { db, firestoreSDK, callFunction } from "../config/firebase.js";
 import { OrderModel } from "../models/OrderModel.js";
 import { DataCompressor } from "../utils/Compressor.js";
 import { Logger } from "../utils/Logger.js";
+import { SessionCache } from "../utils/SessionCache.js";
 import { TableRepository } from "./TableRepository.js";
 
 const lastSavedSettingsHash = new Map();
@@ -42,26 +43,31 @@ export function settingsFromSource(d = {}) {
   const upi = d.upiSettings || {};
   return {
     restaurantName: d.restaurantName || d.name || profile.restaurantName || "Restaurant",
-    displayName: d.displayName || d.restaurantName || "Restaurant",
-    businessType: d.businessType || "Restaurant",
-    ownerName: d.ownerName || owner.ownerFullName || "",
-    phone: profile.contactPhone || d.contactPhone || d.phone || d.ownerPhone || "",
+    displayName: d.displayName || profile.displayName || d.restaurantName || "Restaurant",
+    businessType: profile.businessType || d.businessType || "Restaurant",
+    ownerName: owner.ownerFullName || d.ownerName || "",
+    ownerEmail: owner.ownerEmail || d.ownerEmail || "",
+    ownerMobile: owner.ownerMobile || d.ownerMobile || "",
+    phone: address.contactNumber || profile.contactPhone || d.contactPhone || d.phone || d.ownerPhone || "",
     whatsappNumber: address.whatsappNumber || d.whatsappNumber || "",
     address:
+      address.address ||
       d.address ||
       [address.addressLine1, address.city, address.state, address.pincode].filter(Boolean).join(", "),
     currency: "INR",
     gstin: tax.gstNumber || d.gstNumber || "",
+    panNumber: tax.panNumber || d.panNumber || "",
     fssai: tax.fssaiNumber || d.fssaiNumber || "",
+    fssaiExpiryDate: tax.fssaiExpiryDate || d.fssaiExpiryDate || "",
     taxLabel: tax.taxLabel || "GST",
     taxEnabled: tax.chargeTaxOnBills ?? d.chargeTaxOnBills ?? d.taxEnabled ?? false,
     taxRate: num(tax.defaultTaxRate ?? d.defaultTaxRate ?? d.taxRate ?? 5),
     inclusiveTax: tax.priceIncludesTax ?? d.priceIncludesTax ?? d.taxInclusive ?? false,
-    serviceEnabled: d.serviceChargeEnabled ?? service.enabled ?? false,
-    serviceRate: num(d.serviceChargePercent ?? service.percent ?? 5),
-    serviceLabel: d.serviceChargeLabel || service.label || "Service Charge",
-    serviceTax: d.serviceChargeApplyTax ?? service.applyTax ?? false,
-    dineInOnly: d.serviceChargeDineInOnly ?? service.dineInOnly ?? false,
+    serviceEnabled: service.enabled ?? d.serviceChargeEnabled ?? false,
+    serviceRate: num(service.percent ?? d.serviceChargePercent ?? 5),
+    serviceLabel: service.label || d.serviceChargeLabel || "Service Charge",
+    serviceTax: service.applyTax ?? d.serviceChargeApplyTax ?? false,
+    dineInOnly: service.dineInOnly ?? d.serviceChargeDineInOnly ?? false,
     receiptPrefix: bill.invoicePrefix || d.invoicePrefix || "INV-",
     startingInvoiceNumber: num(bill.startingInvoiceNumber ?? d.startingInvoiceNumber ?? 1) || 1,
     kotPrefix: bill.kotPrefix || "KOT-",
@@ -80,7 +86,7 @@ export function settingsFromSource(d = {}) {
     autoCutPaper: bill.autoCutPaper ?? true,
     openCashDrawer: bill.openCashDrawer ?? false,
     showWaiterName: bill.showWaiterName ?? true,
-    logoUrl: d.restaurantLogoUri || d.logoUrl || "",
+    logoUrl: profile.restaurantLogoUri || bill.restaurantLogoUri || d.restaurantLogoUri || d.logoUrl || "",
     showLogo: bill.showLogoOnReceipts ?? true,
     showGstinOnReceipt: bill.showGstinOnReceipt ?? true,
     showFssaiOnReceipt: bill.showFssaiOnReceipt ?? bill.showGstinOnReceipt ?? true,
@@ -101,12 +107,12 @@ export function settingsFromSource(d = {}) {
     showRateColumn: bill.showRateColumn ?? true,
     showBillItemNotes: bill.showBillItemNotes ?? false,
     showPoweredBy: bill.showPoweredBy ?? true,
-    upiId: d.upiId || upi.upiId || "",
-    upiQrUrl: d.upiQrUrl || upi.upiQrUrl || "",
+    upiId: upi.upiId || d.upiId || "",
+    upiQrUrl: upi.upiQrUrl || d.upiQrUrl || "",
     upiPayeeName: upi.payeeName || d.restaurantName || "",
-    fssaiDocUrl: d.fssaiDocUrl || "",
-    gstDocUrl: d.gstDocUrl || "",
-    managerPin: String(d.managerPin || ""),
+    fssaiDocUrl: tax.fssaiDocUrl || d.fssaiDocUrl || "",
+    gstDocUrl: tax.gstDocUrl || d.gstDocUrl || "",
+    managerPin: String(billingRules.managerPin ?? d.managerPin ?? ""),
     acceptedMethods: Array.isArray(upi.acceptedMethods) && upi.acceptedMethods.length
       ? upi.acceptedMethods
       : ["Cash", "UPI", "Card", "Wallet"],
@@ -130,7 +136,20 @@ export function settingsFromSource(d = {}) {
 }
 
 export class OrderRepository {
-  static async fetchAuthorizedRestaurants(profile) {
+  static async fetchAuthorizedRestaurants(profile, { forceRefresh = false } = {}) {
+    if (!forceRefresh && profile?.uid) {
+      const cachedList = SessionCache.getAuthorizedRestaurants(profile.uid);
+      if (Array.isArray(cachedList) && cachedList.length) {
+        console.log("⚡ [WEB-DEBUG] Fast-Load: Serving details from 5-min session cache (0 Firestore reads)");
+        Logger.debug("OrderRepo", "Returning authorized restaurants from 5-min sessionStorage cache (0 Firestore reads)", {
+          uid: profile.uid,
+          count: cachedList.length,
+        });
+        return cachedList;
+      }
+    }
+
+    console.debug("🌐 [WEB-DEBUG] Fetching fresh data from Firestore...", { scope: "authorizedRestaurants", uid: profile?.uid });
     const f = firestoreSDK;
     const docMap = new Map();
 
@@ -167,19 +186,47 @@ export class OrderRepository {
       docs.filter((d) => d?.exists()).forEach((d) => docMap.set(d.id, d));
     }
 
-    return [...docMap.values()]
+    const list = [...docMap.values()]
       .map((docSnap) => {
         const d = docSnap.data();
         return {
           id: docSnap.id,
           name: d.restaurantName || d.name || d.restaurantProfile?.restaurantName || "Restaurant",
-          owner: d.ownerName || "",
+          owner: d.ownerProfile?.ownerFullName || d.ownerName || "",
           status: String(d.status || "Active").toUpperCase(),
           createdAt: millis(d.createdAt || d.timestamp),
           raw: d,
         };
       })
       .filter((r) => !["DISABLED", "DELETED", "SUSPENDED"].includes(r.status));
+
+    if (profile?.uid && list.length) {
+      SessionCache.setAuthorizedRestaurants(profile.uid, list);
+      for (const r of list) {
+        if (r.raw) SessionCache.setRestaurant(r.id, r.raw);
+      }
+    }
+    return list;
+  }
+
+  static async fetchRestaurantSettings(rid, { forceRefresh = false } = {}) {
+    if (!forceRefresh) {
+      const cachedRaw = SessionCache.getRestaurant(rid);
+      if (cachedRaw) {
+        console.log("⚡ [WEB-DEBUG] Fast-Load: Serving details from 5-min session cache (0 Firestore reads)");
+        Logger.debug("OrderRepo", "Returning restaurant settings from 5-min sessionStorage cache (0 Firestore reads)", { rid });
+        return { raw: cachedRaw, settings: settingsFromSource(cachedRaw), fromCache: true };
+      }
+    }
+    const f = firestoreSDK;
+    console.debug("🌐 [WEB-DEBUG] Fetching fresh data from Firestore...", { scope: "restaurantSettings", rid, forceRefresh });
+    Logger.debug("OrderRepo", "Fetching restaurant settings from Firestore", { rid, forceRefresh });
+    const snap = await f.getDoc(f.doc(db, OrderRepositoryPaths.restaurant(rid)));
+    if (!snap.exists()) return null;
+    const raw = snap.data();
+    SessionCache.setRestaurant(rid, raw);
+    Logger.info("OrderRepo", "Loaded & cached restaurant settings from Firestore", { rid });
+    return { raw, settings: settingsFromSource(raw), fromCache: false };
   }
 
   static watchRestaurantData(
@@ -190,17 +237,28 @@ export class OrderRepository {
     const f = firestoreSDK;
     const base = OrderRepositoryPaths.restaurant(rid);
     const wrapErr = (label) => (err) => {
+      if (err?.code === "permission-denied" || err?.code === "unauthenticated") {
+        Logger.warn("OrderRepo", `Listener ${label} stopped gracefully (${err.code})`, { rid });
+        return;
+      }
       if (onError) onError(err, label);
     };
-    const unsubs = [
-      f.onSnapshot(
-        f.doc(db, base),
-        (snap) => {
-          if (snap.exists()) onSettings(settingsFromSource(snap.data()), snap.data());
-        },
-        wrapErr("restaurant_settings"),
-      ),
-    ];
+    const unsubs = [];
+    if (onSettings) {
+      unsubs.push(
+        f.onSnapshot(
+          f.doc(db, base),
+          (snap) => {
+            if (snap.exists()) {
+              const raw = snap.data();
+              SessionCache.setRestaurant(rid, raw);
+              onSettings(settingsFromSource(raw), raw);
+            }
+          },
+          wrapErr("restaurant_settings"),
+        ),
+      );
+    }
 
     if (onActiveRoot) {
       unsubs.push(
@@ -299,18 +357,34 @@ export class OrderRepository {
     return f.onSnapshot(
       f.collection(db, `${tableCloudPath}/active_orders`),
       (snap) => onUpdate(snap.docs.map((d) => OrderModel.fromFirestore(d))),
-      onError,
+      (err) => {
+        if (err?.code === "permission-denied" || err?.code === "unauthenticated") {
+          Logger.warn("OrderRepo", `Table orders listener stopped gracefully (${err.code})`, { tableCloudPath });
+          return;
+        }
+        if (onError) onError(err);
+      },
     );
   }
 
-  static listenToActiveOrders(restaurantId, floorId, tableId, callback) {
+  static listenToActiveOrders(restaurantId, floorId, tableId, callback, onError) {
     const ordersRef = firestoreSDK.collection(
       db,
       `restaurants/${segment(restaurantId)}/res_floors/${segment(floorId)}/floor_tables/${segment(tableId)}/active_orders`,
     );
-    return firestoreSDK.onSnapshot(ordersRef, (snap) => {
-      callback(snap.docs.map((docSnap) => ({ id: docSnap.id, ...docSnap.data() })));
-    });
+    return firestoreSDK.onSnapshot(
+      ordersRef,
+      (snap) => {
+        callback(snap.docs.map((docSnap) => ({ id: docSnap.id, ...docSnap.data() })));
+      },
+      (err) => {
+        if (err?.code === "permission-denied" || err?.code === "unauthenticated") {
+          Logger.warn("OrderRepo", `Active orders listener stopped gracefully (${err.code})`, { restaurantId, tableId });
+          return;
+        }
+        if (onError) onError(err);
+      },
+    );
   }
 
   static async fetchCustomers(rid, maxCount = 100) {
@@ -717,14 +791,46 @@ export class OrderRepository {
 
   static async saveSettings(rid, payload) {
     const f = firestoreSDK;
-    const compacted = DataCompressor.compactDocument(payload);
+    const forbiddenFlatFields = [
+      "serviceChargeEnabled",
+      "serviceChargePercent",
+      "serviceChargeLabel",
+      "serviceChargeDineInOnly",
+      "serviceChargeApplyTax",
+      "chargeTaxOnBills",
+      "defaultTaxRate",
+      "priceIncludesTax",
+      "gstNumber",
+      "panNumber",
+      "fssaiNumber",
+      "fssaiExpiryDate",
+      "taxLabel",
+      "upiId",
+      "upiQrUrl",
+    ];
+    const sanitized = { ...payload };
+    for (const key of forbiddenFlatFields) {
+      delete sanitized[key];
+    }
+    const compacted = DataCompressor.compactDocument(sanitized);
     const nextHash = DataCompressor.fingerprint(compacted);
     if (lastSavedSettingsHash.get(rid) === nextHash) {
       Logger.debug("OrderRepo", "Skipped unchanged settings write", { rid, hash: nextHash });
       return false;
     }
-    await f.setDoc(f.doc(db, OrderRepositoryPaths.restaurant(rid)), compacted, { merge: true });
+    await f.setDoc(
+      f.doc(db, OrderRepositoryPaths.restaurant(rid)),
+      { ...compacted, updatedAt: f.serverTimestamp() },
+      { merge: true },
+    );
     lastSavedSettingsHash.set(rid, nextHash);
+    const cachedRaw = SessionCache.getRestaurant(rid);
+    if (cachedRaw) {
+      SessionCache.setRestaurant(rid, { ...cachedRaw, ...compacted });
+    } else {
+      SessionCache.invalidateRestaurant(rid);
+    }
+    Logger.success("OrderRepo", "Saved normalized restaurant settings & updated SessionCache", { rid, hash: nextHash });
     return true;
   }
 
@@ -735,6 +841,12 @@ export class OrderRepository {
       { status: nextStatus, isOpen: nextStatus === "OPEN", updatedAt: f.serverTimestamp() },
       { merge: true },
     );
+    const cachedRaw = SessionCache.getRestaurant(rid);
+    if (cachedRaw) {
+      SessionCache.setRestaurant(rid, { ...cachedRaw, status: nextStatus, isOpen: nextStatus === "OPEN" });
+    } else {
+      SessionCache.invalidateRestaurant(rid);
+    }
   }
 
   static async markNotificationRead(rid, notificationId) {

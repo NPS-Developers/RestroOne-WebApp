@@ -5,6 +5,7 @@
 import { auth, authSDK, callFunction, FirebaseFlags } from "../config/firebase.js";
 import { SessionResolver } from "../services/SessionResolver.js";
 import { Logger } from "../utils/Logger.js";
+import { SessionCache } from "../utils/SessionCache.js";
 import { OwnerOnboardingRepository } from "./OwnerOnboardingRepository.js";
 
 function isFnMissing(err) {
@@ -191,6 +192,8 @@ export class AuthRepository {
   }
 
   static signOut() {
+    Logger.info("AuthRepo", "Clearing SessionCache and signing out of Firebase Auth");
+    SessionCache.clearAll();
     if (!FirebaseFlags.enabled) return Promise.resolve();
     return authSDK.signOut(auth);
   }

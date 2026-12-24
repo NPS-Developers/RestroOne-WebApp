@@ -3,6 +3,7 @@
  */
 import { callFunction } from "../config/firebase.js";
 import { Logger } from "../utils/Logger.js";
+import { SessionCache } from "../utils/SessionCache.js";
 import { closeModal, notify } from "../views/UIHelper.js";
 
 const RAZORPAY_SCRIPT_URL = "https://checkout.razorpay.com/v1/checkout.js";
@@ -91,6 +92,8 @@ export async function startSubscriptionCheckout({ planKey, restaurantId, session
               restaurantId,
             });
             closeModal();
+            Logger.info("Subscription", "Clearing SessionCache before reload after activation", { restaurantId });
+            SessionCache.clearAll();
             notify("Subscription pass activated successfully!");
             window.location.reload();
             resolve(verifyResult);

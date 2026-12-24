@@ -10,7 +10,7 @@ export class RegistrationModel {
     this.ownerUid = String(data.ownerUid || "");
     this.ownerFullName = String(data.ownerFullName || data.ownerName || "");
     this.ownerEmail = String(data.ownerEmail || "");
-    this.ownerMobile = PhoneFormatter.formatWithSpace(data.ownerMobile || data.phone || "");
+    this.ownerMobile = PhoneFormatter.format(data.ownerMobile || data.phone || "");
 
     this.restaurantId = String(data.restaurantId || data.id || "");
     this.restaurantName = String(data.restaurantName || "");
@@ -25,9 +25,9 @@ export class RegistrationModel {
     this.state = String(data.state || "");
     this.country = String(data.country || "India");
     this.pinCode = String(data.pinCode || data.pincode || "");
-    this.contactNumber = PhoneFormatter.formatWithSpace(data.contactNumber || data.phone || data.ownerMobile || "");
+    this.contactNumber = PhoneFormatter.format(data.contactNumber || data.phone || data.ownerMobile || "");
     this.contactEmail = String(data.contactEmail || data.ownerEmail || "");
-    this.whatsappNumber = PhoneFormatter.formatWithSpace(data.whatsappNumber || "");
+    this.whatsappNumber = data.whatsappNumber ? PhoneFormatter.format(data.whatsappNumber) : "";
 
     // Step 3: Tax & Compliance Configuration
     this.gstNumber = String(data.gstNumber || data.gstin || "").toUpperCase();
@@ -66,22 +66,28 @@ export class RegistrationModel {
     });
 
     return {
-      id: this.restaurantId,
       restaurantId: this.restaurantId,
       ownerUid: this.ownerUid,
-      ownerId: this.ownerUid,
       restaurantName: this.restaurantName,
-      businessType: this.businessType,
-      legalName: this.legalName,
-      displayName: this.displayName || this.restaurantName,
       ownerName: this.ownerFullName,
+      ownerMobile: this.ownerMobile,
+      mobile: this.ownerMobile,
+      phone: this.contactNumber || this.ownerMobile,
       ownerProfile: {
         ownerFullName: this.ownerFullName,
         ownerEmail: this.ownerEmail,
         ownerMobile: this.ownerMobile,
       },
-      address: this.address,
-      contactPhone: this.contactNumber,
+      restaurantProfile: {
+        restaurantName: this.restaurantName,
+        businessType: this.businessType,
+        legalName: this.legalName,
+        displayName: this.displayName || this.restaurantName,
+        restaurantLogoUri: this.restaurantLogoUri,
+        seatingCapacity: this.seatingCapacity,
+        openDays: this.openDays,
+        timezone: this.timezone,
+      },
       addressInfo: {
         address: this.address,
         landmark: this.landmark,
@@ -105,6 +111,7 @@ export class RegistrationModel {
       },
       billingPrinterSettings: {
         invoicePrefix: this.receiptPrefix,
+        restaurantLogoUri: this.restaurantLogoUri,
         showLogoOnReceipts: this.showLogoOnReceipts,
         showCustomerInfo: this.showCustomer,
       },
@@ -113,15 +120,19 @@ export class RegistrationModel {
         openDays: this.openDays,
         timezone: this.timezone,
       },
-      restaurantLogoUri: this.restaurantLogoUri,
-      showLogoOnReceipts: this.showLogoOnReceipts,
-      seatingCapacity: this.seatingCapacity,
-      openDays: this.openDays,
-      timezone: this.timezone,
+      serviceChargeSettings: {
+        enabled: false,
+        percent: 5,
+        label: "Service Charge",
+        dineInOnly: false,
+        applyTax: false,
+      },
+      upiSettings: {
+        upiId: "",
+        upiQrUrl: "",
+      },
       status: "Active",
-      setupCompleted: true,
       isSetupComplete: true,
-      isRestaurantSetup: true,
       updatedAt: formattedUpdatedAt,
       createdAt: this.createdAt,
     };

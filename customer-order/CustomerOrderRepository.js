@@ -8,6 +8,7 @@ import { OrderModel } from "../js/models/OrderModel.js";
 import { MenuRepository } from "../js/repo/MenuRepository.js";
 import { settingsFromSource } from "../js/repo/OrderRepository.js";
 import { Logger } from "../js/utils/Logger.js";
+import { SessionCache } from "../js/utils/SessionCache.js";
 
 export class CustomerOrderRepository {
   static async ensureGuestSession() {
@@ -22,13 +23,22 @@ export class CustomerOrderRepository {
       return null;
     }
   }
-  static async fetchRestaurantContext(restaurantId, floorId = "") {
+  static async fetchRestaurantContext(restaurantId, floorId = "", { forceRefresh = false } = {}) {
     const f = firestoreSDK;
-    const resSnap = await f.getDoc(f.doc(db, "restaurants", restaurantId));
-    if (!resSnap.exists()) {
-      throw new Error("Restaurant not found for this QR code.");
+    let raw = !forceRefresh ? SessionCache.getRestaurant(restaurantId) : null;
+    if (raw) {
+      console.log("⚡ [WEB-DEBUG] Fast-Load: Serving details from 5-min session cache (0 Firestore reads)");
+      Logger.debug("CustomerOrder", "Using 5-min sessionStorage cache for restaurant context (0 Firestore reads)", { restaurantId });
+    } else {
+      console.debug("🌐 [WEB-DEBUG] Fetching fresh data from Firestore...", { scope: "customerOrderRestaurantContext", restaurantId });
+      const resSnap = await f.getDoc(f.doc(db, "restaurants", restaurantId));
+      if (!resSnap.exists()) {
+        throw new Error("Restaurant not found for this QR code.");
+      }
+      raw = resSnap.data();
+      SessionCache.setRestaurant(restaurantId, raw);
+      Logger.info("CustomerOrder", "Fetched & cached restaurant context from Firestore", { restaurantId });
     }
-    const raw = resSnap.data();
     let floorName = "";
     if (floorId && floorId !== "default" && floorId !== "default_floor") {
       const floorSnap = await f.getDoc(f.doc(db, "restaurants", restaurantId, "res_floors", floorId)).catch(() => null);
@@ -89,6 +99,10 @@ export class CustomerOrderRepository {
         onUpdate(OrderModel.fromFirestore(docSnap));
       },
       (err) => {
+        if (err?.code === "permission-denied" || err?.code === "unauthenticated") {
+          Logger.warn("CustomerOrder", `Order status listener stopped gracefully (${err.code})`, { docPath });
+          return;
+        }
         if (onError) onError(err);
       },
     );

@@ -5,13 +5,25 @@
 import { auth, authSDK, db, firestoreSDK, callFunction } from "../config/firebase.js";
 import { AppRoleConstants } from "../constants/AppRoleConstants.js";
 import { Logger } from "../utils/Logger.js";
+import { PhoneFormatter } from "../utils/PhoneFormatter.js";
 
 export class OwnerOnboardingRepository {
   static async isMobileRegistered(e164, digits10) {
     const f = firestoreSDK;
-    const candidates = [...new Set([e164, digits10].filter(Boolean))];
+    const normalizedE164 = PhoneFormatter.format(e164 || digits10);
+    const cleanDigits = String(digits10 || normalizedE164).replace(/\D/g, "").slice(-10);
+    const candidates = [...new Set([normalizedE164, cleanDigits].filter(Boolean))];
     if (!candidates.length) return false;
     try {
+      Logger.debug("AuthRepo", "Checking mobile registration in mobileMappings and users", { mobile: normalizedE164 });
+      const mappingSnap = normalizedE164
+        ? await f.getDoc(f.doc(db, "mobileMappings", normalizedE164)).catch(() => null)
+        : null;
+      if (mappingSnap?.exists()) {
+        Logger.info("AuthRepo", "Mobile found in mobileMappings", { mobile: normalizedE164 });
+        return true;
+      }
+
       const [byMobile, byPhone] = await Promise.all([
         f.getDocs(f.query(f.collection(db, "users"), f.where("mobile", "in", candidates))),
         f.getDocs(f.query(f.collection(db, "users"), f.where("phone", "in", candidates))),
@@ -61,13 +73,15 @@ export class OwnerOnboardingRepository {
   }
 
   static async saveNewOwnerProfile(uid, { fullName = "", mobile = "", email = "" } = {}) {
-    Logger.debug("AuthRepo", "Saving new owner profile in users/{uid}", { uid, mobile });
+    const normalizedMobile = PhoneFormatter.format(mobile);
+    Logger.debug("AuthRepo", "Saving new owner profile in users/{uid}", { uid, mobile: normalizedMobile });
     await firestoreSDK.setDoc(
       firestoreSDK.doc(db, "users", uid),
       {
         uid,
         fullName,
-        mobile,
+        mobile: normalizedMobile,
+        phone: normalizedMobile,
         email,
         role: AppRoleConstants.ROLE_OWNER_SINGLE,
         portalType: AppRoleConstants.PORTAL_RESTAURANT,
@@ -89,12 +103,18 @@ export class OwnerOnboardingRepository {
       ? firestoreSDK.doc(db, "restaurants", rid)
       : firestoreSDK.doc(firestoreSDK.collection(db, "restaurants"));
     const newRestaurantId = rid || restaurantRef.id;
+    const normalizedOwnerMobile = PhoneFormatter.format(data.ownerMobile || data.phone || "");
+    const normalizedContact = PhoneFormatter.format(data.contactNumber || data.phone || normalizedOwnerMobile);
+    const normalizedWhatsapp = data.whatsappNumber ? PhoneFormatter.format(data.whatsappNumber) : "";
 
     const restaurantPayload = {
       restaurantId: newRestaurantId,
       ownerUid: uid,
       restaurantName: data.restaurantName || "",
       ownerName: data.ownerName || "",
+      ownerMobile: normalizedOwnerMobile,
+      mobile: normalizedOwnerMobile,
+      phone: normalizedContact,
       status: "OPEN",
       isOpen: true,
       isSetupComplete: true,
@@ -104,7 +124,7 @@ export class OwnerOnboardingRepository {
       ownerProfile: {
         ownerFullName: data.ownerName || "",
         ownerEmail: data.ownerEmail || "",
-        ownerMobile: data.phone || "",
+        ownerMobile: normalizedOwnerMobile,
       },
 
       restaurantProfile: {
@@ -124,9 +144,9 @@ export class OwnerOnboardingRepository {
         city: data.city || "",
         state: data.state || "",
         country: data.country || "India",
-        contactNumber: data.contactNumber || data.phone || "",
+        contactNumber: normalizedContact,
         contactEmail: data.ownerEmail || "",
-        whatsappNumber: data.whatsappNumber || "",
+        whatsappNumber: normalizedWhatsapp,
         website: data.website || "",
       },
 
@@ -172,6 +192,11 @@ export class OwnerOnboardingRepository {
     };
 
     await firestoreSDK.setDoc(restaurantRef, restaurantPayload, rid ? { merge: true } : undefined);
+    Logger.success("AuthRepo", "Completed normalized restaurant onboarding", {
+      restaurantId: newRestaurantId,
+      ownerUid: uid,
+      ownerMobile: normalizedOwnerMobile,
+    });
 
     await firestoreSDK.setDoc(
       firestoreSDK.doc(db, "users", uid),

@@ -32,6 +32,10 @@ export class StaffRepository {
         onUpdate(roster);
       },
       (err) => {
+        if (err?.code === "permission-denied" || err?.code === "unauthenticated") {
+          Logger.warn("StaffRepo", `Staff listener stopped gracefully (${err.code})`, { restaurantId });
+          return;
+        }
         if (onError) onError(err);
       },
     );

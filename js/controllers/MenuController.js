@@ -78,8 +78,10 @@ function initMenuPage() {
     getSnapshot: () => WorkspaceCoordinator.getSnapshot(),
     getWorkspace: () => WorkspaceCoordinator.getWorkspace(),
     onSignOut: async () => {
-      await AuthRepository.signOut();
+      WorkspaceCoordinator.disconnect();
+      if (typeof sessionStorage !== "undefined") sessionStorage.clear();
       localStorage.removeItem("restroone_staff_permissions");
+      await AuthRepository.signOut();
     },
     onSwitchRestaurant: async (id) => {
       await WorkspaceCoordinator.switchRestaurant(id);

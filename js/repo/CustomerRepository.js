@@ -5,6 +5,7 @@
  * Note: Customers are auto-created when orders are settled with customer info.
  */
 import { db, firestoreSDK } from "../config/firebase.js";
+import { Logger } from "../utils/Logger.js";
 
 function segment(value) {
   if (typeof value !== "string" || !value || value.includes("/") || value === "." || value === "..") {
@@ -42,6 +43,10 @@ export class CustomerRepository {
         onUpdate(customers);
       },
       (err) => {
+        if (err?.code === "permission-denied" || err?.code === "unauthenticated") {
+          Logger.warn("CustomerRepo", `Customers listener stopped gracefully (${err.code})`, { rid });
+          return;
+        }
         if (onError) onError(err);
       },
     );

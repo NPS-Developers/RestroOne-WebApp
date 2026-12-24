@@ -18,7 +18,7 @@ function validateTenDigitPhone(value, label) {
   if (!/^\d{10}$/.test(clean)) {
     throw new Error(`Enter a valid 10-digit ${label}`);
   }
-  return PhoneFormatter.formatWithSpace(clean);
+  return PhoneFormatter.format(clean);
 }
 
 function initRegistrationPage() {
@@ -90,7 +90,7 @@ function initRegistrationPage() {
       });
       data.ownerFullName = restoredSession.name || "";
       data.ownerEmail = restoredSession.email || "";
-      data.ownerMobile = PhoneFormatter.formatWithSpace(restoredSession.mobile || "");
+      data.ownerMobile = PhoneFormatter.format(restoredSession.mobile || "");
       data.contactNumber = data.contactNumber || data.ownerMobile;
       data.contactEmail = data.contactEmail || data.ownerEmail;
       RegistrationView.renderStep(root, step, data, logoPreviewUrl);
@@ -187,7 +187,7 @@ function initRegistrationPage() {
     try {
       if (step === 1) {
         if (restoredSession?.mobile) {
-          data.ownerMobile = PhoneFormatter.formatWithSpace(restoredSession.mobile);
+          data.ownerMobile = PhoneFormatter.format(restoredSession.mobile);
         }
         data.ownerMobile = validateTenDigitPhone(data.ownerMobile, "owner mobile number");
         if (!data.ownerEmail.includes("@")) throw new Error("Enter a valid owner email address");

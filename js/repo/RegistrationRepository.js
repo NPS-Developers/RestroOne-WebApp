@@ -48,13 +48,15 @@ export class RegistrationRepository {
     Logger.success("RegistrationRepo", "Restaurant document created!", restaurantRef.id);
 
     // 4. Update User Profile in users/{ownerUid}
+    const normalizedMobile = PhoneFormatter.format(registrationModel.ownerMobile);
     const userRef = firestoreSDK.doc(db, "users", registrationModel.ownerUid);
     await firestoreSDK.setDoc(
       userRef,
       {
         uid: registrationModel.ownerUid,
         fullName: registrationModel.ownerFullName,
-        mobile: PhoneFormatter.formatWithSpace(registrationModel.ownerMobile),
+        mobile: normalizedMobile,
+        phone: normalizedMobile,
         email: registrationModel.ownerEmail,
         role: AppRoleConstants.ROLE_OWNER_SINGLE,
         portalType: AppRoleConstants.PORTAL_RESTAURANT,

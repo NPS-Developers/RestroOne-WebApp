@@ -6,6 +6,7 @@
 import { db, firestoreSDK } from "../config/firebase.js";
 import { MenuItemModel } from "../models/MenuItemModel.js";
 import { DataCompressor } from "../utils/Compressor.js";
+import { Logger } from "../utils/Logger.js";
 
 const num = (v) => Number(String(v ?? 0).replace(/[^0-9.\-]/g, "")) || 0;
 
@@ -77,6 +78,10 @@ export class MenuRepository {
               emitMenu();
             },
             (err) => {
+              if (err?.code === "permission-denied" || err?.code === "unauthenticated") {
+                Logger.warn("MenuRepo", `Menu items listener stopped gracefully (${err.code})`, { rid, categoryId: cat.id });
+                return;
+              }
               if (active && onError) onError(err);
             },
           );
@@ -84,6 +89,10 @@ export class MenuRepository {
         }
       },
       (err) => {
+        if (err?.code === "permission-denied" || err?.code === "unauthenticated") {
+          Logger.warn("MenuRepo", `Menu categories listener stopped gracefully (${err.code})`, { rid });
+          return;
+        }
         if (active && onError) onError(err);
       },
     );

@@ -5,6 +5,7 @@
 import { db, firestoreSDK } from "../config/firebase.js";
 import { InventoryModel } from "../models/InventoryModel.js";
 import { DataCompressor } from "../utils/Compressor.js";
+import { Logger } from "../utils/Logger.js";
 
 function segment(value) {
   if (typeof value !== "string" || !value || value.includes("/") || value === "." || value === "..") {
@@ -22,6 +23,10 @@ export class InventoryRepository {
         onUpdate(snap.docs.map((docSnap) => InventoryModel.fromFirestore(docSnap)));
       },
       (err) => {
+        if (err?.code === "permission-denied" || err?.code === "unauthenticated") {
+          Logger.warn("InventoryRepo", `Inventory listener stopped gracefully (${err.code})`, { rid });
+          return;
+        }
         if (onError) onError(err);
       },
     );

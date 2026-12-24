@@ -17,6 +17,7 @@ import { TableRepository } from "../repo/TableRepository.js";
 import { CacheStore } from "../utils/CacheStore.js";
 import { ErrorHandler } from "../utils/ErrorHandler.js";
 import { Logger } from "../utils/Logger.js";
+import { SessionCache } from "../utils/SessionCache.js";
 import { NotificationService } from "./NotificationService.js";
 import { evaluateSubscription, SubscriptionExpiredError } from "./SubscriptionGuard.js";
 import { enforceRoleRouteGuard, formatOrderId, notify, registerCloudNotificationSync } from "../views/UIHelper.js";
@@ -26,6 +27,8 @@ const genId = (prefix) => `${prefix}_${Date.now().toString(36)}_${Math.random().
 let session = null;
 let state = null;
 let unsubs = [];
+let activeWatchedRid = "";
+let activeWatchSignature = "";
 let subscriberCallbacks = new Set();
 let updateScheduled = false;
 let burstCoalesceUntil = 0;
@@ -180,6 +183,16 @@ export const WorkspaceCoordinator = {
     emitUpdate();
   },
   stopListeners() {
+    const targetRid = activeWatchedRid || state?.activeRestaurantId || "";
+    if (unsubs.length || activeWatchedRid) {
+      console.log("📦 [WEB-DEBUG] Dismantling active Firestore snapshot listeners for restaurant:", targetRid);
+      Logger.info("Workspace", "Dismantling active Firestore snapshot listeners", {
+        restaurantId: targetRid,
+        count: unsubs.length,
+      });
+    }
+    activeWatchedRid = "";
+    activeWatchSignature = "";
     unsubs.splice(0).forEach((fn) => fn());
   },
   suspend() {
@@ -196,12 +209,35 @@ export const WorkspaceCoordinator = {
     state = null;
   },
   async watchRestaurant(rid, options = {}) {
+    const page = typeof document !== "undefined" ? document.body?.dataset.page || "" : "";
+    const settingsOnly = page === "dashboard" && (options.settingsOnly ?? location.hash.slice(1) === "settings");
+    const nextSignature = `${rid}:${settingsOnly ? "settings" : "full"}`;
+
+    if (
+      !options.forceRestart &&
+      rid &&
+      activeWatchedRid === rid &&
+      unsubs.length > 0 &&
+      (activeWatchSignature === nextSignature || activeWatchSignature === `${rid}:full`)
+    ) {
+      console.log("📦 [WEB-DEBUG] Real-time stream already active. Skipping redundant restart.");
+      Logger.debug("Workspace", "Real-time stream already active; skipping redundant restart", { rid, signature: activeWatchSignature });
+      emitUpdate(true);
+      return;
+    }
+
     WorkspaceCoordinator.stopListeners();
     burstCoalesceUntil = Date.now() + 130;
     if (!rid || typeof rid !== "string" || !state?.workspaces?.[rid]) {
       Logger.warn("Workspace", "Skipping listeners: invalid or missing activeRestaurantId", { rid });
       return;
     }
+    activeWatchedRid = rid;
+    activeWatchSignature = nextSignature;
+    console.log("📦 [WEB-DEBUG] Opening real-time stream for restaurant:", rid, {
+      page: page || "(unknown)",
+      settingsOnly,
+    });
     const w = state.workspaces[rid];
     CacheStore.loadWorkspaceSnapshot(rid).then((cached) => {
       if (!cached?.data || state?.activeRestaurantId !== rid) return;
@@ -214,8 +250,6 @@ export const WorkspaceCoordinator = {
     const tableActive = new Map();
     const completed = new Map();
     const tableOrderUnsubs = new Map();
-    const page = typeof document !== "undefined" ? document.body?.dataset.page || "" : "";
-    const settingsOnly = page === "dashboard" && (options.settingsOnly ?? location.hash.slice(1) === "settings");
     settingsOnlyDashboardWatch = settingsOnly;
     const needsDashboardData = page === "dashboard" && !settingsOnly;
     const needsOrders = !page || needsDashboardData || ["pos", "kds", "billing"].includes(page);
@@ -255,8 +289,8 @@ export const WorkspaceCoordinator = {
     };
 
     const handleListenerError = (err, tag = "workspace") => {
-      if (err?.code === "permission-denied") {
-        Logger.warn("Workspace", `Optional ${tag} listener unpermitted; skipping...`);
+      if (err?.code === "permission-denied" || err?.code === "unauthenticated") {
+        Logger.warn("Workspace", `Listener ${tag} stopped or unpermitted (${err.code}); ignoring gracefully.`);
         return;
       }
       Logger.error("Workspace", `${tag} listener error`, err);
@@ -264,22 +298,46 @@ export const WorkspaceCoordinator = {
     };
     const onSourceError = (tag) => (err) => handleListenerError(err, tag);
 
+    const applyRestaurantStaticData = (settings, raw = {}) => {
+      w.settings = settings;
+      if (raw.subscription !== undefined) w.subscription = raw.subscription;
+      if (raw.subscription?.status) w.plan = raw.subscription.status;
+      const res = state?.restaurants?.find((r) => r.id === rid);
+      if (res) {
+        res.status = settings.operationalStatus;
+        if (raw && Object.keys(raw).length) res.raw = raw;
+      }
+      const subStatus = evaluateSubscription({
+        ...raw,
+        plan: w.plan,
+        subscription: w.subscription || raw.subscription,
+      });
+      console.log("💳 [WEB-DEBUG] Subscription status:", subStatus);
+      Logger.info("Workspace", "Subscription status evaluated", { rid, ...subStatus });
+    };
+
+    const cachedStatic = !options.forceRefresh ? SessionCache.getRestaurant(rid) : null;
+    if (cachedStatic) {
+      applyRestaurantStaticData(settingsFromSource(cachedStatic), cachedStatic);
+      console.log("⚡ [WEB-DEBUG] Fast-Load: Serving details from 5-min session cache (0 Firestore reads)");
+      Logger.debug("Workspace", "Hydrated static restaurant/tax/subscription data from 5-min sessionStorage cache (0 Firestore reads)", { rid });
+      emitUpdate();
+    } else {
+      console.debug("🌐 [WEB-DEBUG] Fetching fresh data from Firestore...", { rid });
+      OrderRepository.fetchRestaurantSettings(rid, { forceRefresh: true })
+        .then((res) => {
+          if (!res || state?.activeRestaurantId !== rid) return;
+          applyRestaurantStaticData(res.settings, res.raw);
+          emitUpdate();
+        })
+        .catch((err) => handleListenerError(err, "restaurant_settings"));
+    }
+
     unsubs.push(
       () => tableOrderUnsubs.forEach((stop) => stop()),
       OrderRepository.watchRestaurantData(
         rid,
         {
-          onSettings: (settings, raw = {}) => {
-            w.settings = settings;
-            if (raw.subscription !== undefined) w.subscription = raw.subscription;
-            if (raw.subscription?.status) w.plan = raw.subscription.status;
-            const res = state.restaurants.find((r) => r.id === rid);
-            if (res) {
-              res.status = settings.operationalStatus;
-              if (raw && Object.keys(raw).length) res.raw = raw;
-            }
-            emitUpdate();
-          },
           onActiveRoot: needsOrders ? (list) => {
             activeRoot.clear();
             for (const o of list) activeRoot.set(o.cloudPath, o);
@@ -397,6 +455,24 @@ export const WorkspaceCoordinator = {
     if (!state?.workspaces?.[id]) throw new Error("Restaurant not linked to this session");
     state.activeRestaurantId = id;
     await WorkspaceCoordinator.watchRestaurant(id);
+  },
+  async refreshRestaurantSettings() {
+    if (!state?.activeRestaurantId) return null;
+    const rid = state.activeRestaurantId;
+    const w = WorkspaceCoordinator.getWorkspace();
+    const res = await OrderRepository.fetchRestaurantSettings(rid, { forceRefresh: true });
+    if (res) {
+      w.settings = res.settings;
+      if (res.raw?.subscription !== undefined) w.subscription = res.raw.subscription;
+      if (res.raw?.subscription?.status) w.plan = res.raw.subscription.status;
+      const r = state.restaurants.find((x) => x.id === rid);
+      if (r) {
+        r.status = res.settings.operationalStatus;
+        if (res.raw) r.raw = res.raw;
+      }
+      emitUpdate();
+    }
+    return res;
   },
   async setDashboardView(view) {
     if (!state) return;
