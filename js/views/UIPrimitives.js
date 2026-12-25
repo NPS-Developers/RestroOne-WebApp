@@ -106,7 +106,8 @@ export const btn = (label, action, id = "", style = "", i = "") =>
 export const heading = (_title, _sub, action = "") =>
   action ? `<header class="page-heading page-actions">${action}</header>` : "";
 
-export const empty = (text, i = "menu") => `<div class="empty">${icon(i)}<p>${esc(text)}</p></div>`;
+export const empty = (text, _i = "menu") =>
+  `<div class="empty"><div class="empty-brand-mark"><img src="${appUrl("assets/images/logo-192.png")}" alt="MultiRestro" width="44" height="44" decoding="async"></div><p>${esc(text)}</p></div>`;
 
 export const field = (label, name, value = "", type = "text", extra = "") =>
   `<label>${esc(label)}<input name="${name}" type="${type}" value="${esc(value)}" ${extra}></label>`;

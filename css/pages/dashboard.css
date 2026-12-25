@@ -612,6 +612,9 @@
 
 .mobile-menu {
   display: inline-flex;
+  position: relative;
+  z-index: 12;
+  touch-action: manipulation;
 }
 
 .nav-backdrop {
@@ -865,7 +868,7 @@
     visibility: visible;
     pointer-events: auto;
     transform: translateX(0);
-    box-shadow: 0 18px 48px #0008;
+    box-shadow: 0 18px 48px rgba(23, 19, 43, 0.28);
   }
   .shell.nav-open .nav-backdrop {
     position: fixed;
@@ -875,8 +878,9 @@
     padding: 0;
     border: 0;
     border-radius: 0;
-    background: #0009;
-    cursor: default;
+    background: rgba(23, 19, 43, 0.45);
+    backdrop-filter: blur(3px);
+    cursor: pointer;
   }
   body.nav-open {
     overflow: hidden;

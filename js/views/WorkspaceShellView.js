@@ -200,8 +200,8 @@ export function renderShell(activeSession, snapshot, workspace, activeView, allo
     <main class="main">
       <header class="topbar">
         <div class="topbar-left">
-          <button class="icon-button mobile-menu" data-action="toggle-nav" aria-label="${desktopOpen ? "Hide sidebar" : "Open navigation"}" aria-controls="workspace-sidebar" aria-expanded="${desktopOpen ? "true" : "false"}"><span class="hamburger-icon" aria-hidden="true"><span></span><span></span><span></span></span></button>
-          <img class="topbar-brand-emblem" src="${esc(workspace.settings?.logoUrl || appUrl("assets/images/logo-192.png"))}" alt="MultiRestro">
+          <button type="button" class="icon-button mobile-menu" data-action="toggle-nav" aria-label="${desktopOpen ? "Hide sidebar" : "Open navigation"}" aria-controls="workspace-sidebar" aria-expanded="${desktopOpen ? "true" : "false"}"><span class="hamburger-icon" aria-hidden="true"><span></span><span></span><span></span></span></button>
+          <img class="topbar-brand-emblem" src="${esc(workspace.settings?.logoUrl || appUrl("assets/images/logo-192.png"))}" alt="MultiRestro" width="28" height="28">
           <div class="topbar-title"><span class="topbar-title-badge">${topbarIcon(VIEW_META[activeView][1], "topbar-title-icon")}</span><div class="topbar-title-copy"><span class="topbar-title-text">${VIEW_META[activeView][0]}</span><small>Restaurant operations</small></div></div>
         </div>
         <div class="topbar-right">
@@ -259,10 +259,12 @@ export function bindSharedShellEvents({
   onNavigateLocal,
   onShowReceipt,
 }) {
-  let mobileNavigation = window.innerWidth <= 850;
+  const isMobileNav = () => window.innerWidth <= 850;
+  let mobileNavigation = isMobileNav();
   const setNavOpen = (open) => {
     const shell = document.querySelector(".shell");
     if (!shell) return;
+    mobileNavigation = isMobileNav();
     if (mobileNavigation) {
       shell.classList.remove("sidebar-collapsed");
       shell.classList.toggle("nav-open", open);
@@ -385,7 +387,7 @@ export function bindSharedShellEvents({
     }
 
     if (el.dataset.view) {
-      if (mobileNavigation) setNavOpen(false);
+      if (isMobileNav()) setNavOpen(false);
       const targetView = el.dataset.view;
       if (isViewBlockedBySubscription(targetView, activeSession, getSnapshot(), getWorkspace())) {
         showSubscriptionLockoutModal(activeSession);
@@ -434,7 +436,8 @@ export function bindSharedShellEvents({
       }
       if (a === "toggle-nav") {
         const shell = document.querySelector(".shell");
-        const isOpen = mobileNavigation
+        const mobile = isMobileNav();
+        const isOpen = mobile
           ? shell?.classList.contains("nav-open")
           : !shell?.classList.contains("sidebar-collapsed");
         setNavOpen(!isOpen);
