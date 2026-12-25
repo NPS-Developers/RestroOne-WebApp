@@ -1,13 +1,13 @@
 /**
  * MultiRestro Progressive Web App Service Worker
  * - Pre-caches app shell, core CSS, ES modules, SVG icons & brand assets.
- * - Stale-While-Revalidate for instant CSS/JS/font repeat loads (~0-2ms).
- * - Network-First with cached fallback for HTML navigations.
- * - Cache-First with background refresh for compressed images & Firebase Storage media.
- * - Leaves Firebase Auth/Firestore API traffic untouched (handled by Firestore persistentLocalCache).
+ * - Network-First with cached fallback for HTML navigations and same-origin JS/CSS app code.
+ * - Stale-While-Revalidate for static SVG icons, fonts & versioned Firebase SDK scripts.
+ * - Cache-First for images & Firebase Storage media.
+ * - Leaves Firebase Auth/Firestore API traffic untouched (0 extra Firestore reads/writes).
  */
 
-const CACHE_VERSION = "restroone-pwa-v8";
+const CACHE_VERSION = "restroone-pwa-v9";
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 const IMAGE_CACHE = `${CACHE_VERSION}-media`;
@@ -52,14 +52,25 @@ const PRECACHE_URLS = [
   "./js/services/WorkspaceService.js",
   "./js/services/StorageService.js",
   "./js/services/NotificationService.js",
+  "./js/services/SubscriptionGuard.js",
+  "./js/services/SessionResolver.js",
+  "./js/repo/OrderRepository.js",
+  "./js/repo/AuthRepository.js",
   "./js/utils/Compressor.js",
   "./js/utils/CacheStore.js",
+  "./js/utils/SessionCache.js",
   "./js/utils/ReportExportHelper.js",
   "./js/utils/PwaManager.js",
   "./js/utils/ThermalPrinter.js",
   "./js/utils/ErrorHandler.js",
   "./js/utils/Logger.js",
   "./js/views/UIHelper.js",
+  "./js/views/UIPrimitives.js",
+  "./js/views/ModalManager.js",
+  "./js/views/NotificationCenterView.js",
+  "./js/views/ReceiptModalView.js",
+  "./js/views/AuthUIHelper.js",
+  "./js/views/WorkspaceShellView.js",
   "./assets/svg/add.svg",
   "./assets/svg/analytics.svg",
   "./assets/svg/bell.svg",
@@ -142,33 +153,36 @@ function shouldBypass(url) {
   return false;
 }
 
-async function networkFirstNavigation(request) {
+async function networkFirstAppCode(request, cacheName = RUNTIME_CACHE) {
   try {
     const net = await fetch(request);
-    if (net && net.ok) {
+    if (net && (net.ok || net.type === "opaque")) {
       try {
-        const cache = await caches.open(SHELL_CACHE);
+        const cache = await caches.open(cacheName);
         cache.put(request, net.clone()).catch(() => {});
       } catch (err) {
-        console.warn("[SW] CacheStorage unavailable, skipping navigation cache write:", err);
+        console.warn("[SW] CacheStorage unavailable, skipping cache write:", err);
       }
     }
     return net;
   } catch (netErr) {
     try {
-      const cache = await caches.open(SHELL_CACHE);
-      const exact = await cache.match(request, { ignoreSearch: true });
-      if (exact) return exact;
-      const fallback = (await cache.match("./index.html")) || (await cache.match("./pages/auth/portals.html"));
-      if (fallback) return fallback;
+      const cache = await caches.open(cacheName);
+      const cached = await cache.match(request, { ignoreSearch: request.mode === "navigate" });
+      if (cached) return cached;
+      if (request.mode === "navigate") {
+        const fallback = (await cache.match("./index.html")) || (await cache.match("./pages/auth/portals.html"));
+        if (fallback) return fallback;
+      }
     } catch (err) {
       console.warn("[SW] CacheStorage unavailable, falling back to direct fetch:", err);
     }
-    throw netErr;
+    if (request.mode === "navigate") throw netErr;
+    return new Response("", { status: 504, statusText: "Offline" });
   }
 }
 
-async function staleWhileRevalidate(request, cacheName) {
+async function staleWhileRevalidateStaticAssets(request, cacheName) {
   let cache = null;
   let cached = null;
   try {
@@ -193,7 +207,7 @@ async function staleWhileRevalidate(request, cacheName) {
   return fresh || new Response("", { status: 504, statusText: "Offline" });
 }
 
-async function cacheFirstMedia(request) {
+async function cacheFirstMediaAssets(request) {
   let cache = null;
   try {
     cache = await caches.open(IMAGE_CACHE);
@@ -222,23 +236,34 @@ self.addEventListener("fetch", (event) => {
   if (shouldBypass(url)) return;
 
   if (request.mode === "navigate") {
-    event.respondWith(networkFirstNavigation(request));
+    event.respondWith(networkFirstAppCode(request, SHELL_CACHE));
     return;
   }
 
   const isFirebaseMedia = url.hostname.includes("firebasestorage.googleapis.com");
   const isImage = request.destination === "image" || isFirebaseMedia;
   if (isImage) {
-    event.respondWith(cacheFirstMedia(request));
+    event.respondWith(cacheFirstMediaAssets(request));
     return;
   }
 
   const isSameOriginAsset = url.origin === self.location.origin;
+  const isAppCode =
+    isSameOriginAsset &&
+    (request.destination === "script" ||
+      request.destination === "style" ||
+      url.pathname.endsWith(".js") ||
+      url.pathname.endsWith(".css"));
+  if (isAppCode) {
+    event.respondWith(networkFirstAppCode(request, RUNTIME_CACHE));
+    return;
+  }
+
   const isFontAsset = url.hostname.includes("fonts.googleapis.com") || url.hostname.includes("fonts.gstatic.com");
   const isFirebaseSdk = url.hostname === "www.gstatic.com" && url.pathname.includes("/firebasejs/");
 
   if (isSameOriginAsset || isFontAsset || isFirebaseSdk) {
-    event.respondWith(staleWhileRevalidate(request, RUNTIME_CACHE));
+    event.respondWith(staleWhileRevalidateStaticAssets(request, RUNTIME_CACHE));
   }
 });
 
