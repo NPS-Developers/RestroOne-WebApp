@@ -201,7 +201,6 @@ export function renderShell(activeSession, snapshot, workspace, activeView, allo
       <header class="topbar">
         <div class="topbar-left">
           <button type="button" class="icon-button mobile-menu" data-action="toggle-nav" aria-label="${desktopOpen ? "Hide sidebar" : "Open navigation"}" aria-controls="workspace-sidebar" aria-expanded="${desktopOpen ? "true" : "false"}"><span class="hamburger-icon" aria-hidden="true"><span></span><span></span><span></span></span></button>
-          <img class="topbar-brand-emblem" src="${esc(workspace.settings?.logoUrl || appUrl("assets/images/logo-192.png"))}" alt="MultiRestro" width="28" height="28">
           <div class="topbar-title"><span class="topbar-title-badge">${topbarIcon(VIEW_META[activeView][1], "topbar-title-icon")}</span><div class="topbar-title-copy"><span class="topbar-title-text">${VIEW_META[activeView][0]}</span><small>Restaurant operations</small></div></div>
         </div>
         <div class="topbar-right">

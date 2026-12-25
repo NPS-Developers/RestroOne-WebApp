@@ -48,20 +48,15 @@
 }
 
 .brand img {
-  width: 48px;
-  height: 48px;
+  width: 50px;
+  height: 50px;
   object-fit: contain;
-  border-radius: 12px;
-  flex-shrink: 0;
 }
 
 .brand strong {
   font-size: 21px;
   letter-spacing: -0.4px;
-  background: var(--brand-gradient);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--copper-dark);
 }
 
 .brand small {
@@ -255,21 +250,6 @@
   display: grid;
   place-items: center;
   flex-shrink: 0;
-}
-
-.topbar-brand-emblem {
-  display: none;
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  object-fit: contain;
-  flex-shrink: 0;
-}
-
-@media (max-width: 850px) {
-  .topbar-brand-emblem {
-    display: block;
-  }
 }
 
 .topbar-title-copy {
@@ -946,20 +926,7 @@
     height: 32px;
     border-radius: 9px;
   }
-  .topbar-brand-emblem {
-  display: none;
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  object-fit: contain;
-  flex-shrink: 0;
-}
-
-@media (max-width: 850px) {
-  .topbar-brand-emblem {
-    display: block;
-  }
-}
+  .topbar-title-copy {
     display: flex;
     align-items: center;
     min-width: 0;
@@ -1084,12 +1051,8 @@ body[data-page="staff"] #root {
   .topbar-title-badge {
     display: none;
   }
-  .topbar-brand-emblem {
-    width: 28px;
-    height: 28px;
-  }
   .topbar-title {
-    font-size: 14px;
+    font-size: 14.5px;
     gap: 6px;
   }
 }

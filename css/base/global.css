@@ -2,12 +2,6 @@
    Global Reset, Typography, Form Base, Scrollbars & Layout Utilities
    ========================================================================== */
 
-html {
-  max-width: 100%;
-  overflow-x: hidden;
-  overflow-x: clip;
-}
-
 * {
   box-sizing: border-box;
 }
