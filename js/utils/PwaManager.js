@@ -223,8 +223,38 @@ export const PwaManager = {
     });
 
     if ("serviceWorker" in navigator) {
-      const registerSw = () => {
-        navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {});
+      const hadController = Boolean(navigator.serviceWorker.controller);
+      let refreshing = false;
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (!hadController || refreshing) return;
+        refreshing = true;
+        window.location.reload();
+      });
+
+      const registerSw = async () => {
+        try {
+          const reg = await navigator.serviceWorker.register("/sw.js", {
+            scope: "/",
+            updateViaCache: "none",
+          });
+          if (reg.waiting) reg.waiting.postMessage("SKIP_WAITING");
+          reg.addEventListener("updatefound", () => {
+            const sw = reg.installing;
+            if (!sw) return;
+            sw.addEventListener("statechange", () => {
+              if (sw.state === "installed" && navigator.serviceWorker.controller) {
+                sw.postMessage("SKIP_WAITING");
+              }
+            });
+          });
+          reg.update().catch(() => {});
+          document.addEventListener("visibilitychange", () => {
+            if (document.visibilityState === "visible") reg.update().catch(() => {});
+          });
+          window.setInterval(() => reg.update().catch(() => {}), 5 * 60 * 1000);
+        } catch {
+          /* ignore registration errors in unsupported contexts */
+        }
       };
       if (document.readyState === "complete") registerSw();
       else window.addEventListener("load", registerSw, { once: true });
