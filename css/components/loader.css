@@ -54,7 +54,7 @@
   background-size: 100% 100%;
   clip-path: var(--piece-clip);
   opacity: 0;
-  filter: drop-shadow(0 0 5px #c18a5680);
+  filter: drop-shadow(0 0 8px rgba(182, 108, 255, 0.55));
   transform: translate3d(var(--piece-x), var(--piece-y), 0) rotate(var(--piece-rotate)) scale(0.72);
   animation: brand-loader-assemble 4s cubic-bezier(0.2, 0.72, 0.25, 1) var(--piece-delay) infinite;
 }

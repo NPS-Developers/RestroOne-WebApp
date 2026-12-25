@@ -34,7 +34,7 @@
 }
 
 .data-table tbody tr:hover td {
-  background: #fdf9f4;
+  background: var(--surface-soft);
 }
 
 .data-table td small {
@@ -73,8 +73,8 @@
   border-radius: 8px;
   white-space: nowrap;
   color: var(--muted);
-  background: #f1ebe3;
-  border: 1px solid #e2d5c6;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
 }
 
 .badge.green,
@@ -107,9 +107,9 @@
 
 .badge.served,
 .badge.purple {
-  background: #fdf0e6;
-  border-color: #efd1bb;
-  color: var(--copper-dark);
+  background: var(--surface-soft);
+  border-color: var(--line-strong);
+  color: var(--brand-deep);
 }
 
 .badge.billing {
@@ -136,14 +136,14 @@
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.4px;
-  background: var(--copper-tint);
-  color: var(--copper-dark);
+  background: var(--brand-tint);
+  color: var(--brand-deep);
   margin-bottom: 12px;
 }
 
 .badge-pill.staff {
-  background: #a25b311f;
-  color: #8a4923;
+  background: var(--brand-tint-strong);
+  color: var(--brand-deep);
 }
 
 .table-card {
@@ -207,17 +207,17 @@
   min-height: 42px;
   border-radius: 999px;
   padding-inline: 22px;
-  background: linear-gradient(135deg, var(--copper-dark), var(--copper));
-  border-color: var(--copper-dark);
+  background: var(--brand-gradient);
+  border-color: var(--brand-deep);
   color: #fff;
-  box-shadow: 0 7px 18px rgba(125, 72, 41, 0.25);
+  box-shadow: var(--shadow-button);
 }
 
 .tables-workspace .table-actions .button.secondary {
   background: #fff;
-  border-color: #dec9b4;
-  color: var(--copper-dark);
-  box-shadow: 0 4px 12px rgba(52, 38, 30, 0.08);
+  border-color: var(--line-strong);
+  color: var(--brand-deep);
+  box-shadow: 0 4px 12px rgba(76, 22, 184, 0.08);
 }
 
 .tables-workspace .chip {
@@ -225,16 +225,16 @@
   border-radius: 999px;
   background: var(--card);
   color: var(--text);
-  box-shadow: 0 4px 14px rgba(52, 38, 30, 0.06);
+  box-shadow: 0 4px 14px rgba(76, 22, 184, 0.06);
   font-weight: 600;
   padding-inline: 18px;
 }
 
 .tables-workspace .chip.active {
-  border-color: var(--copper-dark);
-  background: linear-gradient(135deg, var(--copper-dark), var(--copper));
+  border-color: var(--brand-deep);
+  background: var(--brand-gradient);
   color: #fff;
-  box-shadow: 0 5px 14px rgba(125, 72, 41, 0.26);
+  box-shadow: var(--shadow-button);
 }
 
 .tables-workspace .search-input {
@@ -242,7 +242,7 @@
   border: 1px solid var(--line);
   border-radius: 999px;
   background: #fff;
-  box-shadow: 0 4px 14px rgba(52, 38, 30, 0.06);
+  box-shadow: 0 4px 14px rgba(76, 22, 184, 0.06);
 }
 
 .tables-workspace .toolbar > .muted {
@@ -262,13 +262,13 @@
   border-radius: 16px;
   background: var(--card);
   padding: 14px;
-  box-shadow: 0 6px 18px rgba(52, 38, 30, 0.07);
+  box-shadow: var(--shadow-card);
   transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
 
 .tables-workspace .table-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 10px 24px rgba(52, 38, 30, 0.12);
+  box-shadow: var(--shadow-card-hover);
 }
 
 .tables-workspace .table-card-header,
@@ -323,10 +323,10 @@
 }
 
 .tables-workspace .table-card .button:not(.secondary):not(.danger) {
-  background: linear-gradient(135deg, var(--copper-dark), var(--copper));
-  border-color: var(--copper-dark);
+  background: var(--brand-gradient);
+  border-color: var(--brand-deep);
   border-radius: 999px;
-  box-shadow: 0 6px 16px rgba(125, 72, 41, 0.22);
+  box-shadow: var(--shadow-button);
 }
 
 .tables-workspace .table-card .table-actions .button {
@@ -500,17 +500,17 @@
 }
 
 .tables-workspace .table-card .button:not(.secondary):not(.danger)[data-action="table-order"] {
-  background: linear-gradient(135deg, #7d4829, #b46d45);
-  border-color: #7d4829;
-  box-shadow: 0 7px 18px rgba(125, 72, 41, 0.26);
+  background: var(--brand-gradient);
+  border-color: var(--brand-deep);
+  box-shadow: var(--shadow-button);
 }
 
 .tables-workspace .table-card .button.secondary {
   background: #ffffff;
   border-color: var(--line-strong);
-  color: #4a2e1d;
+  color: var(--brand-deep);
   border-radius: 999px;
-  box-shadow: 0 3px 10px rgba(52, 38, 30, 0.07);
+  box-shadow: 0 3px 10px rgba(76, 22, 184, 0.07);
 }
 
 .tables-workspace .table-card .button.danger {

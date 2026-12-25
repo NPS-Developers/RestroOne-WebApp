@@ -5,7 +5,7 @@
 dialog {
   color: var(--text);
   background: var(--card);
-  border: 1px solid #e2d3c1;
+  border: 1px solid var(--line);
   border-radius: 20px;
   padding: 0;
   max-width: min(660px, calc(100vw - 36px));
@@ -26,8 +26,8 @@ dialog[open] {
 }
 
 dialog::backdrop {
-  background: rgba(15, 10, 7, 0.58);
-  backdrop-filter: blur(5px);
+  background: rgba(23, 19, 43, 0.48);
+  backdrop-filter: blur(6px);
 }
 
 dialog[open]::backdrop {
@@ -140,7 +140,7 @@ dialog[open]::backdrop {
   height: 18px;
   padding: 0 5px;
   border-radius: 999px;
-  background: rgba(35, 23, 16, 0.08);
+  background: rgba(121, 40, 255, 0.1);
   font-size: 10px;
   font-weight: 700;
 }
@@ -193,9 +193,9 @@ dialog[open]::backdrop {
 }
 
 .notification-item.unread {
-  background: #fffaf4;
-  border-color: #ebd2bd;
-  box-shadow: 0 4px 14px rgba(173, 92, 46, 0.1);
+  background: var(--surface-soft);
+  border-color: var(--line-strong);
+  box-shadow: 0 4px 14px rgba(121, 40, 255, 0.09);
 }
 
 .notification-item.severity-urgent.unread {
@@ -309,9 +309,9 @@ dialog[open]::backdrop {
 }
 
 .wizard-step-pill.current {
-  background: #fdf1e8;
-  border-color: var(--copper);
-  color: var(--copper-dark);
+  background: var(--surface-soft);
+  border-color: var(--brand);
+  color: var(--brand-deep);
 }
 
 .progress-label {
@@ -475,8 +475,8 @@ dialog[open]::backdrop {
 }
 
 .menu-photo-option.is-selected {
-  border-color: var(--copper);
-  box-shadow: 0 0 0 2px rgba(173, 92, 46, 0.2);
+  border-color: var(--brand);
+  box-shadow: 0 0 0 2px rgba(121, 40, 255, 0.22);
 }
 
 .menu-photo-option img {

@@ -6,8 +6,8 @@
 .qr-page {
   color-scheme: light;
   min-height: 100vh;
-  background: #f8efdf url("../assets/images/app-background.jpg") center/cover fixed;
-  color: #2d2825;
+  background: var(--bg-alt, #f8f7ff);
+  color: var(--text, #17132b);
   padding-bottom: 96px;
 }
 
@@ -15,9 +15,9 @@
   position: sticky;
   top: 0;
   z-index: 20;
-  background: #fffdfbf5;
+  background: rgba(255, 255, 255, 0.96);
   backdrop-filter: blur(10px);
-  border-bottom: 1px solid #e8dfd4;
+  border-bottom: 1px solid var(--line, #e9e2fa);
 }
 
 .qr-header-inner {
@@ -54,7 +54,7 @@
 .qr-brand-title {
   font-size: 17px;
   font-weight: 800;
-  color: #2d2825;
+  color: var(--text, #17132b);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -66,15 +66,16 @@
   gap: 6px;
   padding: 6px 12px;
   border-radius: 999px;
-  background: #f4e6d7;
-  color: #7d4829;
+  background: var(--surface-soft, #f8f7ff);
+  border: 1px solid var(--line-strong, #d4c6f7);
+  color: var(--brand-deep, #4c16b8);
   font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
 }
 
 .qr-guest-tag {
-  color: #9f603b;
+  color: var(--brand, #7928ff);
   font-weight: 700;
 }
 
@@ -103,17 +104,17 @@
 
 .qr-search:focus {
   outline: none;
-  border-color: #9f603b;
-  box-shadow: 0 0 0 3px #9f603b22;
+  border-color: var(--brand, #7928ff);
+  box-shadow: 0 0 0 3px rgba(121, 40, 255, 0.16);
 }
 
 .qr-sticky-controls {
   position: sticky;
   top: 112px;
   z-index: 18;
-  background: #fffdfbf5;
+  background: rgba(255, 255, 255, 0.96);
   backdrop-filter: blur(10px);
-  border-bottom: 1px solid #e8dfd4;
+  border-bottom: 1px solid var(--line, #e9e2fa);
 }
 
 .qr-diet-bar {
@@ -182,9 +183,9 @@
 }
 
 .qr-cat-tab.active {
-  color: #7d4829;
+  color: var(--brand-deep, #4c16b8);
   font-weight: 700;
-  border-bottom-color: #9f603b;
+  border-bottom-color: var(--brand, #7928ff);
 }
 
 .qr-diet-btn {

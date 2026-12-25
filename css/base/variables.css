@@ -1,43 +1,61 @@
 /* ==========================================================================
-   RestroOne Design Tokens (Colors, Typography, Spacing, Radii, Shadows)
+   RestroOne Design Tokens — White Neon Royal Purple Design System
    ========================================================================== */
 
 :root {
   color-scheme: light;
   font-family: "Poppins", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
 
-  /* RestroOne Logo Palette: Crisp White Cards on Warm Parchment + Espresso Ink & Burnished Copper */
-  --bg: #f3ede5;
+  /* Core White Neon Royal Purple Palette */
+  --bg: #ffffff;
+  --bg-alt: #f8f7ff;
   --card: #ffffff;
-  --surface-soft: #faf6f1;
-  --sidebar: #fbf8f4;
-  --line: #e4d8ca;
-  --line-strong: #d4c0ac;
-  --text: #231710;
-  --muted: #68574c;
+  --surface-soft: #f8f7ff;
+  --sidebar: #ffffff;
+  --line: #e9e2fa;
+  --line-strong: #d4c6f7;
+  --text: #17132b;
+  --muted: #5b5478;
 
-  --copper: #ad5c2e;
-  --copper-dark: #88421d;
-  --copper-light: #ce7b48;
-  --copper-tint: #ad5c2e18;
+  /* Brand Royal Purple, Deep Purple & Neon Lavender */
+  --brand: #7928ff;
+  --brand-deep: #4c16b8;
+  --brand-neon: #b66cff;
+  --brand-tint: rgba(121, 40, 255, 0.09);
+  --brand-tint-strong: rgba(121, 40, 255, 0.16);
+  --brand-gradient: linear-gradient(135deg, #4c16b8 0%, #7928ff 58%, #944bff 100%);
+  --brand-gradient-soft: linear-gradient(135deg, rgba(121, 40, 255, 0.12), rgba(182, 108, 255, 0.06));
 
-  /* Semantic Status & Legacy Token Aliases */
-  --blue: #2364a8;
-  --blue-tint: #e8f2fc;
-  --purple: #ad5c2e;
-  --purple-bright: #ce7b48;
-  --green: #1d7a47;
-  --green-tint: #e6f6ed;
-  --amber: #b8690a;
-  --amber-tint: #fef3dc;
-  --gold: #ad5c2e;
-  --gold-dark: #88421d;
-  --red: #bd3228;
-  --red-tint: #fdebe9;
-  --plum: #853c64;
-  --plum-tint: #f8ebf2;
+  /* Token Aliases for Existing Components */
+  --copper: var(--brand);
+  --copper-dark: var(--brand-deep);
+  --copper-light: var(--brand-neon);
+  --copper-tint: var(--brand-tint);
 
+  /* Semantic Status Colors */
+  --blue: #2563eb;
+  --blue-tint: #eff6ff;
+  --purple: var(--brand);
+  --purple-bright: var(--brand-neon);
+  --green: #16a34a;
+  --green-tint: #ecfdf5;
+  --amber: #d97706;
+  --amber-tint: #fffbeb;
+  --gold: var(--brand);
+  --gold-dark: var(--brand-deep);
+  --red: #dc2626;
+  --red-tint: #fef2f2;
+  --plum: #9333ea;
+  --plum-tint: #faf5ff;
+
+  /* Radii, Shadows & Subtle Neon Glows */
   --radius: 16px;
-  --shadow-card: 0 4px 18px rgba(35, 23, 16, 0.06), 0 1px 3px rgba(35, 23, 16, 0.04);
-  --shadow-modal: 0 24px 72px rgba(28, 18, 12, 0.28);
+  --radius-sm: 10px;
+  --radius-lg: 22px;
+  --shadow-card: 0 4px 20px rgba(76, 22, 184, 0.06), 0 1px 4px rgba(23, 19, 43, 0.04);
+  --shadow-card-hover: 0 10px 28px rgba(121, 40, 255, 0.12), 0 0 16px rgba(182, 108, 255, 0.14);
+  --shadow-selected: 0 10px 30px rgba(121, 40, 255, 0.16), 0 0 0 1px rgba(121, 40, 255, 0.24), 0 0 18px rgba(182, 108, 255, 0.18);
+  --shadow-button: 0 6px 20px rgba(121, 40, 255, 0.28), 0 0 14px rgba(182, 108, 255, 0.22);
+  --shadow-button-hover: 0 10px 26px rgba(121, 40, 255, 0.36), 0 0 20px rgba(182, 108, 255, 0.32);
+  --shadow-modal: 0 24px 72px rgba(23, 19, 43, 0.24), 0 0 36px rgba(121, 40, 255, 0.12);
 }

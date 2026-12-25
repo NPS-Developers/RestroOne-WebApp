@@ -39,11 +39,11 @@ body.modal-open {
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--bg);
+  background: var(--bg-alt);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--line);
+  background: var(--line-strong);
   border-radius: 999px;
 }
 
@@ -78,20 +78,22 @@ button:disabled {
 }
 
 a {
-  color: #1d5ea8;
+  color: var(--brand);
   text-decoration-thickness: 1.5px;
   text-underline-offset: 2px;
   -webkit-tap-highlight-color: transparent;
+  transition: color 0.18s ease;
 }
 
 a:hover {
-  color: #14447c;
+  color: var(--brand-deep);
 }
 
 button:focus-visible,
 a:focus-visible {
-  outline: 2px solid var(--blue);
-  outline-offset: 4px;
+  outline: 2px solid var(--brand);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 4px rgba(182, 108, 255, 0.22);
 }
 
 input,
@@ -102,18 +104,20 @@ textarea {
   width: 100%;
   min-height: 44px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 11px;
   background: var(--card);
   color: var(--text);
   padding: 11px 12px;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
 input:focus,
 textarea:focus,
 select:focus {
-  outline: 2px solid var(--copper);
+  outline: 2px solid var(--brand);
   outline-offset: 1px;
-  box-shadow: 0 0 0 4px rgba(173, 92, 46, 0.14);
+  border-color: var(--brand);
+  box-shadow: 0 0 0 4px rgba(121, 40, 255, 0.14), 0 0 12px rgba(182, 108, 255, 0.18);
 }
 
 textarea {

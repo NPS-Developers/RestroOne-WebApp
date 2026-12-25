@@ -12,7 +12,7 @@
 }
 
 .icon-tile .icon {
-  filter: brightness(0) saturate(100%) invert(36%) sepia(42%) saturate(1100%) hue-rotate(344deg) brightness(88%) contrast(94%);
+  filter: brightness(0) saturate(100%) invert(18%) sepia(92%) saturate(4200%) hue-rotate(261deg) brightness(95%) contrast(105%);
 }
 
 .icon-tile.green .icon,
@@ -29,7 +29,7 @@
 }
 
 .icon-tile.slate .icon {
-  filter: brightness(0) saturate(100%) invert(24%) sepia(14%) saturate(520%) hue-rotate(346deg) brightness(92%) contrast(90%);
+  filter: brightness(0) saturate(100%) invert(11%) sepia(24%) saturate(1400%) hue-rotate(220deg) brightness(92%) contrast(94%);
 }
 
 .icon-tile.plum .icon {
@@ -46,50 +46,51 @@
   justify-content: center;
   gap: 8px;
   min-height: 43px;
-  border: 1px solid var(--copper-dark);
+  border: 1px solid var(--brand-deep);
   border-radius: 11px;
   padding: 11px 17px;
-  background: linear-gradient(135deg, var(--copper-dark), var(--copper-light));
+  background: var(--brand-gradient);
   color: #fff;
   font-weight: 600;
   font-size: 13px;
   text-decoration: none;
-  box-shadow: 0 5px 14px rgba(136, 66, 29, 0.22);
-  transition: filter 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+  box-shadow: var(--shadow-button);
+  transition: filter 0.18s ease, transform 0.15s ease, box-shadow 0.18s ease;
 }
 
 .button:hover:not(:disabled) {
   filter: brightness(1.06);
   transform: translateY(-1px);
-  box-shadow: 0 8px 18px rgba(136, 66, 29, 0.28);
+  box-shadow: var(--shadow-button-hover);
 }
 
 .button.secondary {
   background: #ffffff;
   border-color: var(--line-strong);
-  color: #4a2e1d;
-  box-shadow: 0 1px 3px rgba(35, 23, 16, 0.05);
+  color: var(--brand-deep);
+  box-shadow: 0 2px 6px rgba(76, 22, 184, 0.06);
 }
 
 .button.secondary:hover:not(:disabled) {
   background: var(--surface-soft);
-  border-color: var(--copper-light);
+  border-color: var(--brand-neon);
+  box-shadow: 0 4px 14px rgba(121, 40, 255, 0.12);
   filter: none;
 }
 
 .button.danger {
   background: var(--red-tint);
-  border-color: #efb8b3;
+  border-color: #fecaca;
   color: var(--red);
   box-shadow: none;
 }
 
 .button[data-action="new-order"],
 .button[data-action="table-order"] {
-  background: linear-gradient(135deg, var(--copper-dark), #c47240);
-  border-color: var(--copper-dark);
+  background: var(--brand-gradient);
+  border-color: var(--brand-deep);
   color: #fff;
-  box-shadow: 0 6px 16px rgba(136, 66, 29, 0.26);
+  box-shadow: var(--shadow-button);
 }
 
 .button.small {
@@ -112,14 +113,15 @@
   border-radius: 10px;
   background: #ffffff;
   color: var(--muted);
-  box-shadow: 0 1px 3px rgba(35, 23, 16, 0.04);
-  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  box-shadow: 0 1px 4px rgba(76, 22, 184, 0.05);
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .icon-button:hover {
   background: var(--surface-soft);
   border-color: var(--line-strong);
-  color: var(--text);
+  color: var(--brand-deep);
+  box-shadow: 0 4px 12px rgba(121, 40, 255, 0.1);
 }
 
 .inline-link {
@@ -179,20 +181,20 @@
   font-size: 12px;
   font-weight: 600;
   min-height: 36px;
-  box-shadow: 0 3px 10px rgba(52, 38, 30, 0.05);
-  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  box-shadow: 0 3px 10px rgba(76, 22, 184, 0.05);
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .chip:hover {
-  background: var(--sidebar);
-  border-color: #d3b89e;
+  background: var(--surface-soft);
+  border-color: var(--line-strong);
 }
 
 .chip.active {
-  border-color: var(--copper-dark);
-  background: linear-gradient(135deg, var(--copper-dark), var(--copper));
+  border-color: var(--brand-deep);
+  background: var(--brand-gradient);
   color: #fff;
-  box-shadow: 0 6px 16px rgba(125, 72, 41, 0.25);
+  box-shadow: var(--shadow-button);
 }
 
 .form-grid {
@@ -228,8 +230,9 @@
 }
 
 .check-label:has(input:checked) {
-  background: #fdf4eb;
-  border-color: var(--copper-light);
+  background: var(--surface-soft);
+  border-color: var(--brand);
+  box-shadow: 0 0 0 1px rgba(121, 40, 255, 0.14);
 }
 
 .check-label input[type="checkbox"],
@@ -296,13 +299,13 @@
   height: 17px;
   padding: 0 4px;
   border-radius: 999px;
-  background: var(--copper-dark);
+  background: var(--brand-gradient);
   color: #fff;
   font-size: 9.5px;
   font-weight: 700;
   line-height: 17px;
   text-align: center;
-  box-shadow: 0 3px 8px rgba(136, 66, 29, 0.35);
+  box-shadow: 0 3px 10px rgba(121, 40, 255, 0.36);
 }
 
 .notification-count.urgent {
