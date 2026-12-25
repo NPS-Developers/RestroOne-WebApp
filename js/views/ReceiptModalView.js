@@ -30,7 +30,17 @@ export function renderItemProgressPanel(o, activeSession) {
   if (o.paid || !["Kitchen", "Owner", "Manager", "Waiter"].includes(activeSession.role)) return "";
   return `<h3 style="margin-top:20px">Item Progress</h3><div class="stack">${o.items
     .map((i, idx) => {
-      const status = i.itemStatus || (o.status === "NEW" ? "PENDING" : o.status);
+      const rawItemStatus = String(i.itemStatus || "").toUpperCase();
+      const status =
+        rawItemStatus && rawItemStatus !== "PENDING"
+          ? rawItemStatus
+          : Number(i.readyQuantity || 0) >= Number(i.quantity || 1)
+            ? "READY"
+            : ["READY", "SERVED"].includes(o.status)
+              ? o.status
+              : o.status === "NEW"
+                ? "PENDING"
+                : o.status;
       const next = status === "PENDING" ? "PREPARING" : status === "PREPARING" ? "READY" : status === "READY" ? "SERVED" : "";
       const can =
         next === "SERVED"
@@ -41,7 +51,7 @@ export function renderItemProgressPanel(o, activeSession) {
     .join("")}</div>`;
 }
 
-export function renderTicketCard(o, w, activeSession, kitchen = false) {
+export function renderTicketCard(o, w, activeSession, kitchen = false, { inModal = false } = {}) {
   const badgeMeta = OrderModel.badgeInfo(o);
   const slaMins = Number(w.settings?.kotAlertMinutes) || 15;
   const elapsedMins = Math.floor((Date.now() - (o.createdAt || Date.now())) / 60000);
@@ -55,20 +65,29 @@ export function renderTicketCard(o, w, activeSession, kitchen = false) {
       ? ["SERVED", "BILLING"].includes(o.sourceStatus)
       : ["READY", "SERVED", "BILLING"].includes(o.sourceStatus)) &&
     ["Cashier", "Owner", "Manager"].includes(activeSession.role);
-  return `<article class="card ticket ${o.status.toLowerCase()}${o.paid ? " paid" : ""}${isSlaOverdue ? " sla-overdue" : ""}">
+  const tLabel = tableName(o, w);
+  const metaLocation =
+    tLabel.toLowerCase() === String(o.orderType || "").toLowerCase()
+      ? tLabel
+      : `${tLabel} · ${o.orderType}`;
+  const maxPreviewItems = inModal ? o.items.length : 2;
+  const visibleItems = o.items.slice(0, maxPreviewItems);
+  const hiddenCount = Math.max(0, o.items.length - visibleItems.length);
+  return `<article class="card ticket ${o.status.toLowerCase()}${o.paid ? " paid" : ""}${isSlaOverdue ? " sla-overdue" : ""}${inModal ? " ticket-modal-card" : ""}">
     <div class="row"><h3 style="margin:0">${esc(formatOrderId(o))}</h3><div class="row-start" style="gap:6px">${isSlaOverdue ? badge("DELAYED", "rejected") : ""}${badge(badgeMeta.label, badgeMeta.style)}</div></div>
-    <div class="ticket-meta"><span>${esc(tableName(o, w))} · ${esc(o.orderType)}</span><span>${ago(o.createdAt)}</span></div>
-    <div class="ticket-lines">${o.items
+    <div class="ticket-meta"><span>${esc(metaLocation)}</span><span>${ago(o.createdAt)}</span></div>
+    <div class="ticket-lines">${visibleItems
       .map(
         (i) =>
           `<div class="ticket-line"><span><strong>${i.quantity}×</strong> ${esc(i.name)}${i.variant || i.addons.length ? `<small>${esc([i.variant, ...i.addons.map((a) => a.name)].filter(Boolean).join(", "))}</small>` : ""}</span>${i.note ? `<small class="muted">${esc(i.note)}</small>` : ""}${kitchen ? "" : `<strong>${fmt(OrderModel.calculateRowTotal(i.price, i.quantity))}</strong>`}</div>`,
       )
-      .join("")}</div>
-    ${o.note ? `<div class="ticket-note">${esc(o.note)}</div>` : ""}
-    ${o.rejectionReason ? `<div class="ticket-note">Rejected: ${esc(o.rejectionReason)}</div>` : ""}
-    <div class="row" style="margin-top:16px"><strong>${fmt(OrderModel.calculateTotals(o, w.settings).grandTotal)}</strong>${o.paid && String(badgeMeta.label || "").includes("PAID") ? "" : badge(o.paid ? "PAID" : "UNPAID", o.paid ? "paid" : "orange")}</div>
+      .join("")}${hiddenCount ? `<div class="ticket-more-items">+${hiddenCount} more item${hiddenCount === 1 ? "" : "s"} · tap Details</div>` : ""}</div>
+    ${inModal && o.note ? `<div class="ticket-note">${esc(o.note)}</div>` : ""}
+    ${inModal && o.rejectionReason ? `<div class="ticket-note">Rejected: ${esc(o.rejectionReason)}</div>` : ""}
+    ${!inModal && (o.note || o.rejectionReason) ? `<div class="ticket-note ticket-note-compact">${esc(o.rejectionReason ? `Rejected: ${o.rejectionReason}` : o.note)}</div>` : ""}
+    <div class="row" style="margin-top:12px"><strong>${fmt(OrderModel.calculateTotals(o, w.settings).grandTotal)}</strong>${o.paid && String(badgeMeta.label || "").includes("PAID") ? "" : badge(o.paid ? "PAID" : "UNPAID", o.paid ? "paid" : "orange")}</div>
     <div class="ticket-footer">
-      ${btn("Details", "order-detail", o.id, "small secondary")}
+      ${inModal ? "" : btn("Details", "order-detail", o.id, "small secondary")}
       ${canKitchenProgress && o.status === "NEW" ? btn("Accept & Prepare", "transition", o.id + ":PREPARING", "small") + (kitchen && !o.paid ? btn("Reject", "reject-order", o.id, "small danger") : "") : ""}
       ${canKitchenProgress && o.status === "PREPARING" ? btn("Ready to Serve", "transition", o.id + ":READY", "small") : ""}
       ${o.status === "READY" && ["Waiter", "Owner", "Manager"].includes(activeSession.role) ? btn("Mark as Served", "transition", o.id + ":SERVED", "small") : ""}
@@ -76,7 +95,6 @@ export function renderTicketCard(o, w, activeSession, kitchen = false) {
       ${o.paid ? btn("Receipt", "receipt", o.id, "small secondary") : ""}
       ${o.paid && !OrderModel.isDineIn(o) && o.sourceStatus !== "COMPLETED" && ["Owner", "Manager", "Cashier"].includes(activeSession.role) ? btn("Confirm Hand Over", "handover", o.id, "small") : ""}
     </div>
-    ${kitchen ? renderItemProgressPanel(o, activeSession) : ""}
   </article>`;
 }
 
@@ -84,10 +102,10 @@ export function showOrderDetailModal(o, w, activeSession) {
   const isKitchen = activeSession.role === "Kitchen";
   showModal(
     `Order ${formatOrderId(o)}`,
-    `${renderTicketCard(o, w, activeSession, isKitchen)}
+    `${renderTicketCard(o, w, activeSession, isKitchen, { inModal: true })}
      <div class="review-row"><span>Customer</span><span>${esc(o.customerName || "Walk-in")}</span></div>
      <div class="review-row"><span>Ordered At</span><span>${dateStr(o.createdAt)}</span></div>
-     ${isKitchen ? "" : renderItemProgressPanel(o, activeSession)}
+     ${renderItemProgressPanel(o, activeSession)}
      ${renderSummary(OrderModel.calculateTotals(o, w.settings))}
      <div class="form-actions">
        ${!o.paid && !["CANCELLED", "REJECTED"].includes(o.status) && ["Owner", "Manager", "Waiter", "Cashier"].includes(activeSession.role) ? btn("Add Items", "append-order", o.id, "secondary") : ""}

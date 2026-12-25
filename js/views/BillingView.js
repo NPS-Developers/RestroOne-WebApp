@@ -65,7 +65,9 @@ export class BillingView {
            .map((o) => {
              const total = OrderModel.calculateTotals(o, workspace.settings);
              const badgeMeta = OrderModel.badgeInfo(o);
-             return `<article class="card billing-order-card ${o.paid || ["PAID", "COMPLETED"].includes(o.sourceStatus) ? "is-paid" : "is-active-bill"}">
+             const isPaid = o.paid || ["PAID", "COMPLETED"].includes(o.sourceStatus);
+             const statusKey = isPaid ? "paid" : String(o.status || "NEW").toLowerCase();
+             return `<article class="card billing-order-card status-${esc(statusKey)} ${isPaid ? "is-paid" : "is-active-bill"}">
                <div class="billing-order-header"><div class="billing-order-id"><span class="billing-order-icon">${o.paid ? "✓" : "₹"}</span><strong>${esc(formatOrderId(o))}</strong></div>${badge(badgeMeta.label, badgeMeta.style)}</div>
                <p class="billing-order-meta">${esc(tableName(o, workspace))}<span>·</span>${o.items.length} ${o.items.length === 1 ? "item" : "items"}</p>
                <h2 class="billing-order-total">${fmt(total.grandTotal)}</h2>
