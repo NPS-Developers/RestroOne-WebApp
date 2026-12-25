@@ -7,7 +7,7 @@
  * - Leaves Firebase Auth/Firestore API traffic untouched (0 extra Firestore reads/writes).
  */
 
-const CACHE_VERSION = "restroone-pwa-v11";
+const CACHE_VERSION = "restroone-pwa-v12";
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 const IMAGE_CACHE = `${CACHE_VERSION}-media`;

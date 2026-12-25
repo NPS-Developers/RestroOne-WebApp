@@ -27,6 +27,8 @@
 .auth-loader-overlay .brand-loader-mark span {
   inset: 0;
   background-image: url("../../assets/images/logo-with-name.png");
+  background-size: contain;
+  background-position: center;
 }
 
 .auth-loader-label {

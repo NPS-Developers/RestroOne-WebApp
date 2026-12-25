@@ -32,7 +32,8 @@
 }
 
 .portal-brand img {
-  width: min(230px, 68%);
+  width: min(300px, 85%);
+  height: auto;
   display: block;
 }
 
@@ -372,7 +373,7 @@ body[data-page="onboarding"] {
 .portal-select-page { color-scheme: light; min-height: 100vh; padding: clamp(20px, 3vw, 40px) clamp(18px, 3vw, 40px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; background: radial-gradient(880px 420px at 85% -8%, rgba(121, 40, 255, 0.1), transparent 65%), radial-gradient(720px 360px at 12% 95%, rgba(182, 108, 255, 0.08), transparent 60%), var(--bg); color: var(--text); }
 .portal-select-topbar { width: min(1140px, 100%); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .portal-select-heading { width: 100%; min-width: 0; text-align: center; }
-.portal-select-heading > img { display: block; width: 108px; height: auto; object-fit: contain; margin: 0 auto 10px; }
+.portal-select-heading > img { display: block; width: min(250px, 74%); height: auto; object-fit: contain; margin: 0 auto 12px; }
 .portal-select-emblem { display: grid; place-items: center; width: 48px; height: 48px; margin: 0 auto 8px; border-radius: 50%; background: var(--surface-soft); border: 1px solid var(--line-strong); color: var(--brand-deep); font-size: 22px; }
 .portal-select-heading h1 { margin: 0; font-size: clamp(26px, 3vw, 36px); text-transform: uppercase; letter-spacing: .02em; color: var(--text); }
 .portal-select-heading h1 span { color: var(--brand); }
@@ -422,7 +423,7 @@ body[data-page="onboarding"] {
 }
 @media (max-width: 550px) {
   .portal-select-page { justify-content: flex-start; padding: 20px 16px; gap: 14px; }
-  .portal-select-heading > img { width: 100px; margin-bottom: 8px; }
+  .portal-select-heading > img { width: min(210px, 70%); margin-bottom: 10px; }
   .portal-select-emblem { width: 46px; height: 46px; font-size: 22px; margin-bottom: 8px; }
   .portal-select-heading p { font-size: 13px; }
   .portal-options { gap: 12px; }
@@ -526,7 +527,7 @@ body[data-portal] .login-submit { color: #fff; font-weight: 700; letter-spacing:
   body[data-portal] .portal-shell > section { width: 100%; }
   body[data-portal] .portal-nav { justify-content: center; gap: 6px; margin-bottom: 12px; }
   body[data-portal] .login-card { border-radius: 24px; padding: 24px 22px; background: #fff; box-shadow: 0 10px 28px rgba(35, 23, 16, 0.12); }
-  body[data-portal] .mobile-brand-logo { display: block; width: min(156px, 52%); height: auto; max-height: 120px; object-fit: contain; margin: 0 auto 14px; }
+  body[data-portal] .mobile-brand-logo { display: block; width: min(220px, 74%); height: auto; max-height: 100px; object-fit: contain; margin: 0 auto 14px; }
   body[data-portal] .login-card h2 { font-size: clamp(22px, 5.4vw, 28px); letter-spacing: -.4px; margin: 10px 0 4px; }
   body[data-portal] .login-card > .muted { font-size: 14px; margin-bottom: 16px; }
   body[data-portal] .login-card label { color: var(--text); font-weight: 600; font-size: 13.5px; gap: 6px; }
@@ -545,7 +546,7 @@ body[data-portal] .login-submit { color: #fff; font-weight: 700; letter-spacing:
   body[data-portal] .portal-nav { justify-content: center; gap: 6px; margin-bottom: 10px; }
   body[data-portal] .portal-tab { padding: 6px 11px; font-size: 11.5px; }
   body[data-portal] .login-card { padding: 20px 16px; border-radius: 22px; }
-  body[data-portal] .mobile-brand-logo { width: min(140px, 48%); margin-bottom: 12px; }
+  body[data-portal] .mobile-brand-logo { width: min(195px, 68%); margin-bottom: 12px; }
   body[data-portal] .login-card .notice { font-size: 11.5px; line-height: 1.45; }
   body[data-portal] .login-card .button.secondary { min-height: 46px; }
 }
