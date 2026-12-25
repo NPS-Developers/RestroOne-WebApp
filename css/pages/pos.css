@@ -1217,7 +1217,8 @@ body[data-page="pos"] .cart-row { max-width: 100%; }
     gap: 12px;
     padding: 10px 14px;
     border-radius: 16px;
-    background: linear-gradient(135deg, #2b1d16, #4a2e1d);
+    background: var(--brand-gradient);
+    box-shadow: var(--shadow-button);
     color: #fffaf4;
     border: 1px solid rgba(255, 255, 255, 0.14);
     box-shadow: 0 14px 32px rgba(24, 15, 10, 0.34);
