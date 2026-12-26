@@ -493,14 +493,14 @@ function initDashboardPage() {
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
         link.href = url;
-        link.download = `restroone-settings-${rid || "outlet"}.json`;
+        link.download = `multirestro-settings-${rid || "outlet"}.json`;
         link.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
         notify("Settings exported");
         return;
       }
       if (a === "export-reports") {
-        downloadCSV("restroone-reports.csv", [
+        downloadCSV("multirestro-reports.csv", [
           ["Order ID", "Date", "Customer", "Payment", "Subtotal", "Discount", "Tax", "Service Charge", "Grand Total"],
           ...reportOrders(w).map((o) => {
             const t = OrderModel.calculateTotals(o, w.settings);
@@ -532,7 +532,7 @@ function initDashboardPage() {
         return;
       }
       if (a === "export-logs") {
-        downloadCSV("restroone-logs.csv", [
+        downloadCSV("multirestro-logs.csv", [
           ["Action", "User", "Date"],
           ...s.logs.filter((l) => session.role === "Admin" || l.restaurantId === rid).map((l) => [l.message, l.actor, dateStr(l.createdAt)]),
         ]);

@@ -103,7 +103,7 @@ export class ReportExportHelper {
     });
 
     const slug = String(filter || "all").toLowerCase().replace(/[^a-z0-9]+/g, "-");
-    doc.save(`restroone-report-${slug}.pdf`);
+    doc.save(`multirestro-report-${slug}.pdf`);
   }
 
   static async exportToExcel({ restaurantName = "MultiRestro", filter = "All", paidOrders = [], settings = {}, calculateTotals }) {
@@ -158,6 +158,6 @@ export class ReportExportHelper {
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(topItemsRows.length ? topItemsRows : [{ Notice: "No items sold" }]), "Top Items");
 
     const slug = String(filter || "all").toLowerCase().replace(/[^a-z0-9]+/g, "-");
-    XLSX.writeFile(wb, `restroone-report-${slug}.xlsx`);
+    XLSX.writeFile(wb, `multirestro-report-${slug}.xlsx`);
   }
 }

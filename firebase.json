@@ -1,0 +1,45 @@
+{
+  "hosting": {
+    "public": ".",
+    "cleanUrls": true,
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "rewrites": [
+      {
+        "source": "/terms-and-conditions",
+        "destination": "/pages/legal/terms-and-conditions.html"
+      },
+      {
+        "source": "/privacy-policy",
+        "destination": "/pages/legal/privacy-policy.html"
+      },
+      {
+        "source": "/refund-policy",
+        "destination": "/pages/legal/refund-policy.html"
+      },
+      {
+        "source": "/support",
+        "destination": "/pages/legal/support.html"
+      },
+      {
+        "source": "/delete-account",
+        "destination": "/pages/legal/delete-account.html"
+      },
+      {
+        "source": "/pricing",
+        "destination": "/pages/legal/pricing.html"
+      },
+      {
+        "source": "/customer-order",
+        "destination": "/pages/operations/customer-order.html"
+      },
+      {
+        "source": "/customer-order/",
+        "destination": "/pages/operations/customer-order.html"
+      }
+    ]
+  }
+}

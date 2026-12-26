@@ -67,7 +67,7 @@ function initCustomerPage() {
       const w = WorkspaceCoordinator.getWorkspace();
 
       if (a === "export-customers") {
-        downloadCSV("restroone-customers.csv", [
+        downloadCSV("multirestro-customers.csv", [
           ["Name", "Mobile", "Visits", "Total Spend", "Last Visit"],
           ...(w.customers || []).map((c) => [c.name || "Guest", c.phone || "", c.visits || 0, c.totalSpent || 0, c.lastVisit ? dateStr(c.lastVisit) : ""]),
         ]);

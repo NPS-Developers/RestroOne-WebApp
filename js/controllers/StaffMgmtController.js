@@ -123,7 +123,7 @@ function initStaffPage() {
             (p.permissions || []).join(" | "),
           ]),
         ];
-        downloadCSV("restroone-staff-roster.csv", rows);
+        downloadCSV("multirestro-staff-roster.csv", rows);
         notify("Staff roster CSV exported");
         return;
       }
