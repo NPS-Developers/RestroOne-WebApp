@@ -511,6 +511,18 @@ export const WorkspaceCoordinator = {
       await WorkspaceCoordinator.refreshRestaurantSettings();
       return;
     }
+    if (view === "logs" && rid && (session?.isMultiOwner || session?.role === "Admin")) {
+      if (!state._auditLogsLoaded) {
+        state._auditLogsLoaded = true;
+        const globalLogs = await OrderRepository.fetchPlatformAuditLogs(100);
+        if (globalLogs.length) {
+          const merged = new Map([...(state.logs || []), ...globalLogs].map((l) => [l.id, l]));
+          state.logs = [...merged.values()].sort((a, b) => b.createdAt - a.createdAt);
+          emitUpdate();
+        }
+      }
+      return;
+    }
     if (view === "customers" && rid) {
       const w = WorkspaceCoordinator.getWorkspace();
       if (!w._customersLoaded) {

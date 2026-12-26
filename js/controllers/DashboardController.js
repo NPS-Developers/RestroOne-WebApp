@@ -57,6 +57,8 @@ let typeFilter = "All";
 let floor = "All";
 let category = "All";
 let settingsTab = "All";
+let logType = "All";
+let logDate = "All";
 
 function parseOptions(text) {
   return text
@@ -110,7 +112,7 @@ function renderDashboardPage() {
     } else if (view === "reports") {
       content = DashboardView.renderReports({ workspace: w, paidOrders: reportOrders(w), filter });
     } else if (view === "logs") {
-      content = DashboardView.renderLogs({ snapshot: s, session, query });
+      content = DashboardView.renderLogs({ snapshot: s, session, query, logType, logDate });
     } else if (view === "settings") {
       content = DashboardView.renderSettings({ workspace: w, snapshot: s, session, settingsTab });
     } else if (view === "profile") {
@@ -118,7 +120,7 @@ function renderDashboardPage() {
     } else if (view === "offers") {
       content = DashboardView.renderOffersAndRewards({ workspace: w, restaurantId: s.activeRestaurantId });
     } else if (view === "subscription") {
-      content = DashboardView.renderSubscription({ workspace: w });
+      content = DashboardView.renderSubscription({ workspace: w, session });
     } else {
       content = DashboardView.renderHelp();
     }
@@ -198,12 +200,14 @@ function initDashboardPage() {
       const s = WorkspaceCoordinator.getSnapshot();
       const rid = s.activeRestaurantId;
       if (["close", "logout", "toggle-nav", "print", "notifications", "receipt"].includes(a)) return;
-      if (a === "filter" || a === "type-filter" || a === "floor" || a === "category" || a === "settings-tab") {
+      if (a === "filter" || a === "type-filter" || a === "floor" || a === "category" || a === "settings-tab" || a === "log-type-filter" || a === "log-date-filter") {
         if (a === "filter") filter = id;
         if (a === "type-filter") typeFilter = id;
         if (a === "floor") floor = id;
         if (a === "category") category = id;
         if (a === "settings-tab") settingsTab = id;
+        if (a === "log-type-filter") logType = id;
+        if (a === "log-date-filter") logDate = id;
         renderDashboardPage();
         return;
       }
@@ -388,13 +392,13 @@ function initDashboardPage() {
         return;
       }
       if (a === "select-plan" || a === "pay-subscription") {
-        WorkspaceCoordinator.roleGuard(["Owner", "Manager"]);
+        WorkspaceCoordinator.roleGuard(["Owner"]);
         notify("Opening Razorpay checkout...");
         await startSubscriptionCheckout({ planKey: id, restaurantId: rid, session });
         return;
       }
       if (a === "claim-setup-bonus") {
-        WorkspaceCoordinator.roleGuard(["Owner", "Manager"]);
+        WorkspaceCoordinator.roleGuard(["Owner"]);
         el.disabled = true;
         try {
           await OrderRepository.callGrantSetupBonusDays(rid);

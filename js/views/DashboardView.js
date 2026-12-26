@@ -280,17 +280,90 @@ export class DashboardView {
     );
   }
 
-  static renderLogs({ snapshot, session, query }) {
-    const list = snapshot.logs.filter(
-      (l) => (session.role === "Admin" || l.restaurantId === snapshot.activeRestaurantId) && matches(query, l.message, l.actor),
-    );
+  static renderLogs({ snapshot, session, query, logType = "All", logDate = "All" }) {
+    const isSuperAdmin = Boolean(session?.isMultiOwner || session?.role === "Admin");
+    const now = new Date();
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const sevenDaysAgo = now.getTime() - 7 * 86400000;
+    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+
+    const formatLogTime = (ts) => {
+      if (!ts) return "—";
+      return new Date(ts).toLocaleString("en-IN", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: true,
+        timeZone: "Asia/Kolkata",
+      });
+    };
+
+    const eventVisual = (log) => {
+      const cat = String(log.category || "SYSTEM").toUpperCase();
+      const text = `${log.action || ""} ${log.message || ""}`.toLowerCase();
+      if (/new restaurant|registered/.test(text)) return ["🏪", cat, "green"];
+      if (/subscription|pass/.test(text)) return ["💳", cat, "blue"];
+      if (/suspend|restor/.test(text)) return ["🚫", cat, "rejected"];
+      if (/override/.test(text)) return ["🔑", "SECURITY", "orange"];
+      if (/pin/.test(text)) return ["🔐", "SECURITY", "orange"];
+      if (/reject/.test(text)) return ["👨‍🍳", "ORDERS", "rejected"];
+      if (/void|discount/.test(text)) return ["🎟️", cat, "orange"];
+      if (/bill|settle/.test(text)) return ["💵", "BILLING", "green"];
+      if (cat === "STAFF") return ["👤", "STAFF", "blue"];
+      if (cat === "SECURITY") return ["🔐", "SECURITY", "orange"];
+      if (cat === "BILLING") return ["💵", "BILLING", "green"];
+      if (cat === "ORDERS") return ["🧾", "ORDERS", "orange"];
+      return ["📋", "SYSTEM", ""];
+    };
+
+    const list = (snapshot.logs || []).filter((l) => {
+      if (!isSuperAdmin && l.restaurantId && l.restaurantId !== snapshot.activeRestaurantId) return false;
+      const cat = String(l.category || "SYSTEM").toUpperCase();
+      if (logType !== "All" && cat !== logType.toUpperCase()) return false;
+      const ts = Number(l.createdAt || 0);
+      if (logDate === "Today" && ts < startOfToday) return false;
+      if (logDate === "Last 7 Days" && ts < sevenDaysAgo) return false;
+      if (logDate === "This Month" && ts < startOfMonth) return false;
+      return matches(query, l.message, l.actor, l.actorRole, l.metadata, cat);
+    });
+
     return (
-      heading("Activity Logs", "Monitor workspace actions and order updates.") +
-      `<div class="toolbar">${searchBar("Search actions or users…", query)}<div class="toolbar-end">${btn("Export Logs", "export-logs", "", "secondary", "export")}</div></div>` +
-      dataTable(
-        ["Action", "User", "Time"],
-        list.map((l) => `<tr><td>${esc(l.message)}</td><td>${esc(l.actor)}</td><td>${dateStr(l.createdAt)}</td></tr>`),
-      )
+      heading(
+        isSuperAdmin ? "Platform Audit & Activity Logs" : "Activity & Audit Logs",
+        isSuperAdmin
+          ? "Global platform events and outlet audit trail."
+          : "Monitor branch settlements, voids, PIN checks, and staff actions.",
+      ) +
+      `<div class="toolbar" style="margin-bottom:10px">
+         ${chips(["All", "Billing", "Orders", "Staff", "Security"], "log-type-filter", logType)}
+         <div class="toolbar-end">${chips(["All", "Today", "Last 7 Days", "This Month"], "log-date-filter", logDate)}</div>
+       </div>
+       <div class="toolbar">${searchBar("Search events, actors or metadata…", query)}<div class="toolbar-end"><small class="muted">${list.length} ${list.length === 1 ? "entry" : "entries"}</small>${btn("Export Logs", "export-logs", "", "secondary", "export")}</div></div>
+       <div class="stack" style="gap:10px">${
+         list
+           .map((l) => {
+             const [emoji, catLabel, badgeTone] = eventVisual(l);
+             const actorDisplay = l.actorRole ? `${l.actorRole} ${l.actor}` : l.actor;
+             return `<article class="card" style="padding:14px 16px;display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap">
+               <div style="display:flex;align-items:flex-start;gap:12px;flex:1;min-width:240px">
+                 <span class="icon-tile" style="font-size:18px;flex-shrink:0">${emoji}</span>
+                 <div>
+                   <div class="row-start" style="gap:8px;flex-wrap:wrap">
+                     <strong>${esc(l.message)}</strong>
+                     ${badge(catLabel, badgeTone)}
+                   </div>
+                   <small class="muted" style="display:block;margin-top:4px">
+                     ${esc(actorDisplay)} · ${esc(formatLogTime(l.createdAt))}
+                   </small>
+                   ${l.metadata ? `<small class="muted" style="display:block;margin-top:4px">${esc(l.metadata)}</small>` : ""}
+                 </div>
+               </div>
+             </article>`;
+           })
+           .join("") || empty("No audit logs match the selected filters", "logs")
+       }</div>`
     );
   }
 
@@ -650,8 +723,9 @@ export class DashboardView {
     );
   }
 
-  static renderSubscription({ workspace }) {
+  static renderSubscription({ workspace, session }) {
     const sub = evaluateSubscription(workspace);
+    const isManager = session?.role === "Manager";
     const activePlan = String(workspace.plan || sub.status || "").toLowerCase();
     const plans = [
       {
@@ -679,11 +753,13 @@ export class DashboardView {
 
     return (
       heading("Subscription & Plans", "Plan overview synced with your restaurant account.") +
-      DashboardView.renderSetupBonusCard(workspace) +
+      (isManager ? "" : DashboardView.renderSetupBonusCard(workspace)) +
       `<div class="notice ${sub.isExpired ? "danger" : "warn"}">${
-        sub.isExpired
-          ? "Your current pass has expired. Select Monthly or Yearly below to renew and restore POS, KDS, and Billing."
-          : "Paid plans and entitlements are verified by the MultiRestro backend and synced with your MultiRestro Android app."
+        isManager
+          ? "Subscription managed by Restaurant Owner. Contact your owner for plan upgrades or renewals."
+          : sub.isExpired
+            ? "Your current pass has expired. Select Monthly or Yearly below to renew and restore POS, KDS, and Billing."
+            : "Paid plans and entitlements are verified by the MultiRestro backend and synced with your MultiRestro Android app."
       }</div>
        <div class="grid grid-3">${plans
          .map((p) => {
@@ -706,7 +782,9 @@ export class DashboardView {
                ${
                  isTrial
                    ? `<button type="button" class="button small secondary full" disabled>${sub.isExpired ? "Trial Ended" : "Current Trial"}</button>`
-                   : `<button type="button" class="button small full" data-action="select-plan" data-id="${p.key}">${isCurrent && !sub.isExpired ? "Manage Plan" : `Choose ${p.name} →`}</button>`
+                   : isManager
+                     ? `<button type="button" class="button small secondary full" disabled>Subscription managed by Restaurant Owner</button>`
+                     : `<button type="button" class="button small full" data-action="select-plan" data-id="${p.key}">${isCurrent && !sub.isExpired ? "Manage Plan" : `Choose ${p.name} →`}</button>`
                }
              </div>
            </article>`;

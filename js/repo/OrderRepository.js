@@ -13,6 +13,33 @@ import { TableRepository } from "./TableRepository.js";
 const lastSavedSettingsHash = new Map();
 
 const num = (v) => Number(String(v ?? 0).replace(/[^0-9.\-]/g, "")) || 0;
+
+function inferLogCategory(d = {}) {
+  const raw = String(d.category || d.eventCategory || d.type || "").trim().toUpperCase();
+  if (["BILLING", "ORDERS", "STAFF", "SECURITY", "SYSTEM"].includes(raw)) return raw;
+  const text = `${d.action || ""} ${d.eventType || ""} ${d.message || d.description || ""}`.toLowerCase();
+  if (/pin|security|login|auth|override|suspend|restore/.test(text)) return "SECURITY";
+  if (/bill|settle|payment|upi|cash|card|discount|service charge|subscription|pass/.test(text)) return "BILLING";
+  if (/staff|roster|role|permission|employee/.test(text)) return "STAFF";
+  if (/order|kot|void|reject|kitchen|table|served|cancel/.test(text)) return "ORDERS";
+  return "SYSTEM";
+}
+
+function mapLogDoc(docSnap, fallbackRid = "") {
+  const d = docSnap.data() || {};
+  return {
+    id: docSnap.id,
+    message: d.message || d.description || d.action || "Workspace event",
+    action: d.action || d.eventType || "",
+    category: inferLogCategory(d),
+    actor: d.actor || d.actorName || d.user || "Staff",
+    actorRole: d.actorRole || d.role || "",
+    metadata: typeof d.metadata === "string" ? d.metadata : d.metadata ? JSON.stringify(d.metadata) : d.details || "",
+    createdAt: millis(d.createdAt || d.timestamp),
+    restaurantId: d.restaurantId || fallbackRid,
+    source: d.restaurantId ? "branch" : "audit",
+  };
+}
 const millis = (v) =>
   typeof v?.toMillis === "function" ? v.toMillis() : v?.seconds ? v.seconds * 1000 : Number(v) || Date.now();
 
@@ -329,20 +356,11 @@ export class OrderRepository {
 
     if (onLogs) {
       unsubs.push(f.onSnapshot(
-        f.query(f.collection(db, `${base}/logs`), f.orderBy("createdAt", "desc"), f.limit(40)),
+        f.query(f.collection(db, `${base}/logs`), f.orderBy("createdAt", "desc"), f.limit(100)),
         (snap) =>
           onLogs(
             snap.docs
-              .map((docSnap) => {
-                const d = docSnap.data();
-                return {
-                  id: docSnap.id,
-                  message: d.message || d.action || "",
-                  actor: d.actor || d.user || "Staff",
-                  createdAt: millis(d.createdAt || d.timestamp),
-                  restaurantId: rid,
-                };
-              })
+              .map((docSnap) => mapLogDoc(docSnap, rid))
               .sort((a, b) => b.createdAt - a.createdAt),
           ),
         wrapErr("logs"),
@@ -385,6 +403,18 @@ export class OrderRepository {
         if (onError) onError(err);
       },
     );
+  }
+
+  static async fetchPlatformAuditLogs(maxCount = 100) {
+    const f = firestoreSDK;
+    try {
+      const snap = await f.getDocs(
+        f.query(f.collection(db, "audit_logs"), f.orderBy("createdAt", "desc"), f.limit(maxCount)),
+      );
+      return snap.docs.map((docSnap) => mapLogDoc(docSnap, ""));
+    } catch {
+      return [];
+    }
   }
 
   static async fetchCustomers(rid, maxCount = 100) {

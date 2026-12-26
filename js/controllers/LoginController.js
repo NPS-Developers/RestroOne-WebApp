@@ -143,6 +143,9 @@ export function bindSharedAuthEvents(portalType = "owner") {
         let userData;
         try {
           userData = await AuthRepository.resolveSession(result.user);
+          if (!["Owner", "Admin"].includes(userData.role)) {
+            throw new Error("Manager and Staff accounts must log in via the Staff Login Portal.");
+          }
         } catch (err) {
           Logger.error("Auth", "Phone OTP session resolution failed; signing out", err);
           await AuthRepository.signOut();

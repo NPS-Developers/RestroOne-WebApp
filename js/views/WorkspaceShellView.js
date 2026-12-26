@@ -95,15 +95,16 @@ export function renderSubscriptionBanner(activeSession, snapshot, workspace) {
     return "";
   }
 
+  const isOwner = activeSession.role === "Owner";
   const isOwnerOrManager = ["Owner", "Manager"].includes(activeSession.role);
   const days = Math.max(0, Number(sub.daysRemaining ?? 0));
   let text = "";
   let ctaLabel = "";
 
   if (sub.bannerLevel === "expired") {
-    text = isOwnerOrManager
+    text = isOwner
       ? "⛔ Subscription Has Expired — POS, KDS, and Billing mutations are paused."
-      : "⛔ Restaurant Subscription Expired — POS operations are paused. Contact your owner or manager.";
+      : "⛔ Restaurant Subscription Expired — Subscription managed by Restaurant Owner. Operations are paused.";
     ctaLabel = "Upgrade Subscription";
   } else if (sub.bannerLevel === "urgent") {
     text = "Urgent: Your MultiRestro subscription expires in 1 day. Renew to avoid POS interruption.";
@@ -115,7 +116,7 @@ export function renderSubscriptionBanner(activeSession, snapshot, workspace) {
 
   return `<div class="sub-expiry-banner is-${sub.bannerLevel}" role="alert">
     <div class="sub-expiry-copy"><strong>${esc(text)}</strong></div>
-    ${isOwnerOrManager ? `<button type="button" class="button small sub-expiry-btn" data-action="open-subscription-plans">${esc(ctaLabel)}</button>` : ""}
+    ${isOwner ? `<button type="button" class="button small sub-expiry-btn" data-action="open-subscription-plans">${esc(ctaLabel)}</button>` : isOwnerOrManager ? `<span class="badge orange">Subscription managed by Restaurant Owner</span>` : ""}
   </div>`;
 }
 
@@ -123,8 +124,8 @@ export function showSubscriptionLockoutModal(activeSession) {
   const dlg = document.querySelector("#modal");
   if (dlg?.open && dlg.querySelector("[data-subscription-lockout-modal]")) return;
 
-  const isOwnerOrManager = ["Owner", "Manager"].includes(activeSession?.role);
-  if (isOwnerOrManager) {
+  const isOwner = activeSession?.role === "Owner";
+  if (isOwner) {
     showModal(
       "⛔ Restaurant Pass Expired",
       `<div class="stack" data-subscription-lockout-modal="owner" style="gap:16px">
@@ -241,15 +242,19 @@ export function renderShell(activeSession, snapshot, workspace, activeView, allo
           ${["Owner", "Manager", "Waiter", "Cashier"].includes(activeSession.role) ? '<button type="button" class="button small secondary scan-qr-button" data-action="scan-qr" title="Scan Table QR" aria-label="Scan Table QR"><svg class="scan-qr-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="4" height="4" rx="0.5"/><rect x="13" y="7" width="4" height="4" rx="0.5"/><rect x="7" y="13" width="4" height="4" rx="0.5"/><path d="M13 13h4v4h-4z"/></svg><span class="scan-qr-label">Scan QR</span></button>' : ""}
           <button type="button" class="button small topbar-new-order-button" data-action="new-order" title="New Order" aria-label="New Order">${icon("add")}<span>New Order</span></button>
           <span class="date-label muted"><img class="topbar-svg" src="${appUrl("assets/svg/calendar.svg")}" alt="" aria-hidden="true"><small>${new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}</small></span>
-          <label class="workspace-picker" title="Switch Restaurant"><img class="topbar-svg" src="${appUrl("assets/svg/restaurant.svg")}" alt="" aria-hidden="true"><select class="workspace-select" id="workspace-select" aria-label="Restaurant workspace">
-            ${snapshot.restaurants
-              .filter((r) => !["DISABLED", "DELETED", "SUSPENDED"].includes(r.status))
-              .map(
-                (r) =>
-                  `<option value="${esc(r.id)}" ${snapshot.activeRestaurantId === r.id ? "selected" : ""}>${esc(r.name)}</option>`,
-              )
-              .join("")}
-          </select></label>
+          ${
+            ["Owner", "Admin"].includes(activeSession.role)
+              ? `<label class="workspace-picker" title="Switch Restaurant"><img class="topbar-svg" src="${appUrl("assets/svg/restaurant.svg")}" alt="" aria-hidden="true"><select class="workspace-select" id="workspace-select" aria-label="Restaurant workspace">
+                  ${snapshot.restaurants
+                    .filter((r) => !["DISABLED", "DELETED", "SUSPENDED"].includes(r.status))
+                    .map(
+                      (r) =>
+                        `<option value="${esc(r.id)}" ${snapshot.activeRestaurantId === r.id ? "selected" : ""}>${esc(r.name)}</option>`,
+                    )
+                    .join("")}
+                </select></label>`
+              : `<span class="workspace-picker" title="Assigned Restaurant"><img class="topbar-svg" src="${appUrl("assets/svg/restaurant.svg")}" alt="" aria-hidden="true"><span style="font-size:13px;font-weight:600;padding-right:6px">${esc(workspace.settings?.restaurantName || snapshot.restaurants.find((r) => r.id === snapshot.activeRestaurantId)?.name || "Outlet")}</span></span>`
+          }
           <button class="icon-button notification-dot${notificationCount ? " has-unread" : ""}" data-action="notifications" aria-label="Notifications" title="Notifications">${topbarIcon("bell")}${notificationCount ? `<span class="notification-count">${notificationCount > 99 ? "99+" : notificationCount}</span>` : ""}</button>
           <div class="global-search">
             <button class="icon-button" data-action="toggle-search" aria-label="Open universal search" aria-expanded="false" aria-controls="universal-search-panel" title="Search (Ctrl+K)">${topbarIcon("search")}</button>

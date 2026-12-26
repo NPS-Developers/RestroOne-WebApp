@@ -72,12 +72,21 @@ export class AuthRepository {
     });
     const cred = await authSDK.signInWithCustomToken(auth, data.token);
     try {
-      return await AuthRepository.resolveSession(cred.user, {
+      const resolved = await AuthRepository.resolveSession(cred.user, {
         restaurantId: data.restaurantId || data.user?.restaurantId || "",
         restaurantIds: data.restaurantIds || data.user?.restaurantIds || [],
         role: data.role || data.user?.role || "",
         userProfile: data.user || null,
       });
+      if (!["Owner", "Admin"].includes(resolved.role)) {
+        Logger.warn("AuthRepo", "Rejected non-owner login on Owner portal", {
+          uid: cred.user.uid,
+          role: resolved.role,
+          sourceRole: resolved.sourceRole,
+        });
+        throw new Error("Manager and Staff accounts must log in via the Staff Login Portal.");
+      }
+      return resolved;
     } catch (e) {
       Logger.error("AuthRepo", "Owner session resolution failed; signing out", e);
       await authSDK.signOut(auth);
