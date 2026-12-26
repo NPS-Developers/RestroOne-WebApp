@@ -448,6 +448,13 @@ export class OrderRepository {
     return result;
   }
 
+  static async callGrantSetupBonusDays(restaurantId) {
+    Logger.info("Subscription", "Calling grantSetupBonusDays Cloud Function", { restaurantId });
+    const result = await callFunction("grantSetupBonusDays", { restaurantId });
+    Logger.success("Subscription", "grantSetupBonusDays succeeded", result);
+    return result;
+  }
+
   static async submitOrderTransaction({ rid, draft, table, existing, enrichedItems, session, settings }) {
     const f = firestoreSDK;
     const collectionPath = table ? `${table.cloudPath}/active_orders` : OrderRepositoryPaths.counter(rid);

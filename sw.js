@@ -12,6 +12,15 @@ const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 const IMAGE_CACHE = `${CACHE_VERSION}-media`;
 
+let cacheStorageUnavailable = false;
+
+function handleCacheUnavailable(context, err) {
+  if (!cacheStorageUnavailable) {
+    cacheStorageUnavailable = true;
+    console.warn(`[SW] CacheStorage unavailable (${context}), falling back to direct network fetches:`, err);
+  }
+}
+
 const PRECACHE_URLS = [
   "./",
   "./index.html",
@@ -80,6 +89,7 @@ const PRECACHE_URLS = [
   "./assets/svg/close.svg",
   "./assets/svg/dashboard.svg",
   "./assets/svg/export.svg",
+  "./assets/svg/gift.svg",
   "./assets/svg/inventory.svg",
   "./assets/svg/lock.svg",
   "./assets/svg/logout.svg",
@@ -110,15 +120,17 @@ const BYPASS_HOSTS = [
 self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {
-      try {
-        const cache = await caches.open(SHELL_CACHE);
-        await Promise.allSettled(
-          PRECACHE_URLS.map((url) =>
-            cache.add(new Request(url, { cache: "reload" })).catch(() => null),
-          ),
-        );
-      } catch (err) {
-        console.warn("[SW] CacheStorage unavailable during install:", err);
+      if (!cacheStorageUnavailable) {
+        try {
+          const cache = await caches.open(SHELL_CACHE);
+          await Promise.allSettled(
+            PRECACHE_URLS.map((url) =>
+              cache.add(new Request(url, { cache: "reload" })).catch(() => null),
+            ),
+          );
+        } catch (err) {
+          handleCacheUnavailable("install", err);
+        }
       }
       await self.skipWaiting();
     })(),
@@ -128,15 +140,17 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
-      try {
-        const keys = await caches.keys();
-        await Promise.all(
-          keys
-            .filter((k) => !k.startsWith(CACHE_VERSION))
-            .map((k) => caches.delete(k).catch(() => false)),
-        );
-      } catch (err) {
-        console.warn("[SW] CacheStorage unavailable during activate:", err);
+      if (!cacheStorageUnavailable) {
+        try {
+          const keys = await caches.keys();
+          await Promise.all(
+            keys
+              .filter((k) => !k.startsWith(CACHE_VERSION))
+              .map((k) => caches.delete(k).catch(() => false)),
+          );
+        } catch (err) {
+          handleCacheUnavailable("activate", err);
+        }
       }
       await self.clients.claim();
     })(),
@@ -156,26 +170,28 @@ function shouldBypass(url) {
 async function networkFirstAppCode(request, cacheName = RUNTIME_CACHE) {
   try {
     const net = await fetch(request);
-    if (net && (net.ok || net.type === "opaque")) {
+    if (!cacheStorageUnavailable && net && (net.ok || net.type === "opaque")) {
       try {
         const cache = await caches.open(cacheName);
         cache.put(request, net.clone()).catch(() => {});
       } catch (err) {
-        console.warn("[SW] CacheStorage unavailable, skipping cache write:", err);
+        handleCacheUnavailable("cache write", err);
       }
     }
     return net;
   } catch (netErr) {
-    try {
-      const cache = await caches.open(cacheName);
-      const cached = await cache.match(request, { ignoreSearch: request.mode === "navigate" });
-      if (cached) return cached;
-      if (request.mode === "navigate") {
-        const fallback = (await cache.match("./index.html")) || (await cache.match("./pages/auth/portals.html"));
-        if (fallback) return fallback;
+    if (!cacheStorageUnavailable) {
+      try {
+        const cache = await caches.open(cacheName);
+        const cached = await cache.match(request, { ignoreSearch: request.mode === "navigate" });
+        if (cached) return cached;
+        if (request.mode === "navigate") {
+          const fallback = (await cache.match("./index.html")) || (await cache.match("./pages/auth/portals.html"));
+          if (fallback) return fallback;
+        }
+      } catch (err) {
+        handleCacheUnavailable("offline fallback", err);
       }
-    } catch (err) {
-      console.warn("[SW] CacheStorage unavailable, falling back to direct fetch:", err);
     }
     if (request.mode === "navigate") throw netErr;
     return new Response("", { status: 504, statusText: "Offline" });
@@ -183,13 +199,14 @@ async function networkFirstAppCode(request, cacheName = RUNTIME_CACHE) {
 }
 
 async function staleWhileRevalidateStaticAssets(request, cacheName) {
+  if (cacheStorageUnavailable) return fetch(request);
   let cache = null;
   let cached = null;
   try {
     cache = await caches.open(cacheName);
     cached = await cache.match(request);
   } catch (err) {
-    console.warn("[SW] CacheStorage unavailable, falling back to direct fetch:", err);
+    handleCacheUnavailable("static assets", err);
     return fetch(request);
   }
 
@@ -208,13 +225,14 @@ async function staleWhileRevalidateStaticAssets(request, cacheName) {
 }
 
 async function cacheFirstMediaAssets(request) {
+  if (cacheStorageUnavailable) return fetch(request);
   let cache = null;
   try {
     cache = await caches.open(IMAGE_CACHE);
     const cached = await cache.match(request);
     if (cached) return cached;
   } catch (err) {
-    console.warn("[SW] CacheStorage unavailable, falling back to direct fetch:", err);
+    handleCacheUnavailable("media assets", err);
     return fetch(request);
   }
 

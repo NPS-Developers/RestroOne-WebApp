@@ -189,6 +189,20 @@ export class OwnerOnboardingRepository {
         upiId: data.upiId || "",
         upiQrUrl: data.upiQrUrl || "",
       },
+
+      ...(rid
+        ? {}
+        : {
+            subscription: {
+              status: "TRIAL",
+              planId: "free_trial_30",
+              startDateTimestamp: Date.now(),
+              expiryDateTimestamp: Date.now() + 30 * 24 * 60 * 60 * 1000,
+              trialDaysRemaining: 30,
+              bonusClaimed: false,
+              autoRenew: false,
+            },
+          }),
     };
 
     await firestoreSDK.setDoc(restaurantRef, restaurantPayload, rid ? { merge: true } : undefined);

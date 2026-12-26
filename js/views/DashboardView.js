@@ -2,7 +2,7 @@
  * Dashboard & Manager Workspace View Rendering (`/pages/admin/dashboard.html`)
  * Pure UI templates & modal dialogs — NO Firestore/Cloud Function calls.
  */
-import { appUrl } from "../config/appPaths.js";
+import { appUrl, customerOrderPortalUrl, LEGAL_URLS, MULTIRESTRO_DOMAIN } from "../config/appPaths.js";
 import { OrderModel } from "../models/OrderModel.js";
 import { evaluateSubscription } from "../services/SubscriptionGuard.js";
 import { generateQRDataUrl } from "../utils/QRCodeGenerator.js";
@@ -75,6 +75,7 @@ export class DashboardView {
         `${workspace.settings.restaurantName} · Synced live via Firestore.`,
       ) +
       `<div class="section-header-row"><h2 class="section-title">Today's Overview</h2><div class="row-start">${statusControl}</div></div>
+       ${DashboardView.renderSetupBonusCard(workspace)}
        <div class="grid grid-4">
          ${metricCard("Today's Sales", fmt(metrics.sales), `${metrics.paid.length} settled bills today`, "payments", "green")}
          ${metricCard("Active Orders", metrics.active.length, `${count("PREPARING")} preparing in kitchen`, "chef", "purple")}
@@ -185,7 +186,13 @@ export class DashboardView {
   static openTableQRModal(table, restaurantId) {
     const floorId = table.floorId || "default_floor";
     const floorName = table.floor || "Ground Floor";
-    const fullUrl = appUrl(`pages/operations/customer-order.html?restaurantId=${encodeURIComponent(restaurantId)}&floorId=${encodeURIComponent(floorId)}&tableId=${encodeURIComponent(table.id)}&tableName=${encodeURIComponent(table.name)}&floorName=${encodeURIComponent(floorName)}`);
+    const fullUrl = customerOrderPortalUrl({
+      restaurantId,
+      tableId: table.id,
+      tableName: table.name,
+      floorId,
+      floorName,
+    });
     let qrImgSrc = "";
     try {
       qrImgSrc = generateQRDataUrl(fullUrl, 240);
@@ -202,7 +209,7 @@ export class DashboardView {
          </div>
          <div class="form-actions" style="justify-content:center;width:100%;margin-top:4px">
            ${btn("Download QR", "download-table-qr", table.id, "secondary", "export")}
-           <a class="button" href="${esc(relativePath)}" target="_blank" rel="noopener" data-action="preview-table-qr">👁️ Preview Customer View</a>
+           <a class="button" href="${esc(fullUrl)}" target="_blank" rel="noopener" data-action="preview-table-qr">👁️ Preview Customer View</a>
          </div>
        </div>`,
     );
@@ -593,6 +600,61 @@ export class DashboardView {
     );
   }
 
+  static renderSetupBonusCard(workspace) {
+    const sub = evaluateSubscription(workspace);
+    const rawSub = workspace?.subscription || {};
+    const bonusClaimed = Boolean(rawSub.bonusClaimed || rawSub.setupBonusClaimed);
+    const isActiveTrial = sub.status === "TRIAL" && !sub.isExpired && Number(sub.daysRemaining || 0) > 0;
+
+    if (bonusClaimed) {
+      return `<article class="card" style="margin-bottom:16px;border-left:4px solid var(--green);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px">
+        <div>
+          <strong>🎁 +15 Bonus Trial Days Unlocked!</strong>
+          <p class="muted" style="margin:4px 0 0;font-size:13px">Your setup bonus has been applied to your MultiRestro trial (${Number(sub.daysRemaining || 0)} days remaining).</p>
+        </div>
+        <button type="button" class="button small secondary" disabled>✓ Bonus Claimed</button>
+      </article>`;
+    }
+
+    return `<article class="card" style="margin-bottom:16px;border-left:4px solid var(--copper);background:linear-gradient(135deg,#ffffff 65%,var(--amber-tint) 100%);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px">
+      <div>
+        <strong>🎁 Earn +15 Extra Free Trial Days!</strong>
+        <p class="muted" style="margin:4px 0 0;font-size:13px">Complete your restaurant menu and table setup during your free trial to claim 15 bonus trial days.</p>
+      </div>
+      ${
+        isActiveTrial
+          ? `<button type="button" class="button small" data-action="claim-setup-bonus">Claim +15 Days</button>`
+          : `<button type="button" class="button small secondary" disabled>Trial-Only Offer</button>`
+      }
+    </article>`;
+  }
+
+  static renderOffersAndRewards({ workspace, restaurantId }) {
+    const codeSuffix = String(restaurantId || "RESTRO").replace(/[^a-zA-Z0-9]/g, "").slice(-6).toUpperCase() || "000000";
+    const referralCode = `RESTRO-${codeSuffix}`;
+    return (
+      heading("Offers & Discounts", "Unlock bonus trial days and share MultiRestro with fellow restaurateurs.") +
+      DashboardView.renderSetupBonusCard(workspace) +
+      `<article class="card" style="max-width:760px">
+        <div class="card-header">
+          <div>
+            <h2 style="margin:0">🤝 Refer &amp; Earn +15 Days Free</h2>
+            <p class="muted" style="margin:4px 0 0;font-size:13px">Share your unique referral code. When another restaurant signs up on ${esc(MULTIRESTRO_DOMAIN)}, they get +15 extra trial days!</p>
+          </div>
+          ${badge("ACTIVE OFFER", "green")}
+        </div>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:16px 0;padding:14px 16px;border:1px dashed var(--copper);border-radius:12px;background:var(--amber-tint)">
+          <div style="flex:1;min-width:180px">
+            <small class="muted" style="display:block">Your Referral Code</small>
+            <strong style="font-size:20px;letter-spacing:1px">${esc(referralCode)}</strong>
+          </div>
+          ${btn("Copy Code", "copy-referral-code", referralCode, "secondary")}
+          ${btn("Share on WhatsApp", "share-referral-whatsapp", referralCode, "")}
+        </div>
+      </article>`
+    );
+  }
+
   static renderSubscription({ workspace }) {
     const sub = evaluateSubscription(workspace);
     const activePlan = String(workspace.plan || sub.status || "").toLowerCase();
@@ -600,7 +662,7 @@ export class DashboardView {
       {
         key: "trial",
         name: "Free Trial",
-        term: "30-day starter access",
+        term: "30-day starter access (+15d bonus)",
         priceLabel: "Included",
         features: ["Full restaurant workspace", "Tables, menu and live KDS", "Synced with Firebase backend"],
       },
@@ -622,6 +684,7 @@ export class DashboardView {
 
     return (
       heading("Subscription & Plans", "Plan overview synced with your restaurant account.") +
+      DashboardView.renderSetupBonusCard(workspace) +
       `<div class="notice ${sub.isExpired ? "danger" : "warn"}">${
         sub.isExpired
           ? "Your current pass has expired. Select Monthly or Yearly below to renew and restore POS, KDS, and Billing."
@@ -691,6 +754,12 @@ export class DashboardView {
         ]
           .map(([a, b]) => `<div class="review-row"><span><strong>${a}</strong></span><span>${b}</span></div>`)
           .join("")}
+        <div class="row-start" style="margin-top:16px;gap:10px;flex-wrap:wrap">
+          <a class="button small secondary" href="${esc(LEGAL_URLS.support)}" target="_blank" rel="noopener">Support</a>
+          <a class="button small secondary" href="${esc(LEGAL_URLS.terms)}" target="_blank" rel="noopener">Terms &amp; Conditions</a>
+          <a class="button small secondary" href="${esc(LEGAL_URLS.privacy)}" target="_blank" rel="noopener">Privacy Policy</a>
+          <a class="button small secondary" href="${esc(LEGAL_URLS.refund)}" target="_blank" rel="noopener">Refund Policy</a>
+        </div>
       </article>`
     );
   }

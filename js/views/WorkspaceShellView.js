@@ -164,6 +164,26 @@ export function renderShell(activeSession, snapshot, workspace, activeView, allo
       : false;
   const desktopOpen = window.innerWidth > 850 && !sidebarStartsHidden;
   const notificationCount = getLiveNotificationKeys(workspace).size;
+  const activeRestRaw = snapshot?.restaurants?.find((r) => r.id === snapshot.activeRestaurantId)?.raw || {};
+  const sub = evaluateSubscription({
+    ...activeRestRaw,
+    plan: workspace?.plan,
+    subscription: workspace?.subscription || activeRestRaw.subscription,
+  });
+  const daysLeft =
+    sub.expiryMs > 0
+      ? Math.max(0, Math.ceil((sub.expiryMs - Date.now()) / (1000 * 60 * 60 * 24)))
+      : Math.max(0, Number(sub.daysRemaining || 0));
+  const trialBadgeTitle = sub.isExpired
+    ? "⛔ Subscription Expired"
+    : sub.status === "TRIAL"
+      ? `👑 ${daysLeft} Days Trial Left`
+      : `👑 ${sub.planLabel} · ${daysLeft}d left`;
+  const accountMgmtViews = new Set(["settings", "offers"]);
+  const primaryViews = allowedViews.filter(
+    (v) => !["profile", "subscription", "help"].includes(v) && !accountMgmtViews.has(v),
+  );
+  const mgmtViews = allowedViews.filter((v) => accountMgmtViews.has(v));
   return `<div class="shell${sidebarStartsHidden ? " sidebar-collapsed" : ""}">
     <button type="button" class="nav-backdrop" data-action="close-nav" aria-label="Close navigation" tabindex="-1"></button>
     <aside class="sidebar" id="workspace-sidebar">
@@ -174,18 +194,30 @@ export function renderShell(activeSession, snapshot, workspace, activeView, allo
       <div class="sidebar-scroll">
         <div class="nav-caption">WORKSPACE</div>
         <nav class="nav-list" aria-label="Main navigation">
-          ${allowedViews
-            .filter((v) => !["profile", "subscription", "help"].includes(v))
+          ${primaryViews
             .map(
               (v) =>
                 `<button type="button" class="nav-item ${v === activeView ? "active" : ""}" data-view="${v}" ${v === activeView ? 'aria-current="page"' : ""}>${navIcon(VIEW_META[v][1])}${VIEW_META[v][0]}</button>`,
             )
             .join("")}
         </nav>
+        ${
+          mgmtViews.length
+            ? `<div class="nav-caption" style="margin-top:14px">ACCOUNT &amp; MANAGEMENT</div>
+               <nav class="nav-list" aria-label="Account and management">
+                 ${mgmtViews
+                   .map(
+                     (v) =>
+                       `<button type="button" class="nav-item ${v === activeView ? "active" : ""}" data-view="${v}" ${v === activeView ? 'aria-current="page"' : ""}>${navIcon(VIEW_META[v][1])}${VIEW_META[v][0]}</button>`,
+                   )
+                   .join("")}
+               </nav>`
+            : ""
+        }
         <div class="sidebar-bottom">
           ${
             allowedViews.includes("subscription")
-              ? `<div class="trial-card ${activeView === "subscription" ? "active" : ""}"><strong>${esc(workspace.plan)}</strong><p>Restaurant subscription</p><button class="inline-link" data-view="subscription">View subscription plans →</button></div>`
+              ? `<div class="trial-card ${activeView === "subscription" ? "active" : ""}"><strong>${esc(trialBadgeTitle)}</strong><p>${sub.status === "TRIAL" && !sub.isExpired ? "Free Trial · Upgrade or claim +15d" : "Restaurant subscription"}</p><button class="inline-link" data-view="subscription">View subscription plans →</button></div>`
               : ""
           }
           <button class="nav-item ${activeView === "help" ? "active" : ""}" data-view="help" ${activeView === "help" ? 'aria-current="page"' : ""}>${navIcon("lock")}Help &amp; Support</button>

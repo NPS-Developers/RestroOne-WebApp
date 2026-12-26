@@ -2,7 +2,7 @@
  * Manager & Owner Workspace Controller (`/pages/admin/dashboard.html`)
  * Coordinates real-time Firestore Repositories, Workspace state, and DashboardView.
  */
-import { appUrl } from "../config/appPaths.js";
+import { appUrl, MULTIRESTRO_DOMAIN } from "../config/appPaths.js";
 import { OrderModel } from "../models/OrderModel.js";
 import { ROLE_VIEWS } from "../models/UserModel.js";
 import { AuthRepository } from "../repo/AuthRepository.js";
@@ -16,6 +16,7 @@ import { DashboardMetricsService } from "../services/DashboardMetricsService.js"
 import { startSubscriptionCheckout } from "../services/SubscriptionCheckout.js";
 import { WorkspaceCoordinator } from "../services/WorkspaceService.js";
 import { ErrorHandler } from "../utils/ErrorHandler.js";
+import { CacheStore } from "../utils/CacheStore.js";
 import { Logger } from "../utils/Logger.js";
 import { PhoneFormatter } from "../utils/PhoneFormatter.js";
 import { ReportExportHelper } from "../utils/ReportExportHelper.js";
@@ -114,6 +115,8 @@ function renderDashboardPage() {
       content = DashboardView.renderSettings({ workspace: w, snapshot: s, session, settingsTab });
     } else if (view === "profile") {
       content = DashboardView.renderProfile({ session, workspace: w });
+    } else if (view === "offers") {
+      content = DashboardView.renderOffersAndRewards({ workspace: w, restaurantId: s.activeRestaurantId });
     } else if (view === "subscription") {
       content = DashboardView.renderSubscription({ workspace: w });
     } else {
@@ -388,6 +391,40 @@ function initDashboardPage() {
         WorkspaceCoordinator.roleGuard(["Owner", "Manager"]);
         notify("Opening Razorpay checkout...");
         await startSubscriptionCheckout({ planKey: id, restaurantId: rid, session });
+        return;
+      }
+      if (a === "claim-setup-bonus") {
+        WorkspaceCoordinator.roleGuard(["Owner", "Manager"]);
+        el.disabled = true;
+        try {
+          await OrderRepository.callGrantSetupBonusDays(rid);
+          await CacheStore.remove(`restaurant_${rid}`);
+          await CacheStore.remove(`snapshot_${rid}`);
+          await WorkspaceCoordinator.refreshRestaurantSettings();
+          renderDashboardPage();
+          showModal(
+            "🎉 Bonus Unlocked!",
+            `<div class="stack" style="gap:12px">
+              <p style="margin:0;line-height:1.6">🎉 Congratulations! You unlocked <strong>+15 Bonus Days</strong> on your MultiRestro free trial!</p>
+              <div class="form-actions"><button type="button" class="button" data-action="close">Awesome!</button></div>
+            </div>`,
+          );
+          notify("🎉 Congratulations! You unlocked +15 Bonus Days!");
+        } finally {
+          el.disabled = false;
+        }
+        return;
+      }
+      if (a === "copy-referral-code") {
+        const code = id || `RESTRO-${String(rid || "").slice(-6).toUpperCase()}`;
+        await navigator.clipboard?.writeText(code).catch(() => {});
+        notify(`Referral code ${code} copied!`);
+        return;
+      }
+      if (a === "share-referral-whatsapp") {
+        const code = id || `RESTRO-${String(rid || "").slice(-6).toUpperCase()}`;
+        const msg = `Hello 👋 I use MultiRestro to manage our restaurant POS, Orders & Kitchen KDS! Sign up with my referral code ${code} to get 15 extra bonus days on your trial: ${MULTIRESTRO_DOMAIN}/`;
+        window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
         return;
       }
       if (a === "settings") {

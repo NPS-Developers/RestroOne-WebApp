@@ -55,6 +55,7 @@ export const VIEW_META = {
   reports: ["Reports & Analytics", "analytics"],
   logs: ["Activity Logs", "logs"],
   settings: ["Settings", "settings"],
+  offers: ["Offers & Discounts", "gift"],
   profile: ["My Profile", "person"],
   subscription: ["Subscription & Plans", "payments"],
   help: ["Help & Support", "lock"],
