@@ -75,7 +75,6 @@ export class DashboardView {
         `${workspace.settings.restaurantName} · Synced live via Firestore.`,
       ) +
       `<div class="section-header-row"><h2 class="section-title">Today's Overview</h2><div class="row-start">${statusControl}</div></div>
-       ${DashboardView.renderSetupBonusCard(workspace)}
        <div class="grid grid-4">
          ${metricCard("Today's Sales", fmt(metrics.sales), `${metrics.paid.length} settled bills today`, "payments", "green")}
          ${metricCard("Active Orders", metrics.active.length, `${count("PREPARING")} preparing in kitchen`, "chef", "purple")}
@@ -605,6 +604,7 @@ export class DashboardView {
     const rawSub = workspace?.subscription || {};
     const bonusClaimed = Boolean(rawSub.bonusClaimed || rawSub.setupBonusClaimed);
     const isActiveTrial = sub.status === "TRIAL" && !sub.isExpired && Number(sub.daysRemaining || 0) > 0;
+    if (!isActiveTrial) return "";
 
     if (bonusClaimed) {
       return `<article class="card" style="margin-bottom:16px;border-left:4px solid var(--green);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px">
@@ -621,11 +621,7 @@ export class DashboardView {
         <strong>🎁 Earn +15 Extra Free Trial Days!</strong>
         <p class="muted" style="margin:4px 0 0;font-size:13px">Complete your restaurant menu and table setup during your free trial to claim 15 bonus trial days.</p>
       </div>
-      ${
-        isActiveTrial
-          ? `<button type="button" class="button small" data-action="claim-setup-bonus">Claim +15 Days</button>`
-          : `<button type="button" class="button small secondary" disabled>Trial-Only Offer</button>`
-      }
+      <button type="button" class="button small" data-action="claim-setup-bonus">Claim +15 Days</button>
     </article>`;
   }
 
@@ -634,7 +630,6 @@ export class DashboardView {
     const referralCode = `RESTRO-${codeSuffix}`;
     return (
       heading("Offers & Discounts", "Unlock bonus trial days and share MultiRestro with fellow restaurateurs.") +
-      DashboardView.renderSetupBonusCard(workspace) +
       `<article class="card" style="max-width:760px">
         <div class="card-header">
           <div>
