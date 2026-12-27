@@ -30,7 +30,16 @@ function ensureRazorpayLoaded() {
 
 export async function startSubscriptionCheckout({ planKey, restaurantId, session }) {
   if (!restaurantId) throw new Error("No active restaurant selected");
-  const selectedPlanId = planKey === "yearly" ? "single_res_yearly" : "single_res_monthly";
+  const normalizedKey = String(planKey || "").trim().toLowerCase();
+  const selectedPlanId =
+    normalizedKey === "yearly" || normalizedKey === "single_res_yearly"
+      ? "single_res_yearly"
+      : normalizedKey === "six_months" || normalizedKey === "single_res_six_months"
+        ? "single_res_six_months"
+        : "";
+  if (!selectedPlanId) {
+    throw new Error(`Unsupported subscription plan: ${planKey}`);
+  }
 
   Logger.info("Subscription", "Creating Razorpay order", { planId: selectedPlanId, restaurantId });
   await ensureRazorpayLoaded();
@@ -61,7 +70,8 @@ export async function startSubscriptionCheckout({ planKey, restaurantId, session
     throw new Error("Unable to initialize subscription payment order");
   }
 
-  const amountPaise = Number(orderData.amount) || Math.round(Number(orderData.numericPrice || 0) * 100);
+  const fallbackPaise = selectedPlanId === "single_res_yearly" ? 699900 : 399900;
+  const amountPaise = Number(orderData.amount) || Math.round(Number(orderData.numericPrice || 0) * 100) || fallbackPaise;
 
   return new Promise((resolve, reject) => {
     const options = {

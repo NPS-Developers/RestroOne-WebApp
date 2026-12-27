@@ -267,6 +267,7 @@ function initOwnerAuthPages() {
         const fullName = val("fullName");
         const phone = val("phone");
         const password = val("password");
+        const referredByCode = val("referralCode").toUpperCase().replace(/[^A-Z0-9-]/g, "");
         if (fullName.length < 2) throw new Error("Enter your full name");
         const formattedMobile = formatIndianMobile(phone);
         const digits10 = formattedMobile.slice(-10);
@@ -279,8 +280,8 @@ function initOwnerAuthPages() {
           throw new Error("This mobile number is already registered.");
         }
 
-        Logger.info("SignUp", "Owner registration attempt — verifying Phone OTP first", { fullName, mobile: formattedMobile });
-        pendingSignupProfile = { fullName, mobile: formattedMobile, digits10, email: "", password };
+        Logger.info("SignUp", "Owner registration attempt — verifying Phone OTP first", { fullName, mobile: formattedMobile, hasReferral: Boolean(referredByCode) });
+        pendingSignupProfile = { fullName, mobile: formattedMobile, digits10, email: "", password, referredByCode };
         clearVerifiers();
         Logger.info("SignUp", "Initializing reCAPTCHA and sending Phone OTP", { mobile: formattedMobile });
         signupVerifier = AuthRepository.createRecaptchaVerifier("signup-recaptcha");
@@ -322,6 +323,7 @@ function initOwnerAuthPages() {
             digits10: profileToRegister.digits10,
             email: "",
             password: profileToRegister.password,
+            referredByCode: profileToRegister.referredByCode || "",
           }));
         } catch (regErr) {
           await AuthRepository.signOut().catch(() => {});
@@ -333,6 +335,7 @@ function initOwnerAuthPages() {
           fullName: profileToRegister.fullName,
           mobile: profileToRegister.mobile,
           email: "",
+          referredByCode: profileToRegister.referredByCode || "",
         });
         pendingSignupProfile = null;
         Logger.info("SignUp", "Opening 5-step onboarding wizard...");

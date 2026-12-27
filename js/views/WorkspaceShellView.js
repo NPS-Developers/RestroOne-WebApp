@@ -179,7 +179,11 @@ export function renderShell(activeSession, snapshot, workspace, activeView, allo
     ? "⛔ Subscription Expired"
     : sub.status === "TRIAL"
       ? `👑 ${daysLeft} Days Trial Left`
-      : `👑 ${sub.planLabel} · ${daysLeft}d left`;
+      : sub.status === "ACTIVE_YEARLY"
+        ? `⭐ 12 Months Owner Pass · ${daysLeft}d left`
+        : sub.status === "ACTIVE_SIX_MONTHS"
+          ? `⭐ 6 Months Owner Pass · ${daysLeft}d left`
+          : `⭐ ${sub.planLabel} · ${daysLeft}d left`;
   const accountMgmtViews = new Set(["settings", "offers"]);
   const primaryViews = allowedViews.filter(
     (v) => !["profile", "subscription", "help"].includes(v) && !accountMgmtViews.has(v),

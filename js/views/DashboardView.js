@@ -4,7 +4,7 @@
  */
 import { appUrl, customerOrderPortalUrl, LEGAL_URLS, MULTIRESTRO_DOMAIN } from "../config/appPaths.js";
 import { OrderModel } from "../models/OrderModel.js";
-import { evaluateSubscription } from "../services/SubscriptionGuard.js";
+import { evaluateSubscription, formatOwnerPassBadge, formatPassValidityDate } from "../services/SubscriptionGuard.js";
 import { generateQRDataUrl } from "../utils/QRCodeGenerator.js";
 import {
   VIEW_META,
@@ -36,16 +36,15 @@ import {
 
 export class DashboardView {
   static renderRecentActivity(snapshot, session) {
-    return `<article class="card"><div class="card-header"><h2>Recent Activity</h2><button class="inline-link" data-view="logs">View All →</button></div>${
-      snapshot.logs
-        .filter((l) => session.role === "Admin" || l.restaurantId === snapshot.activeRestaurantId)
-        .slice(0, 4)
-        .map(
-          (l) =>
-            `<div class="activity-row"><span class="dot"></span><div><p>${esc(l.message)}</p><small>${esc(l.actor)} · ${ago(l.createdAt)}</small></div></div>`,
-        )
-        .join("") || empty("No recent actions", "logs")
-    }</article>`;
+    return `<article class="card"><div class="card-header"><h2>Recent Activity</h2><button class="inline-link" data-view="logs">View All →</button></div>${snapshot.logs
+      .filter((l) => session.role === "Admin" || l.restaurantId === snapshot.activeRestaurantId)
+      .slice(0, 4)
+      .map(
+        (l) =>
+          `<div class="activity-row"><span class="dot"></span><div><p>${esc(l.message)}</p><small>${esc(l.actor)} · ${ago(l.createdAt)}</small></div></div>`,
+      )
+      .join("") || empty("No recent actions", "logs")
+      }</article>`;
   }
 
   static renderOverview({ session, snapshot, workspace, metrics, trendBars, shiftTotals }) {
@@ -92,41 +91,40 @@ export class DashboardView {
            <article class="card">
              <div class="card-header"><h2>Orders Summary</h2><button class="inline-link" data-view="orders">View All →</button></div>
              <div class="summary-grid">${["NEW", "PREPARING", "READY", "SERVED", "CANCELLED"]
-               .map(
-                 (st) =>
-                   `<div>${badge(st === "PREPARING" ? "Kitchen" : st === "CANCELLED" ? "Cancel" : st, st.toLowerCase())}<strong>${count(st)}</strong><small>${st === "PREPARING" ? "In Kitchen" : st.toLowerCase()}</small></div>`,
-               )
-               .join("")}</div>
+        .map(
+          (st) =>
+            `<div>${badge(st === "PREPARING" ? "Kitchen" : st === "CANCELLED" ? "Cancel" : st, st.toLowerCase())}<strong>${count(st)}</strong><small>${st === "PREPARING" ? "In Kitchen" : st.toLowerCase()}</small></div>`,
+        )
+        .join("")}</div>
            </article>
          </div>
          <div class="stack">
            <article class="card">
              <div class="card-header"><h2>Live Kitchen</h2><small>${metrics.active.length} active</small></div>
-             ${
-               metrics.active
-                 .slice(0, 3)
-                 .map(
-                   (o) =>
-                     `<div class="activity-row"><span class="icon-tile purple">${icon("chef")}</span><div style="flex:1"><div class="row"><p>${esc(formatOrderId(o))}</p>${badge(o.status)}</div><small>${esc(tableName(o, workspace))} · ${o.items.reduce((n, i) => n + i.quantity, 0)} items · ${ago(o.createdAt)}</small></div></div>`,
-                 )
-                 .join("") || empty("No active kitchen tickets", "chef")
-             }
+             ${metrics.active
+        .slice(0, 3)
+        .map(
+          (o) =>
+            `<div class="activity-row"><span class="icon-tile purple">${icon("chef")}</span><div style="flex:1"><div class="row"><p>${esc(formatOrderId(o))}</p>${badge(o.status)}</div><small>${esc(tableName(o, workspace))} · ${o.items.reduce((n, i) => n + i.quantity, 0)} items · ${ago(o.createdAt)}</small></div></div>`,
+        )
+        .join("") || empty("No active kitchen tickets", "chef")
+      }
            </article>
            ${DashboardView.renderRecentActivity(snapshot, session)}
          </div>
        </div>
        <h2 class="section-title">Quick Actions</h2>
        <div class="quick-actions">${[
-         ["pos", "New Order", "add", "purple"],
-         ["tables", "Manage Tables", "table", "orange"],
-         ["kitchen", "Kitchen Display", "chef", "green"],
-         ["billing", "Cashier Billing", "payments", ""],
-       ]
-         .map(
-           ([target, label, ic, c]) =>
-             `<button class="quick-action" data-view="${target}"><span class="icon-tile ${c}">${icon(ic)}</span>${esc(label)}</button>`,
-         )
-         .join("")}</div>`
+        ["pos", "New Order", "add", "purple"],
+        ["tables", "Manage Tables", "table", "orange"],
+        ["kitchen", "Kitchen Display", "chef", "green"],
+        ["billing", "Cashier Billing", "payments", ""],
+      ]
+        .map(
+          ([target, label, ic, c]) =>
+            `<button class="quick-action" data-view="${target}"><span class="icon-tile ${c}">${icon(ic)}</span>${esc(label)}</button>`,
+        )
+        .join("")}</div>`
     );
   }
 
@@ -147,28 +145,27 @@ export class DashboardView {
       `<div class="toolbar">${chips(["All", ...workspace.floors], "floor", floor)}${searchBar("Search table or floor…", query)}${["Owner", "Manager"].includes(session.role) ? `<div class="toolbar-end table-actions">${btn("Add Floor", "add-floor", "", "secondary", "add") + btn("Add Table", "edit-table", "", "", "add")}</div>` : ""}</div>
        <div class="toolbar">${chips(["All", "FREE", "OCCUPIED", "BILLING", "RESERVED"], "filter", filter)}<div class="toolbar-end"><small class="muted">${list.length} ${list.length === 1 ? "table" : "tables"} · ${filteredSeats} ${filteredSeats === 1 ? "seat" : "seats"}</small></div></div>
        <div class="grid grid-4">${list
-         .map((t) => {
-           const status = t.status;
-           const o = workspace.orders.find((ord) => ord.tableId === t.id && !ord.paid && !["PAID", "COMPLETED", "CANCELLED", "REJECTED"].includes(ord.sourceStatus));
-           const resInfo = t.reservation
-             ? [
-                 `Reserved: ${t.reservation.customerName}`,
-                 t.reservation.guests ? `${t.reservation.guests} guests` : "",
-                 t.reservation.time ? t.reservation.time.replace("T", " ") : "",
-               ]
-                 .filter(Boolean)
-                 .join(" · ")
-             : "";
-           return `<article class="card table-card ${status.toLowerCase()}">
+        .map((t) => {
+          const status = t.status;
+          const o = workspace.orders.find((ord) => ord.tableId === t.id && !ord.paid && !["PAID", "COMPLETED", "CANCELLED", "REJECTED"].includes(ord.sourceStatus));
+          const resInfo = t.reservation
+            ? [
+              `Reserved: ${t.reservation.customerName}`,
+              t.reservation.guests ? `${t.reservation.guests} guests` : "",
+              t.reservation.time ? t.reservation.time.replace("T", " ") : "",
+            ]
+              .filter(Boolean)
+              .join(" · ")
+            : "";
+          return `<article class="card table-card ${status.toLowerCase()}">
              <div class="table-card-header"><div class="table-card-title"><span class="icon-tile ${status === "FREE" ? "green" : status === "OCCUPIED" ? "blue" : status === "BILLING" ? "plum" : status === "RESERVED" ? "orange" : ""}">${icon("table")}</span><h3>${esc(t.name)}</h3></div>${badge(status)}</div>
              <div class="table-card-meta"><p>${icon("restaurant")}${esc(t.floor)}</p><p>${icon("person")}${t.seats} seats · ${esc(t.type)}</p></div>
-             ${
-               resInfo
-                 ? `<small class="muted">${esc(resInfo)}</small>`
-                 : o
-                   ? `<small class="muted">${esc(formatOrderId(o))} · ${fmt(OrderModel.calculateTotals(o, workspace.settings).grandTotal)}</small>`
-                   : ""
-             }
+             ${resInfo
+              ? `<small class="muted">${esc(resInfo)}</small>`
+              : o
+                ? `<small class="muted">${esc(formatOrderId(o))} · ${fmt(OrderModel.calculateTotals(o, workspace.settings).grandTotal)}</small>`
+                : ""
+            }
              <div class="table-actions">
                ${status === "FREE" && ["Owner", "Manager", "Waiter"].includes(session.role) ? btn("Order", "table-order", t.id, "small") + btn("Reserve", "reserve", t.id, "small secondary") : ""}
                ${status === "RESERVED" && ["Owner", "Manager", "Waiter"].includes(session.role) ? btn("Order", "table-order", t.id, "small") + btn("Release", "release-table", t.id, "small secondary") : ""}
@@ -176,8 +173,8 @@ export class DashboardView {
                <button type="button" class="table-more" data-action="table-more" data-id="${esc(t.id)}" aria-label="More actions for ${esc(t.name)}" title="More actions">⋮</button>
              </div>
            </article>`;
-         })
-         .join("")}</div>
+        })
+        .join("")}</div>
        ${list.length ? "" : empty("No tables match this filter", "table")}</div>`
     );
   }
@@ -247,35 +244,34 @@ export class DashboardView {
        </div>
        <div class="grid grid-3" style="margin-top:20px">
          <article class="card"><h2>Payment Breakdown</h2>${["Cash", "UPI", "Card", "Wallet"]
-           .map(
-             (method) =>
-               `<div class="review-row"><span>${method}</span><strong>${fmt(paidOrders.filter((o) => o.paymentMethod === method).reduce((s, o) => s + OrderModel.calculateTotals(o, workspace.settings).grandTotal, 0))}</strong></div>`,
-           )
-           .join("")}</article>
+        .map(
+          (method) =>
+            `<div class="review-row"><span>${method}</span><strong>${fmt(paidOrders.filter((o) => o.paymentMethod === method).reduce((s, o) => s + OrderModel.calculateTotals(o, workspace.settings).grandTotal, 0))}</strong></div>`,
+        )
+        .join("")}</article>
          <article class="card"><h2>Order Type Mix</h2>${["Dine In", "Take Away", "Delivery"]
-           .map((type) => {
-             const matched = paidOrders.filter((o) => OrderModel.matchesTypeFilter(o, type));
-             const rev = matched.reduce((s, o) => s + OrderModel.calculateTotals(o, workspace.settings).grandTotal, 0);
-             return `<div class="review-row"><span>${type} (${matched.length})</span><strong>${fmt(rev)}</strong></div>`;
-           })
-           .join("")}</article>
-         <article class="card"><h2>Top Selling Items</h2>${
-           Object.entries(foods)
-             .sort((a, b) => b[1] - a[1])
-             .slice(0, 5)
-             .map(([name, n]) => `<div class="review-row"><span>${esc(name)}</span><strong>${n} sold</strong></div>`)
-             .join("") || empty("Settle bills to see item sales", "analytics")
-         }</article>
+        .map((type) => {
+          const matched = paidOrders.filter((o) => OrderModel.matchesTypeFilter(o, type));
+          const rev = matched.reduce((s, o) => s + OrderModel.calculateTotals(o, workspace.settings).grandTotal, 0);
+          return `<div class="review-row"><span>${type} (${matched.length})</span><strong>${fmt(rev)}</strong></div>`;
+        })
+        .join("")}</article>
+         <article class="card"><h2>Top Selling Items</h2>${Object.entries(foods)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 5)
+        .map(([name, n]) => `<div class="review-row"><span>${esc(name)}</span><strong>${n} sold</strong></div>`)
+        .join("") || empty("Settle bills to see item sales", "analytics")
+      }</article>
        </div>
        <article class="card" style="margin-top:20px">
          <div class="row" style="margin-bottom:12px"><h2>Settled Transactions</h2><div class="row-start" style="gap:8px">${btn("PDF", "export-reports-pdf", "", "small secondary", "export")}${btn("Excel", "export-reports-xlsx", "", "small secondary", "export")}</div></div>
          ${dataTable(
-           ["Order", "Date", "Customer", "Payment", "Tax", "Total"],
-           paidOrders.slice(0, 50).map((o) => {
-             const t = OrderModel.calculateTotals(o, workspace.settings);
-             return `<tr><td><strong>${esc(formatOrderId(o))}</strong></td><td>${dateStr(o.paidAt || o.createdAt)}</td><td>${esc(o.customerName || "Walk-in")}</td><td>${esc(o.paymentMethod || "Cash")}</td><td>${fmt(t.tax)}</td><td><strong>${fmt(t.grandTotal)}</strong></td></tr>`;
-           }),
-         )}
+        ["Order", "Date", "Customer", "Payment", "Tax", "Total"],
+        paidOrders.slice(0, 50).map((o) => {
+          const t = OrderModel.calculateTotals(o, workspace.settings);
+          return `<tr><td><strong>${esc(formatOrderId(o))}</strong></td><td>${dateStr(o.paidAt || o.createdAt)}</td><td>${esc(o.customerName || "Walk-in")}</td><td>${esc(o.paymentMethod || "Cash")}</td><td>${fmt(t.tax)}</td><td><strong>${fmt(t.grandTotal)}</strong></td></tr>`;
+        }),
+      )}
        </article>`
     );
   }
@@ -341,12 +337,11 @@ export class DashboardView {
          <div class="toolbar-end">${chips(["All", "Today", "Last 7 Days", "This Month"], "log-date-filter", logDate)}</div>
        </div>
        <div class="toolbar">${searchBar("Search events, actors or metadata…", query)}<div class="toolbar-end"><small class="muted">${list.length} ${list.length === 1 ? "entry" : "entries"}</small>${btn("Export Logs", "export-logs", "", "secondary", "export")}</div></div>
-       <div class="stack" style="gap:10px">${
-         list
-           .map((l) => {
-             const [emoji, catLabel, badgeTone] = eventVisual(l);
-             const actorDisplay = l.actorRole ? `${l.actorRole} ${l.actor}` : l.actor;
-             return `<article class="card" style="padding:14px 16px;display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap">
+       <div class="stack" style="gap:10px">${list
+        .map((l) => {
+          const [emoji, catLabel, badgeTone] = eventVisual(l);
+          const actorDisplay = l.actorRole ? `${l.actorRole} ${l.actor}` : l.actor;
+          return `<article class="card" style="padding:14px 16px;display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap">
                <div style="display:flex;align-items:flex-start;gap:12px;flex:1;min-width:240px">
                  <span class="icon-tile" style="font-size:18px;flex-shrink:0">${emoji}</span>
                  <div>
@@ -361,9 +356,9 @@ export class DashboardView {
                  </div>
                </div>
              </article>`;
-           })
-           .join("") || empty("No audit logs match the selected filters", "logs")
-       }</div>`
+        })
+        .join("") || empty("No audit logs match the selected filters", "logs")
+      }</div>`
     );
   }
 
@@ -624,8 +619,8 @@ export class DashboardView {
 
         <div class="settings-grid">
           ${visibleCards
-            .map(
-              (c) => `<article class="card settings-card">
+        .map(
+          (c) => `<article class="card settings-card">
                 <div class="settings-card-head">
                   <div class="row-start" style="gap:12px;flex:1;min-width:0">
                     <span class="icon-tile ${esc(c.tone || "")}">${icon(c.icon)}</span>
@@ -645,14 +640,16 @@ export class DashboardView {
                   ${canEdit ? btn("Configure →", "settings", c.id, "small") : ""}
                 </div>
               </article>`,
-            )
-            .join("")}
+        )
+        .join("")}
         </div>
       </div>`
     );
   }
 
   static renderProfile({ session, workspace }) {
+    const sub = evaluateSubscription(workspace);
+    const passBadgeText = formatOwnerPassBadge(sub);
     return (
       heading("Profile Settings", "Verified account and restaurant access.") +
       `<article class="card" style="max-width:640px">
@@ -665,6 +662,7 @@ export class DashboardView {
           <div class="review-row"><span>Email</span><strong>${esc(session.email || "Not linked")}</strong></div>
           <div class="review-row"><span>Active Outlet</span><strong>${esc(workspace.settings.restaurantName)} (${esc(workspace.settings.operationalStatus || "OPEN")})</strong></div>
           <div class="review-row"><span>Linked Outlets</span><strong>${session.restaurantIds?.length || 1}</strong></div>
+          <div class="review-row"><span>Subscription Pass</span><strong>${badge(passBadgeText, sub.isExpired ? "rejected" : "green")}</strong></div>
         </div>
         <div class="notice" style="margin-top:20px">Signed in through Firebase Auth. Restaurant access follows your verified outlet membership.</div>
         <div class="row-start">${btn("Sign Out", "logout", "", "danger", "logout")}</div>
@@ -691,34 +689,44 @@ export class DashboardView {
 
     return `<article class="card" style="margin-bottom:16px;border-left:4px solid var(--copper);background:linear-gradient(135deg,#ffffff 65%,var(--amber-tint) 100%);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px">
       <div>
-        <strong>🎁 Earn +15 Extra Free Trial Days!</strong>
-        <p class="muted" style="margin:4px 0 0;font-size:13px">Complete your restaurant menu and table setup during your free trial to claim 15 bonus trial days.</p>
+        <strong>🎁 Earn +15 Setup Bonus Days!</strong>
+        <p class="muted" style="margin:4px 0 0;font-size:13px">Complete restaurant menu &amp; table setup during your free trial to claim 15 bonus days.</p>
       </div>
       <button type="button" class="button small" data-action="claim-setup-bonus">Claim +15 Days</button>
     </article>`;
   }
 
   static renderOffersAndRewards({ workspace, restaurantId }) {
-    const codeSuffix = String(restaurantId || "RESTRO").replace(/[^a-zA-Z0-9]/g, "").slice(-6).toUpperCase() || "000000";
-    const referralCode = `RESTRO-${codeSuffix}`;
+    const codeSuffix = String(restaurantId || "000000").replace(/[^a-zA-Z0-9]/g, "").slice(-6).toUpperCase() || "000000";
+    const referralCode = `MULTIRESTRO-${codeSuffix}`;
     return (
-      heading("Offers & Discounts", "Unlock bonus trial days and share MultiRestro with fellow restaurateurs.") +
-      `<article class="card" style="max-width:760px">
+      heading("Exclusive Offers & Rewards", "Unlock bonus trial days and share MultiRestro with fellow owners.") +
+      DashboardView.renderSetupBonusCard(workspace) +
+      `<article class="card" style="max-width:760px;margin-bottom:16px">
         <div class="card-header">
           <div>
-            <h2 style="margin:0">🤝 Refer &amp; Earn +15 Days Free</h2>
-            <p class="muted" style="margin:4px 0 0;font-size:13px">Share your unique referral code. When another restaurant signs up on ${esc(MULTIRESTRO_DOMAIN)}, they get +15 extra trial days!</p>
+            <h2 style="margin:0">🤝 Refer &amp; Earn +15 Free Days</h2>
+            <p class="muted" style="margin:4px 0 0;font-size:13px">Invite a fellow restaurant owner. Get +15 days free pass when they complete registration!</p>
           </div>
           ${badge("ACTIVE OFFER", "green")}
         </div>
-        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:16px 0;padding:14px 16px;border:1px dashed var(--copper);border-radius:12px;background:var(--amber-tint)">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:16px 0 4px;padding:14px 16px;border:1px dashed var(--copper);border-radius:12px;background:var(--amber-tint)">
           <div style="flex:1;min-width:180px">
             <small class="muted" style="display:block">Your Referral Code</small>
-            <strong style="font-size:20px;letter-spacing:1px">${esc(referralCode)}</strong>
+            <strong style="font-size:20px;letter-spacing:1px">Code: ${esc(referralCode)}</strong>
           </div>
           ${btn("Copy Code", "copy-referral-code", referralCode, "secondary")}
-          ${btn("Share on WhatsApp", "share-referral-whatsapp", referralCode, "")}
+          ${btn("Share via WhatsApp", "share-referral-whatsapp", referralCode, "")}
         </div>
+      </article>
+      <article class="card" style="max-width:760px">
+        <h3 style="margin:0 0 10px">📜 Referral Terms &amp; Conditions</h3>
+        <ul class="muted" style="margin:0;padding-left:20px;display:grid;gap:8px;font-size:13.5px;line-height:1.5">
+          <li>Share your unique code <strong>${esc(referralCode)}</strong> with fellow restaurant owners.</li>
+          <li>Referred owners must enter your referral code during account Sign Up.</li>
+          <li>+15 Bonus Days are awarded to your account automatically when the referred owner completes their 5-step restaurant registration.</li>
+          <li>Bonus trial days can only be claimed during an active free trial period.</li>
+        </ul>
       </article>`
     );
   }
@@ -726,88 +734,144 @@ export class DashboardView {
   static renderSubscription({ workspace, session }) {
     const sub = evaluateSubscription(workspace);
     const isManager = session?.role === "Manager";
-    const activePlan = String(workspace.plan || sub.status || "").toLowerCase();
+    const statusUpper = String(sub.status || "").toUpperCase();
+    const isPaidActive = !sub.isExpired && (statusUpper === "ACTIVE_SIX_MONTHS" || statusUpper === "ACTIVE_YEARLY" || statusUpper === "ACTIVE");
+    const daysRemaining = Math.max(0, Number(sub.daysRemaining || 0));
+    const validTill = formatPassValidityDate(sub.expiryMs) || "—";
+    const passTitle =
+      statusUpper === "ACTIVE_YEARLY" || statusUpper === "YEARLY"
+        ? "⭐ 12 Months Owner Pass"
+        : statusUpper === "ACTIVE_SIX_MONTHS" || statusUpper === "SIX_MONTHS"
+          ? "⭐ 6 Months Owner Pass"
+          : statusUpper === "TRIAL"
+            ? "👑 30-Day Free Trial"
+            : `⭐ ${sub.planLabel || "Owner Pass"}`;
+    const passTone = sub.isExpired ? "rejected" : statusUpper === "TRIAL" ? "purple" : "green";
+    const passStatusLabel = sub.isExpired ? "EXPIRED" : statusUpper === "TRIAL" ? "FREE TRIAL" : "ACTIVE PASS";
+    const passSubtitle = isManager
+      ? "Subscription managed by Restaurant Owner. Contact your owner for plan upgrades or renewals."
+      : sub.isExpired
+        ? "Your current pass has expired. Select 6 Months or 12 Months Owner Pass below to restore POS, KDS & Billing."
+        : "Verified via Razorpay & synced 1:1 in real time with your MultiRestro Android app.";
+
     const plans = [
       {
         key: "trial",
-        name: "Free Trial",
-        term: "30-day starter access (+15d bonus)",
-        priceLabel: "Included",
+        planId: "single_res_trial",
+        name: "30-Day Free Trial",
+        term: "30 Days",
+        priceLabel: "₹0",
+        originalPrice: "",
+        discountTag: "",
         features: ["Full restaurant workspace", "Tables, menu and live KDS", "Synced with Firebase backend"],
       },
       {
-        key: "monthly",
-        name: "Monthly",
-        term: "Flexible monthly cycle",
-        priceLabel: "Monthly Pass",
-        features: ["Continue restaurant operations", "Unlimited tables & KOTs", "Priority cloud sync & support"],
+        key: "six_months",
+        planId: "single_res_six_months",
+        name: "6 Months Owner Pass",
+        term: "180 Days · 6 Months",
+        priceLabel: "₹3,999",
+        originalPrice: "",
+        discountTag: "",
+        subscribeText: "Subscribe Now • ₹3,999 / 6 months",
+        extendText: "Extend 6 Months Pass • ₹3,999",
+        features: ["Full POS, KDS & GST Billing", "Unlimited tables & KOTs", "Priority cloud sync & support"],
       },
       {
         key: "yearly",
-        name: "Yearly",
-        term: "Annual outlet license",
-        priceLabel: "Best Value",
-        features: ["Full year restaurant access", "Priority support & updates", "All POS, KDS & Billing features"],
+        planId: "single_res_yearly",
+        name: "12 Months Owner Pass",
+        term: "365 Days · 1 Year",
+        priceLabel: "₹6,999",
+        originalPrice: "₹7,998",
+        discountTag: "SAVE 12%",
+        subscribeText: "Subscribe Now • ₹6,999 / year",
+        extendText: "Extend 12 Months Pass • ₹6,999",
+        features: ["Full 1-year restaurant access", "Priority support & updates", "All POS, KDS & Billing features"],
       },
     ];
 
     return (
       heading("Subscription & Plans", "Plan overview synced with your restaurant account.") +
       (isManager ? "" : DashboardView.renderSetupBonusCard(workspace)) +
-      `<div class="notice ${sub.isExpired ? "danger" : "warn"}">${
-        isManager
-          ? "Subscription managed by Restaurant Owner. Contact your owner for plan upgrades or renewals."
-          : sub.isExpired
-            ? "Your current pass has expired. Select Monthly or Yearly below to renew and restore POS, KDS, and Billing."
-            : "Paid plans and entitlements are verified by the MultiRestro backend and synced with your MultiRestro Android app."
-      }</div>
+      `<article class="card" style="margin-bottom:18px;border:1px solid ${sub.isExpired ? "rgba(220,38,38,0.35)" : "var(--line-strong)"};background:${sub.isExpired ? "linear-gradient(135deg,#ffffff 60%,var(--red-tint) 100%)" : "linear-gradient(135deg,#ffffff 55%,var(--bg-alt) 100%)"};display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:18px">
+        <div style="flex:1;min-width:260px">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px">
+            ${badge(passStatusLabel, passTone)}
+            <strong style="font-size:18px">${esc(passTitle)}</strong>
+          </div>
+          <p class="muted" style="margin:0;font-size:13px;line-height:1.5">${esc(passSubtitle)}</p>
+        </div>
+        <div style="display:flex;align-items:stretch;gap:12px;flex-wrap:wrap">
+          <div style="padding:12px 18px;border-radius:12px;background:var(--card);border:1px solid var(--line);min-width:136px;text-align:center">
+            <small class="muted" style="display:block;font-size:11px;font-weight:600;letter-spacing:0.04em;text-transform:uppercase">Days Remaining</small>
+            <strong style="display:block;font-size:22px;line-height:1.25;margin-top:2px;color:${sub.isExpired ? "var(--red)" : "var(--brand)"}">${sub.isExpired ? "0 Days" : `${daysRemaining} Days`}</strong>
+          </div>
+          <div style="padding:12px 18px;border-radius:12px;background:var(--card);border:1px solid var(--line);min-width:152px;text-align:center">
+            <small class="muted" style="display:block;font-size:11px;font-weight:600;letter-spacing:0.04em;text-transform:uppercase">Valid Till</small>
+            <strong style="display:block;font-size:18px;line-height:1.35;margin-top:3px">${esc(validTill)}</strong>
+          </div>
+        </div>
+      </article>
        <div class="grid grid-3">${plans
-         .map((p) => {
-           const isTrial = p.key === "trial";
-           const isCurrent = activePlan.includes(p.key) || (isTrial && activePlan.includes("trial"));
-           const badgeLabel = isCurrent ? (sub.isExpired ? "EXPIRED" : "ACTIVE PLAN") : isTrial ? "STARTER" : "OWNER PASS";
-           const badgeTone = isCurrent ? (sub.isExpired ? "rejected" : "green") : "orange";
-           const statusCopy = isCurrent
-             ? sub.isExpired
-               ? "Expired on this outlet"
-               : "Currently active on this outlet"
-             : "Select to renew or upgrade";
-           return `<article class="card plan-card ${isCurrent ? "selected" : ""}">
+        .map((p) => {
+          const isTrial = p.key === "trial";
+          const isCurrent =
+            (isTrial && statusUpper === "TRIAL") ||
+            (p.key === "six_months" && (statusUpper === "ACTIVE_SIX_MONTHS" || statusUpper === "SIX_MONTHS")) ||
+            (p.key === "yearly" && (statusUpper === "ACTIVE_YEARLY" || statusUpper === "YEARLY"));
+          const badgeLabel = isCurrent
+            ? sub.isExpired
+              ? "EXPIRED"
+              : "ACTIVE PASS"
+            : p.discountTag || (isTrial ? "STARTER" : "OWNER PASS");
+          const badgeTone = isCurrent ? (sub.isExpired ? "rejected" : "green") : p.discountTag ? "green" : "orange";
+          const statusCopy = isCurrent
+            ? sub.isExpired
+              ? `Expired on ${validTill}`
+              : `${daysRemaining} days left · Valid till ${validTill}`
+            : isTrial
+              ? "30-day starter access"
+              : "Select to activate or extend pass";
+          const ctaText = isPaidActive ? p.extendText : p.subscribeText;
+          return `<article class="card plan-card ${isCurrent ? "selected" : ""}">
              ${badge(badgeLabel, badgeTone)}
              <h3>${p.name}</h3>
-             <div class="plan-price">${p.priceLabel} <small>${p.term}</small></div>
-             <small class="muted">${statusCopy}</small>
+             <div class="plan-price">${p.originalPrice ? `<s class="muted" style="font-size:14px;margin-right:6px">${p.originalPrice}</s>` : ""}${p.priceLabel} <small>${p.term}</small></div>
+             <small class="muted">${esc(statusCopy)}</small>
              <ul>${p.features.map((f) => `<li>${f}</li>`).join("")}</ul>
              <div style="margin-top:auto;padding-top:14px">
-               ${
-                 isTrial
-                   ? `<button type="button" class="button small secondary full" disabled>${sub.isExpired ? "Trial Ended" : "Current Trial"}</button>`
-                   : isManager
-                     ? `<button type="button" class="button small secondary full" disabled>Subscription managed by Restaurant Owner</button>`
-                     : `<button type="button" class="button small full" data-action="select-plan" data-id="${p.key}">${isCurrent && !sub.isExpired ? "Manage Plan" : `Choose ${p.name} →`}</button>`
-               }
+               ${isTrial
+              ? `<button type="button" class="button small secondary full" disabled>${sub.isExpired ? "Trial Ended" : "Free Trial (30 Days)"}</button>`
+              : isManager
+                ? `<button type="button" class="button small secondary full" disabled>Subscription managed by Restaurant Owner</button>`
+                : `<button type="button" class="button small full" data-action="select-plan" data-id="${p.key}">${esc(ctaText)}</button>`
+            }
              </div>
            </article>`;
-         })
-         .join("")}</div>`
+        })
+        .join("")}</div>`
     );
   }
 
   static openUpgradePlanModal(planKey, workspace, _session, restaurantId) {
-    const planLabel = planKey === "yearly" ? "Yearly License (Best Value)" : "Monthly Pass (Flexible Cycle)";
+    const isYearly = planKey === "yearly" || planKey === "single_res_yearly";
+    const planLabel = isYearly ? "12 Months Owner Pass (₹6,999 / year)" : "6 Months Owner Pass (₹3,999 / 6 months)";
+    const planId = isYearly ? "single_res_yearly" : "single_res_six_months";
     const outletName = workspace?.settings?.restaurantName || "MultiRestro Outlet";
     showModal(
-      `Upgrade to ${planKey === "yearly" ? "Yearly" : "Monthly"} Plan`,
+      `Activate ${isYearly ? "12 Months" : "6 Months"} Owner Pass`,
       `<div class="stack" style="gap:14px">
         <div class="review-row"><span>Selected Plan</span><strong>${esc(planLabel)}</strong></div>
+        <div class="review-row"><span>Plan ID</span><strong><code>${esc(planId)}</code></strong></div>
         <div class="review-row"><span>Restaurant</span><strong>${esc(outletName)}</strong></div>
         <div class="review-row"><span>Outlet ID</span><strong><code>${esc(restaurantId)}</code></strong></div>
         <p class="muted" style="margin:0;font-size:13px;line-height:1.6">
-          Online web checkout is verified via the MultiRestro backend. Select your pass below to renew your restaurant outlet subscription instantly.
+          Online web checkout is verified via Razorpay &amp; the MultiRestro backend. Click below to complete payment and activate your pass instantly.
         </p>
         <div class="form-actions">
           <button type="button" class="button secondary" data-action="close">Cancel</button>
-          <button type="button" class="button" data-action="pay-subscription" data-id="${esc(planKey)}">Pay &amp; Activate →</button>
+          <button type="button" class="button" data-action="pay-subscription" data-id="${esc(planId)}">Pay &amp; Activate →</button>
         </div>
       </div>`,
     );
@@ -820,13 +884,13 @@ export class DashboardView {
         <h2>How the workspace works</h2>
         <p class="muted">Orders, kitchen tickets, table statuses, staff accounts, and settlements sync 1:1 with the MultiRestro Android app in real time.</p>
         ${[
-          ["Waiter / Cashier (Table POS)", "Select table or Take Away → customize menu → Send KOT"],
-          ["Kitchen Staff (KDS)", "Accept incoming KOT → Preparing → Ready to Serve"],
-          ["Waiter / Floor Team", "Mark Ready orders as Served → Request Bill"],
-          ["Cashier (Billing & Settlement)", "Apply discount / service charge → settle Cash/UPI/Card → print 80mm receipt"],
-        ]
-          .map(([a, b]) => `<div class="review-row"><span><strong>${a}</strong></span><span>${b}</span></div>`)
-          .join("")}
+        ["Waiter / Cashier (Table POS)", "Select table or Take Away → customize menu → Send KOT"],
+        ["Kitchen Staff (KDS)", "Accept incoming KOT → Preparing → Ready to Serve"],
+        ["Waiter / Floor Team", "Mark Ready orders as Served → Request Bill"],
+        ["Cashier (Billing & Settlement)", "Apply discount / service charge → settle Cash/UPI/Card → print 80mm receipt"],
+      ]
+        .map(([a, b]) => `<div class="review-row"><span><strong>${a}</strong></span><span>${b}</span></div>`)
+        .join("")}
         <div class="row-start" style="margin-top:16px;gap:10px;flex-wrap:wrap">
           <a class="button small secondary" href="${esc(LEGAL_URLS.support)}" target="_blank" rel="noopener">Support</a>
           <a class="button small secondary" href="${esc(LEGAL_URLS.terms)}" target="_blank" rel="noopener">Terms &amp; Conditions</a>

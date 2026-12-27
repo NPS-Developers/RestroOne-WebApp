@@ -1,6 +1,8 @@
-# RestroOne Web
+# MultiRestro Web (`multirestro.com`)
 
-Modern **Restaurant Management, POS, KDS & Billing** Progressive Web App (PWA) built with clean **Vanilla ES6+ Modules, HTML5 & CSS3**, sharing a single real-time **Cloud Firestore (`restaurants/{restaurantId}`)** dataset 1:1 with the RestroOne Android app.
+Live at **[https://multirestro.com](https://multirestro.com)** (Firebase Hosting · `masterdashboard-836dd`).
+
+Modern **Restaurant Management, POS, KDS & Billing** Progressive Web App (PWA) built with clean **Vanilla ES6+ Modules, HTML5 & CSS3**, sharing a single real-time **Cloud Firestore (`restaurants/{restaurantId}`)** dataset 1:1 with the MultiRestro Android app.
 
 ---
 
@@ -84,11 +86,26 @@ RestroOne-WebApp/
 
 ---
 
-## Running Locally
+## Subscription Plans & Referral Rules
+
+- **30-Day Free Trial** (`single_res_trial`): `₹0` (30 Days), with `+15` Setup Bonus & Refer-and-Earn (`MULTIRESTRO-XXXXXX`) available **only during an active free trial**.
+- **6 Months Owner Pass** (`single_res_six_months`): `₹3,999` / 180 Days (`ACTIVE_SIX_MONTHS`).
+- **12 Months Owner Pass** (`single_res_yearly`): `₹6,999` (was `₹7,998`, `SAVE 12%`) / 365 Days (`ACTIVE_YEARLY`).
+- Paid passes are created via `createSubscriptionPaymentOrder` and verified via `verifyAndActivateSubscription` (Razorpay).
+
+---
+
+## Running Locally & Deploying
 
 Serve the project root over HTTP/HTTPS (ES6 modules & Service Workers require HTTP serving, not `file://`):
 
 ```bash
 npx serve . -l 5501
 # or Live Server in VS Code -> http://localhost:5501/index.html
+```
+
+Deploy `main` to `https://multirestro.com`:
+
+```powershell
+firebase.cmd deploy --only hosting
 ```

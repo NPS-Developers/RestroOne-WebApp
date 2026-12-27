@@ -420,14 +420,16 @@ function initDashboardPage() {
         return;
       }
       if (a === "copy-referral-code") {
-        const code = id || `RESTRO-${String(rid || "").slice(-6).toUpperCase()}`;
+        const suffix = String(rid || "000000").replace(/[^a-zA-Z0-9]/g, "").slice(-6).toUpperCase() || "000000";
+        const code = id || `MULTIRESTRO-${suffix}`;
         await navigator.clipboard?.writeText(code).catch(() => {});
         notify(`Referral code ${code} copied!`);
         return;
       }
       if (a === "share-referral-whatsapp") {
-        const code = id || `RESTRO-${String(rid || "").slice(-6).toUpperCase()}`;
-        const msg = `Hello 👋 I use MultiRestro to manage our restaurant POS, Orders & Kitchen KDS! Sign up with my referral code ${code} to get 15 extra bonus days on your trial: ${MULTIRESTRO_DOMAIN}/`;
+        const suffix = String(rid || "000000").replace(/[^a-zA-Z0-9]/g, "").slice(-6).toUpperCase() || "000000";
+        const code = id || `MULTIRESTRO-${suffix}`;
+        const msg = `Hello 👋 I use MultiRestro to manage our restaurant POS, Orders & Kitchen KDS! Sign up with my referral code ${code} and complete your restaurant setup: ${MULTIRESTRO_DOMAIN}/`;
         window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
         return;
       }

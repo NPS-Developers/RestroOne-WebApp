@@ -37,11 +37,41 @@ export function isSubscriptionExpiredError(err) {
 const PAID_ACTIVE_STATUSES = new Set([
   "ACTIVE_YEARLY",
   "YEARLY",
-  "ACTIVE_MONTHLY",
-  "MONTHLY",
+  "ACTIVE_SIX_MONTHS",
+  "SIX_MONTHS",
   "ACTIVE",
   "PAID",
 ]);
+
+export function formatPassValidityDate(expiryMs) {
+  const ms = Number(expiryMs || 0);
+  if (!ms || !Number.isFinite(ms)) return "";
+  return new Date(ms).toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    timeZone: "Asia/Kolkata",
+  });
+}
+
+export function formatOwnerPassBadge(sub = {}) {
+  const status = String(sub.status || "").toUpperCase();
+  const validTill = formatPassValidityDate(sub.expiryMs);
+  const dateSuffix = validTill ? ` (Valid till ${validTill})` : "";
+  if (status === "ACTIVE_YEARLY" || status === "YEARLY") {
+    return `⭐ 12 Months Owner Pass${dateSuffix}`;
+  }
+  if (status === "ACTIVE_SIX_MONTHS" || status === "SIX_MONTHS") {
+    return `⭐ 6 Months Owner Pass${dateSuffix}`;
+  }
+  if (status === "TRIAL" && !sub.isExpired) {
+    return `👑 30-Day Free Trial (${Number(sub.daysRemaining || 0)}d left)`;
+  }
+  if (sub.isExpired) {
+    return "⛔ Subscription Expired";
+  }
+  return `⭐ ${sub.planLabel || "Owner Pass"}${dateSuffix}`;
+}
 
 /**
  * Evaluates restaurant subscription status & remaining days.
@@ -82,12 +112,21 @@ export function evaluateSubscription(source = {}, nowMs = Date.now()) {
     evaluatedStatus = "EXPIRED";
   }
 
+  const defaultPlanLabel =
+    evaluatedStatus === "ACTIVE_YEARLY"
+      ? "12 Months Owner Pass"
+      : evaluatedStatus === "ACTIVE_SIX_MONTHS"
+        ? "6 Months Owner Pass"
+        : evaluatedStatus === "TRIAL"
+          ? "30-Day Free Trial"
+          : evaluatedStatus || "Account Plan";
+
   return {
     isExpired,
     status: evaluatedStatus,
     daysRemaining,
     expiryMs,
     bannerLevel: isExpired ? "expired" : "active",
-    planLabel: sub.planName || sub.planId || sub.plan || evaluatedStatus || "Account Plan",
+    planLabel: sub.planName || sub.planId || sub.plan || defaultPlanLabel,
   };
 }

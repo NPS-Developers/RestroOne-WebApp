@@ -34,8 +34,9 @@ export class OwnerOnboardingRepository {
     }
   }
 
-  static async registerOwnerAccount({ fullName, e164, digits10, email = "", password }) {
-    Logger.debug("AuthRepo", "Calling registerUser Cloud Function", { mobile: e164, fullName });
+  static async registerOwnerAccount({ fullName, e164, digits10, email = "", password, referredByCode = "" }) {
+    const cleanReferral = String(referredByCode || "").trim().toUpperCase();
+    Logger.debug("AuthRepo", "Calling registerUser Cloud Function", { mobile: e164, fullName, hasReferral: Boolean(cleanReferral) });
     let regRes;
     try {
       regRes = await callFunction("registerUser", {
@@ -46,6 +47,7 @@ export class OwnerOnboardingRepository {
         password,
         role: AppRoleConstants.ROLE_OWNER_SINGLE,
         portalType: AppRoleConstants.PORTAL_RESTAURANT,
+        ...(cleanReferral ? { referredByCode: cleanReferral, referralStatus: "PENDING_SETUP" } : {}),
       });
     } catch (err) {
       Logger.error("AuthRepo", "registerUser failed", { code: err?.code, message: err?.message });
@@ -72,9 +74,10 @@ export class OwnerOnboardingRepository {
     );
   }
 
-  static async saveNewOwnerProfile(uid, { fullName = "", mobile = "", email = "" } = {}) {
+  static async saveNewOwnerProfile(uid, { fullName = "", mobile = "", email = "", referredByCode = "" } = {}) {
     const normalizedMobile = PhoneFormatter.format(mobile);
-    Logger.debug("AuthRepo", "Saving new owner profile in users/{uid}", { uid, mobile: normalizedMobile });
+    const cleanReferral = String(referredByCode || "").trim().toUpperCase();
+    Logger.debug("AuthRepo", "Saving new owner profile in users/{uid}", { uid, mobile: normalizedMobile, hasReferral: Boolean(cleanReferral) });
     await firestoreSDK.setDoc(
       firestoreSDK.doc(db, "users", uid),
       {
@@ -90,6 +93,7 @@ export class OwnerOnboardingRepository {
         phoneVerified: true,
         isVerified: true,
         status: "Active",
+        ...(cleanReferral ? { referredByCode: cleanReferral, referralStatus: "PENDING_SETUP" } : {}),
         createdAt: firestoreSDK.serverTimestamp(),
         updatedAt: firestoreSDK.serverTimestamp(),
       },
@@ -225,6 +229,15 @@ export class OwnerOnboardingRepository {
       },
       { merge: true },
     );
+
+    try {
+      await callFunction("completeRestaurantSetup", {
+        restaurantId: newRestaurantId,
+        restaurantName: data.restaurantName || "",
+      });
+    } catch (fnErr) {
+      Logger.warn("AuthRepo", "completeRestaurantSetup call skipped/failed", { message: fnErr?.message });
+    }
     return newRestaurantId;
   }
 }
