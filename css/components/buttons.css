@@ -260,6 +260,11 @@
   padding-right: 48px;
 }
 
+.password-field input::-ms-reveal,
+.password-field input::-ms-clear {
+  display: none;
+}
+
 .password-field button {
   position: absolute;
   right: 6px;
