@@ -277,7 +277,12 @@ function initOwnerAuthPages() {
 
         Logger.info("SignUp", "Checking if mobile number is already registered", { mobile: formattedMobile });
         if (await AuthRepository.isMobileRegistered(formattedMobile, digits10)) {
-          throw new Error("This mobile number is already registered.");
+          const signInLink = document.querySelector('.portal-footer a[href*="owner-login"]');
+          if (signInLink) {
+            signInLink.style.fontWeight = "700";
+            signInLink.style.textDecoration = "underline";
+          }
+          throw new Error("This mobile number is already registered. Please sign in to your account instead.");
         }
 
         Logger.info("SignUp", "Owner registration attempt — verifying Phone OTP first", { fullName, mobile: formattedMobile, hasReferral: Boolean(referredByCode) });

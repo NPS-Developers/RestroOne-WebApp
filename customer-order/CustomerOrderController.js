@@ -22,12 +22,32 @@ async function initCustomerOrderPage() {
 
   await CustomerOrderRepository.ensureGuestSession();
 
+  const ACTIVE_QR_SESSION_KEY = "restroone_qr_active_context";
   const params = new URLSearchParams(window.location.search);
-  const restaurantId = String(params.get("restaurantId") || "").trim();
-  const floorId = String(params.get("floorId") || "default_floor").trim() || "default_floor";
-  const tableId = String(params.get("tableId") || "counter").trim() || "counter";
-  const tableName = String(params.get("tableName") || (tableId === "counter" ? "Counter" : `Table ${tableId}`)).trim();
-  const paramFloorName = String(params.get("floorName") || "").trim();
+  const urlRestaurantId = String(params.get("restaurantId") || "").trim();
+
+  let savedQrContext = null;
+  if (!urlRestaurantId) {
+    try {
+      savedQrContext = JSON.parse(sessionStorage.getItem(ACTIVE_QR_SESSION_KEY) || "null");
+    } catch {
+      savedQrContext = null;
+    }
+  }
+
+  const restaurantId = urlRestaurantId || String(savedQrContext?.restaurantId || "").trim();
+  const floorId = urlRestaurantId
+    ? String(params.get("floorId") || "default_floor").trim() || "default_floor"
+    : String(savedQrContext?.floorId || "default_floor").trim() || "default_floor";
+  const tableId = urlRestaurantId
+    ? String(params.get("tableId") || "counter").trim() || "counter"
+    : String(savedQrContext?.tableId || "counter").trim() || "counter";
+  const tableName = urlRestaurantId
+    ? String(params.get("tableName") || (tableId === "counter" ? "Counter" : `Table ${tableId}`)).trim()
+    : String(savedQrContext?.tableName || (tableId === "counter" ? "Counter" : `Table ${tableId}`)).trim();
+  const paramFloorName = urlRestaurantId
+    ? String(params.get("floorName") || "").trim()
+    : String(savedQrContext?.floorName || "").trim();
 
   if (!restaurantId) {
     CustomerOrderView.renderError(
@@ -35,6 +55,20 @@ async function initCustomerOrderPage() {
       "This QR link is missing a restaurant identifier. Please scan the table QR code again or ask staff for assistance.",
     );
     return;
+  }
+
+  if (urlRestaurantId) {
+    try {
+      sessionStorage.setItem(
+        ACTIVE_QR_SESSION_KEY,
+        JSON.stringify({ restaurantId, floorId, tableId, tableName, floorName: paramFloorName }),
+      );
+    } catch {
+      /* ignore storage errors */
+    }
+    if (window.location.search && window.history?.replaceState) {
+      window.history.replaceState(null, "", window.location.pathname);
+    }
   }
 
   Logger.info("CustomerOrder", "QR ordering page initialized", { restaurantId, floorId, tableId, tableName });

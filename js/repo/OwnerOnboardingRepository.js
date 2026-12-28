@@ -9,28 +9,19 @@ import { PhoneFormatter } from "../utils/PhoneFormatter.js";
 
 export class OwnerOnboardingRepository {
   static async isMobileRegistered(e164, digits10) {
-    const f = firestoreSDK;
     const normalizedE164 = PhoneFormatter.format(e164 || digits10);
     const cleanDigits = String(digits10 || normalizedE164).replace(/\D/g, "").slice(-10);
-    const candidates = [...new Set([normalizedE164, cleanDigits].filter(Boolean))];
-    if (!candidates.length) return false;
+    if (!normalizedE164 && !cleanDigits) return false;
     try {
-      Logger.debug("AuthRepo", "Checking mobile registration in mobileMappings and users", { mobile: normalizedE164 });
-      const mappingSnap = normalizedE164
-        ? await f.getDoc(f.doc(db, "mobileMappings", normalizedE164)).catch(() => null)
-        : null;
-      if (mappingSnap?.exists()) {
-        Logger.info("AuthRepo", "Mobile found in mobileMappings", { mobile: normalizedE164 });
-        return true;
-      }
-
-      const [byMobile, byPhone] = await Promise.all([
-        f.getDocs(f.query(f.collection(db, "users"), f.where("mobile", "in", candidates))),
-        f.getDocs(f.query(f.collection(db, "users"), f.where("phone", "in", candidates))),
-      ]);
-      return !byMobile.empty || !byPhone.empty;
-    } catch {
-      return false;
+      Logger.debug("AuthRepo", "Calling isMobileRegistered Cloud Function", { mobile: normalizedE164 });
+      const res = await callFunction("isMobileRegistered", {
+        mobile: normalizedE164,
+        digits10: cleanDigits,
+      });
+      return res?.registered === true;
+    } catch (err) {
+      Logger.error("AuthRepo", "isMobileRegistered failed", { code: err?.code, message: err?.message });
+      throw err;
     }
   }
 
