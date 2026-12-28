@@ -3,7 +3,7 @@
  */
 import { appUrl } from "../config/appPaths.js";
 import { ROLE_VIEWS } from "../models/UserModel.js";
-import { evaluateSubscription } from "../services/SubscriptionGuard.js";
+import { evaluateSubscription, isSetupBonusClaimed } from "../services/SubscriptionGuard.js";
 import { ErrorHandler } from "../utils/ErrorHandler.js";
 import { Logger } from "../utils/Logger.js";
 import { PwaManager } from "../utils/PwaManager.js";
@@ -222,7 +222,7 @@ export function renderShell(activeSession, snapshot, workspace, activeView, allo
         <div class="sidebar-bottom">
           ${
             allowedViews.includes("subscription")
-              ? `<div class="trial-card ${activeView === "subscription" ? "active" : ""}"><strong>${esc(trialBadgeTitle)}</strong><p>${sub.status === "TRIAL" && !sub.isExpired ? "Free Trial · Upgrade or claim +15d" : "Restaurant subscription"}</p><button class="inline-link" data-view="subscription">View subscription plans →</button></div>`
+              ? `<div class="trial-card ${activeView === "subscription" ? "active" : ""}"><strong>${esc(trialBadgeTitle)}</strong><p>${sub.status === "TRIAL" && !sub.isExpired ? (isSetupBonusClaimed(workspace, sub) ? "Free Trial · +15d bonus claimed" : "Free Trial · Upgrade or claim +15d") : "Restaurant subscription"}</p><button class="inline-link" data-view="subscription">View subscription plans →</button></div>`
               : ""
           }
           <button class="nav-item ${activeView === "help" ? "active" : ""}" data-view="help" ${activeView === "help" ? 'aria-current="page"' : ""}>${navIcon("lock")}Help &amp; Support</button>

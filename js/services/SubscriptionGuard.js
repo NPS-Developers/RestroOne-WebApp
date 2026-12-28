@@ -134,3 +134,19 @@ export function evaluateSubscription(source = {}, nowMs = Date.now()) {
     planLabel: sub.planName || sub.planId || sub.plan || defaultPlanLabel,
   };
 }
+
+export function isSetupBonusClaimed(workspace = {}, sub = evaluateSubscription(workspace)) {
+  const rawSub = workspace?.subscription || {};
+  return Boolean(
+    rawSub.hasEarnedSetupBonus ||
+      workspace?.hasEarnedSetupBonus ||
+      rawSub.bonusClaimed ||
+      rawSub.setupBonusClaimed ||
+      rawSub.hasClaimedSetupBonus ||
+      rawSub.setupBonusGranted ||
+      rawSub.bonusGranted ||
+      rawSub.bonusGrantedAt ||
+      Number(rawSub.bonusDays || rawSub.bonusDaysGranted || 0) > 0 ||
+      (sub?.status === "TRIAL" && Number(sub?.daysRemaining || 0) > 30),
+  );
+}

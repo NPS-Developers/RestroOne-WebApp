@@ -4,7 +4,7 @@
  */
 import { appUrl, customerOrderPortalUrl, LEGAL_URLS, MULTIRESTRO_DOMAIN } from "../config/appPaths.js";
 import { OrderModel } from "../models/OrderModel.js";
-import { evaluateSubscription, formatOwnerPassBadge, formatPassValidityDate } from "../services/SubscriptionGuard.js";
+import { evaluateSubscription, formatOwnerPassBadge, formatPassValidityDate, isSetupBonusClaimed } from "../services/SubscriptionGuard.js";
 import { generateQRDataUrl } from "../utils/QRCodeGenerator.js";
 import {
   VIEW_META,
@@ -672,8 +672,7 @@ export class DashboardView {
 
   static renderSetupBonusCard(workspace) {
     const sub = evaluateSubscription(workspace);
-    const rawSub = workspace?.subscription || {};
-    const bonusClaimed = Boolean(rawSub.bonusClaimed || rawSub.setupBonusClaimed);
+    const bonusClaimed = isSetupBonusClaimed(workspace, sub);
     const isActiveTrial = sub.status === "TRIAL" && !sub.isExpired && Number(sub.daysRemaining || 0) > 0;
     if (!isActiveTrial) return "";
 
