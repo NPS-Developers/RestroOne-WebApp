@@ -81,7 +81,11 @@ export function formatOwnerPassBadge(sub = {}) {
  */
 export function evaluateSubscription(source = {}, nowMs = Date.now()) {
   const sub = source?.subscription || {};
-  const rawStatus = String(sub.status || source?.subscriptionStatus || source?.plan || "TRIAL")
+  const fallbackPlan =
+    source?.plan && String(source.plan).trim().toUpperCase() !== "ACCOUNT PLAN"
+      ? source.plan
+      : "";
+  const rawStatus = String(sub.status || source?.subscriptionStatus || fallbackPlan || "TRIAL")
     .trim()
     .toUpperCase();
 

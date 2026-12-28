@@ -47,6 +47,8 @@ export class RegistrationView {
       </article>
     `;
 
+    const isEditing = Boolean(String(model.restaurantId || "").trim());
+    const actionLabel = isEditing ? "Save &amp; Update Profile" : "Launch Restaurant";
     return `
       <div id="review-summary-container" class="stack" style="gap:12px">
         ${summaryCard("1. Owner & Restaurant", 1, [
@@ -83,7 +85,7 @@ export class RegistrationView {
           ["Timezone", model.timezone],
         ])}
       </div>
-      <div class="notice" style="margin-top:16px">Review your details above and click <strong>Save &amp; Update Profile</strong> to launch your workspace.</div>
+      <div class="notice" style="margin-top:16px">Review your details above and click <strong>${actionLabel}</strong> to ${isEditing ? "save your changes" : "launch your workspace"}.</div>
     `;
   }
 
@@ -166,6 +168,8 @@ export class RegistrationView {
       fields = RegistrationView.renderSummary(new RegistrationModel(data), logoPreviewUrl);
     }
 
+    const isEditing = Boolean(String(data?.restaurantId || "").trim());
+    const submitLabel = step === 5 ? (isEditing ? "Save & Update Profile →" : "Launch Restaurant →") : "Continue →";
     const shortLabels = ["1. Profile", "2. Location", "3. Tax", "4. Branding", "5. Review"];
     root.innerHTML = `
       <div id="step-progress-indicator" class="progress-label">STEP ${step} OF 5 · ${REGISTRATION_STEPS[step - 1]}</div>
@@ -185,7 +189,7 @@ export class RegistrationView {
         <p class="error-message" data-form-error role="alert"></p>
         <div class="form-actions">
           ${step > 1 ? '<button type="button" class="button secondary" data-action="onboard-back">Back</button>' : '<button type="button" class="button secondary" data-action="onboard-logout">Sign Out</button>'}
-          <button type="submit" id="btn-complete-registration" class="button">${step === 5 ? "Save & Update Profile →" : "Continue →"}</button>
+          <button type="submit" id="btn-complete-registration" class="button">${submitLabel}</button>
         </div>
       </form>
     `;

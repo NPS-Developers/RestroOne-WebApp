@@ -2,26 +2,28 @@
  * Restaurant Registration Repository
  * Mirrors Android `RegistrationRepository.kt` for persisting onboarding setup to Firestore & Storage.
  */
-import { db, firestoreSDK } from "../config/firebase.js";
-import { AppRoleConstants } from "../constants/AppRoleConstants.js";
+import { auth, callFunction, db, firestoreSDK } from "../config/firebase.js";
 import { StorageService } from "../services/StorageService.js";
 import { Logger } from "../utils/Logger.js";
-import { PhoneFormatter } from "../utils/PhoneFormatter.js";
+import { SessionCache } from "../utils/SessionCache.js";
 
 export class RegistrationRepository {
   static async completeRestaurantRegistration(registrationModel) {
+    const activeUid = auth.currentUser?.uid || registrationModel.ownerUid;
+    if (!activeUid) {
+      throw new Error("Owner UID is required to complete registration.");
+    }
+    registrationModel.ownerUid = activeUid;
+
     Logger.info("RegistrationRepo", "Saving restaurant registration payload...", {
-      ownerUid: registrationModel.ownerUid,
+      ownerUid: activeUid,
       restaurantName: registrationModel.restaurantName,
     });
 
-    if (!registrationModel.ownerUid) {
-      throw new Error("Owner UID is required to complete registration.");
-    }
-
     // 1. Generate new restaurant document ID if not present
+    const isExistingRestaurant = Boolean(String(registrationModel.restaurantId || "").trim());
     const resCollectionRef = firestoreSDK.collection(db, "restaurants");
-    const restaurantRef = registrationModel.restaurantId
+    const restaurantRef = isExistingRestaurant
       ? firestoreSDK.doc(db, "restaurants", registrationModel.restaurantId)
       : firestoreSDK.doc(resCollectionRef);
 
@@ -39,38 +41,37 @@ export class RegistrationRepository {
       Logger.success("RegistrationRepo", "Restaurant logo uploaded!", registrationModel.restaurantLogoUri);
     }
 
-    // 3. Save Restaurant Document (includes explicit ownerUid for Security Rules)
+    // 3. Save Restaurant Document (ownerUid must match auth.currentUser.uid; never send subscription keys from client)
+    const rawMap = registrationModel.toFirestoreMap();
+    delete rawMap.subscription;
+    delete rawMap.subscriptionId;
+    delete rawMap.subscriptionStatus;
+    delete rawMap.subscriptionExpiry;
+
+    const restaurantPayload = {
+      ...rawMap,
+      ownerUid: activeUid,
+      updatedAtServer: firestoreSDK.serverTimestamp(),
+    };
+
     await firestoreSDK.setDoc(
       restaurantRef,
-      { ...registrationModel.toFirestoreMap(), updatedAtServer: firestoreSDK.serverTimestamp() },
-      { merge: true },
+      restaurantPayload,
+      isExistingRestaurant ? { merge: true } : undefined,
     );
-    Logger.success("RegistrationRepo", "Restaurant document created!", restaurantRef.id);
+    Logger.success("RegistrationRepo", "Restaurant document saved!", restaurantRef.id);
 
-    // 4. Update User Profile in users/{ownerUid}
-    const normalizedMobile = PhoneFormatter.format(registrationModel.ownerMobile);
-    const userRef = firestoreSDK.doc(db, "users", registrationModel.ownerUid);
-    await firestoreSDK.setDoc(
-      userRef,
-      {
-        uid: registrationModel.ownerUid,
-        fullName: registrationModel.ownerFullName,
-        mobile: normalizedMobile,
-        phone: normalizedMobile,
-        email: registrationModel.ownerEmail,
-        role: AppRoleConstants.ROLE_OWNER_SINGLE,
-        portalType: AppRoleConstants.PORTAL_RESTAURANT,
-        restaurantId: restaurantRef.id,
-        restaurantIds: [restaurantRef.id],
-        restaurantName: registrationModel.restaurantName,
-        isSetupComplete: true,
-        isRestaurantSetup: true,
-        updatedAt: firestoreSDK.serverTimestamp(),
-      },
-      { merge: true },
-    );
-
-    Logger.success("RegistrationRepo", "User profile updated with setup status!", registrationModel.ownerUid);
+    // 4. Finalize setup server-side (initializes 30-day trial, links users/{uid}, marks isSetupComplete: true)
+    Logger.info("RegistrationRepo", "Calling completeRestaurantSetup Cloud Function...", {
+      restaurantId: restaurantRef.id,
+      restaurantName: registrationModel.restaurantName,
+    });
+    await callFunction("completeRestaurantSetup", {
+      restaurantId: restaurantRef.id,
+      restaurantName: registrationModel.restaurantName || "",
+    });
+    SessionCache.invalidateRestaurant(restaurantRef.id);
+    Logger.success("RegistrationRepo", "completeRestaurantSetup succeeded!", restaurantRef.id);
 
     return restaurantRef.id;
   }

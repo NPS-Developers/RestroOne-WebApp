@@ -24,6 +24,37 @@ let otpConfirmation = null;
 let signupVerifier = null;
 let signupConfirmation = null;
 let pendingSignupProfile = null;
+let signupResendTimer = null;
+
+function clearSignupResendTimer() {
+  if (signupResendTimer) {
+    clearInterval(signupResendTimer);
+    signupResendTimer = null;
+  }
+}
+
+function startSignupResendCooldown(seconds = 30) {
+  clearSignupResendTimer();
+  const btn = document.querySelector("#signup-resend-otp-btn");
+  if (!btn) return;
+  let remaining = Math.max(0, Number(seconds) || 0);
+  const syncLabel = () => {
+    if (remaining > 0) {
+      btn.disabled = true;
+      btn.textContent = `Resend OTP (${remaining}s)`;
+    } else {
+      btn.disabled = false;
+      btn.textContent = "Resend OTP";
+    }
+  };
+  syncLabel();
+  if (remaining <= 0) return;
+  signupResendTimer = setInterval(() => {
+    remaining -= 1;
+    syncLabel();
+    if (remaining <= 0) clearSignupResendTimer();
+  }, 1000);
+}
 
 function formatIndianMobile(input) {
   const cleaned = String(input || "").trim().replace(/\s+/g, "");
@@ -45,6 +76,7 @@ function clearVerifiers() {
 }
 
 export async function redirectIfAuthenticated() {
+  if (page === "signup") return;
   try {
     Logger.debug("Auth", "Checking for existing authenticated session", { page });
     const user = await AuthRepository.observeAuthState();
@@ -58,6 +90,10 @@ export async function redirectIfAuthenticated() {
       return null;
     });
     if (restored) {
+      if (restored.role === "Owner" && restored.isSetupComplete === false) {
+        Logger.info("Auth", "Incomplete onboarding session detected; staying on login page");
+        return;
+      }
       const target = landingPageFor(restored);
       Logger.info("Auth", "Active session detected; redirecting", {
         uid: restored.uid,
@@ -76,7 +112,7 @@ export async function redirectIfAuthenticated() {
 }
 
 export function bindSharedAuthEvents(portalType = "owner") {
-  document.addEventListener("click", (event) => {
+  document.addEventListener("click", async (event) => {
     const el = event.target.closest("[data-action]");
     if (!el) return;
     const action = el.dataset.action;
@@ -101,9 +137,45 @@ export function bindSharedAuthEvents(portalType = "owner") {
     }
     if (action === "signup-back") {
       signupConfirmation = null;
+      clearSignupResendTimer();
       clearVerifiers();
       document.querySelector("#signup-otp-form")?.classList.add("hidden");
       document.querySelector("#signup-form")?.classList.remove("hidden");
+      return;
+    }
+    if (action === "signup-resend-otp") {
+      const otpForm = document.querySelector("#signup-otp-form");
+      if (!pendingSignupProfile?.mobile) {
+        clearSignupResendTimer();
+        document.querySelector("#signup-otp-form")?.classList.add("hidden");
+        document.querySelector("#signup-form")?.classList.remove("hidden");
+        notify("Please enter your mobile number again.", "error");
+        return;
+      }
+      if (otpForm) ErrorHandler.clearFormError(otpForm);
+      setFormBusy(otpForm, true);
+      setAuthLoading(true, "Resending OTP");
+      try {
+        clearVerifiers();
+        Logger.info("SignUp", "Resending Phone OTP", { mobile: pendingSignupProfile.mobile });
+        signupVerifier = AuthRepository.createRecaptchaVerifier("signup-otp-recaptcha");
+        await signupVerifier.render();
+        signupConfirmation = await AuthRepository.signInWithPhoneNumber(pendingSignupProfile.mobile, signupVerifier);
+        const codeInput = otpForm?.querySelector('input[name="code"]');
+        if (codeInput) codeInput.value = "";
+        startSignupResendCooldown(30);
+        Logger.success("SignUp", "Phone OTP resent", { mobile: pendingSignupProfile.mobile });
+        notify("OTP resent to " + PhoneFormatter.formatDisplay(pendingSignupProfile.mobile));
+      } catch (err) {
+        Logger.error("Auth", "signup-resend-otp failed", err);
+        clearVerifiers();
+        if (otpForm) ErrorHandler.setFormError(otpForm, err);
+      } finally {
+        setAuthLoading(false);
+        setFormBusy(otpForm, false);
+        const btn = document.querySelector("#signup-resend-otp-btn");
+        if (btn && signupResendTimer) btn.disabled = true;
+      }
     }
   });
 
@@ -184,7 +256,7 @@ function initOwnerAuthPages() {
   if (!["owner-login", "signup"].includes(page)) return;
   Logger.info(page === "signup" ? "SignUp" : "Auth", `Initialized ${page} page`);
   bindSharedAuthEvents("owner");
-  redirectIfAuthenticated();
+  if (page !== "signup") redirectIfAuthenticated();
 
   document.addEventListener("input", (event) => {
     const el = event.target;
@@ -299,6 +371,7 @@ function initOwnerAuthPages() {
         if (otpForm) otpForm.classList.remove("hidden");
         const phoneLabel = document.querySelector("#signup-otp-phone");
         if (phoneLabel) phoneLabel.textContent = PhoneFormatter.formatDisplay(formattedMobile);
+        startSignupResendCooldown(30);
         notify("OTP sent to " + PhoneFormatter.formatDisplay(formattedMobile));
       } else if (action === "verify-signup-otp") {
         const code = val("code");
@@ -320,9 +393,10 @@ function initOwnerAuthPages() {
         };
 
         Logger.info("SignUp", "Calling registerUser Cloud Function", { mobile: profileToRegister.mobile });
+        let regUser;
         let regData;
         try {
-          ({ regData } = await AuthRepository.registerOwnerAccount({
+          ({ user: regUser, regData } = await AuthRepository.registerOwnerAccount({
             fullName: profileToRegister.fullName,
             e164: profileToRegister.mobile,
             digits10: profileToRegister.digits10,
@@ -336,12 +410,21 @@ function initOwnerAuthPages() {
         }
         Logger.success("SignUp", "User registered via Cloud Function", regData);
 
-        await AuthRepository.saveNewOwnerProfile(result.user.uid, {
-          fullName: profileToRegister.fullName,
-          mobile: profileToRegister.mobile,
-          email: "",
-          referredByCode: profileToRegister.referredByCode || "",
-        });
+        const activeUid = regUser?.uid || regData?.uid || result.user.uid;
+        try {
+          await AuthRepository.saveNewOwnerProfile(activeUid, {
+            fullName: profileToRegister.fullName,
+            mobile: profileToRegister.mobile,
+            email: "",
+            referredByCode: profileToRegister.referredByCode || "",
+          });
+        } catch (profileErr) {
+          Logger.warn("SignUp", "Client profile sync skipped; using server-created profile", {
+            uid: activeUid,
+            code: profileErr?.code,
+            message: profileErr?.message,
+          });
+        }
         pendingSignupProfile = null;
         Logger.info("SignUp", "Opening 5-step onboarding wizard...");
         notify("Account verified! Let's set up your restaurant.");

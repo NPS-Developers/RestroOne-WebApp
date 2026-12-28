@@ -9,6 +9,7 @@ import { StorageService } from "../services/StorageService.js";
 import { ErrorHandler } from "../utils/ErrorHandler.js";
 import { Logger } from "../utils/Logger.js";
 import { PhoneFormatter } from "../utils/PhoneFormatter.js";
+import { SessionCache } from "../utils/SessionCache.js";
 import { RegistrationView } from "../views/RegistrationView.js";
 import { notify, setFormBusy } from "../views/UIHelper.js";
 
@@ -241,6 +242,7 @@ function initRegistrationPage() {
 
       Logger.info("RegistrationController", "Submitting registration payload...", model);
       const restaurantId = await RegistrationRepository.completeRestaurantRegistration(model);
+      SessionCache.clearAll();
       localStorage.setItem("restroone_restaurant_id", restaurantId);
       notify("Restaurant setup complete!");
       Logger.success("RegistrationController", "Registration complete! Opening Dashboard...");
