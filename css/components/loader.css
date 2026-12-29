@@ -1,4 +1,4 @@
-﻿/* Branded startup loader used while the app and its first workspace snapshot load. */
+/* Branded startup loader used while the app and its first workspace snapshot load. */
 .brand-loader {
   min-height: 100vh;
   display: grid;
@@ -26,7 +26,7 @@
 
 .auth-loader-overlay .brand-loader-mark span {
   inset: 0;
-  background-image: url("../../assets/images/app_logo_side_name.jpeg");
+  background-image: url("../../assets/images/app_logo_side_name_without_bg.png");
   background-size: contain;
   background-position: center;
 }
