@@ -35,6 +35,7 @@
   width: min(300px, 85%);
   height: auto;
   display: block;
+  mix-blend-mode: multiply;
 }
 
 .portal-brand h1 {
@@ -442,7 +443,7 @@ body[data-page="onboarding"] {
 body[data-portal="multi"] { --auth-accent: #0066ff; --auth-accent-dark: #003cb3; --auth-tint: #f4f8ff; }
 body[data-portal="single"] { --auth-accent: #0066ff; --auth-accent-dark: #003cb3; --auth-tint: #f4f8ff; }
 body[data-portal="staff"] { --auth-accent: #2563eb; --auth-accent-dark: #1d4ed8; --auth-tint: #eff6ff; }
-body[data-portal] .portal-page { background-color: var(--bg); overflow-x: clip; }
+body[data-portal] .portal-page { background-color: transparent; overflow-x: clip; }
 body[data-portal] .portal-shell,
 body[data-portal] .portal-shell > section,
 body[data-portal] .login-card,
