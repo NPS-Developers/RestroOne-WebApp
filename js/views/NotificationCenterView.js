@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Notification Center View, Alert Chime & Browser Push Manager
  */
 import { appUrl } from "../config/appPaths.js";
@@ -365,7 +365,7 @@ export function processNotificationUpdates(workspace) {
       const { pushEnabled } = getNotificationPreferences();
       if (pushEnabled && document.hidden) {
         try {
-          new window.Notification("MultiRestro Alert", { body: msg, icon: appUrl("assets/images/logo-256.png") });
+          new window.Notification("MultiRestro Alert", { body: msg, icon: appUrl("assets/images/app_logo.jpeg") });
         } catch {
           /* ignore OS notification errors */
         }

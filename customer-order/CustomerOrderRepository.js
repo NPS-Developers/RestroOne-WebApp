@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Public Customer QR Ordering Repository
  * Reuses existing Firebase config, MenuRepository, OrderRepository, and OrderModel.
  */
@@ -49,7 +49,7 @@ export class CustomerOrderRepository {
     return {
       restaurantId,
       restaurantName: raw.restaurantName || raw.name || "MultiRestro Restaurant",
-      logoUrl: raw.restaurantLogoUri || raw.logoUrl || appUrl("assets/images/logo.png"),
+      logoUrl: raw.restaurantLogoUri || raw.logoUrl || appUrl("assets/images/app_logo.jpeg"),
       floorName,
       settings: settingsFromSource(raw),
     };

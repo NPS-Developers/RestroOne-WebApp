@@ -1,4 +1,4 @@
-/* ==========================================================================
+﻿/* ==========================================================================
    Cards, KPI Metrics, Icon Tiles, Settings Rows & Plan Cards
    ========================================================================== */
 
@@ -124,7 +124,7 @@
   border-radius: 20px;
   background: var(--surface-soft);
   border: 1px solid var(--line);
-  box-shadow: 0 6px 20px rgba(121, 40, 255, 0.12), 0 0 14px rgba(182, 108, 255, 0.14);
+  box-shadow: 0 6px 20px rgba(0, 102, 255, 0.12), 0 0 14px rgba(0, 196, 255, 0.14);
   display: grid;
   place-items: center;
 }
@@ -141,8 +141,8 @@
   border-radius: 14px;
   padding: 15px;
   margin-bottom: 10px;
-  background: linear-gradient(135deg, #f8f7ff 0%, #efeaff 100%);
-  box-shadow: 0 4px 16px rgba(121, 40, 255, 0.08);
+  background: linear-gradient(135deg, #f4f8ff 0%, #efeaff 100%);
+  box-shadow: 0 4px 16px rgba(0, 102, 255, 0.08);
 }
 
 .trial-card strong {
@@ -206,7 +206,7 @@
 
 .plan-card.selected {
   border-color: var(--brand);
-  background: linear-gradient(155deg, #f8f7ff 0%, #ffffff 100%);
+  background: linear-gradient(155deg, #f4f8ff 0%, #ffffff 100%);
   box-shadow: var(--shadow-selected);
 }
 

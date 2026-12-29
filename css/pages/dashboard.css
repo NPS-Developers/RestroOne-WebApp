@@ -106,10 +106,10 @@
 }
 
 .nav-item.active {
-  background: linear-gradient(90deg, rgba(121, 40, 255, 0.13), rgba(182, 108, 255, 0.04));
+  background: linear-gradient(90deg, rgba(0, 102, 255, 0.13), rgba(0, 196, 255, 0.04));
   color: var(--brand-deep);
   font-weight: 700;
-  box-shadow: inset 3.5px 0 0 var(--brand), 0 2px 10px rgba(121, 40, 255, 0.08);
+  box-shadow: inset 3.5px 0 0 var(--brand), 0 2px 10px rgba(0, 102, 255, 0.08);
 }
 
 .nav-item[data-action="logout"] {
@@ -270,7 +270,7 @@
   width: 18px;
   height: 18px;
   flex: 0 0 18px;
-  filter: brightness(0) saturate(100%) invert(18%) sepia(92%) saturate(4200%) hue-rotate(261deg) brightness(95%) contrast(105%);
+  filter: brightness(0) saturate(100%) invert(26%) sepia(97%) saturate(2600%) hue-rotate(212deg) brightness(100%) contrast(106%);
 }
 
 .topbar-title small {
@@ -848,7 +848,7 @@
     visibility: visible;
     pointer-events: auto;
     transform: translateX(0);
-    box-shadow: 0 18px 48px rgba(23, 19, 43, 0.28);
+    box-shadow: 0 18px 48px rgba(15, 23, 42, 0.28);
   }
   .shell.nav-open .nav-backdrop {
     position: fixed;
@@ -858,7 +858,7 @@
     padding: 0;
     border: 0;
     border-radius: 0;
-    background: rgba(23, 19, 43, 0.45);
+    background: rgba(15, 23, 42, 0.45);
     backdrop-filter: blur(3px);
     cursor: pointer;
   }

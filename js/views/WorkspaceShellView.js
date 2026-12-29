@@ -193,7 +193,7 @@ export function renderShell(activeSession, snapshot, workspace, activeView, allo
     <button type="button" class="nav-backdrop" data-action="close-nav" aria-label="Close navigation" tabindex="-1"></button>
     <aside class="sidebar" id="workspace-sidebar">
       <div class="brand">
-        <img src="${esc(workspace.settings?.logoUrl || appUrl("assets/images/logo-256.png"))}" alt="MultiRestro">
+        <img src="${appUrl("assets/images/app_logo.jpeg")}" alt="MultiRestro">
         <div><strong>MultiRestro</strong><small>RESTAURANT WORKSPACE</small></div>
       </div>
       <div class="sidebar-scroll">

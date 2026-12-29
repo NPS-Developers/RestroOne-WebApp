@@ -1,4 +1,4 @@
-/* ==========================================================================
+﻿/* ==========================================================================
    Data Tables, Table Cards Grid & Status Badges
    ========================================================================== */
 
@@ -217,7 +217,7 @@
   background: #fff;
   border-color: var(--line-strong);
   color: var(--brand-deep);
-  box-shadow: 0 4px 12px rgba(76, 22, 184, 0.08);
+  box-shadow: 0 4px 12px rgba(0, 60, 179, 0.08);
 }
 
 .tables-workspace .chip {
@@ -225,7 +225,7 @@
   border-radius: 999px;
   background: var(--card);
   color: var(--text);
-  box-shadow: 0 4px 14px rgba(76, 22, 184, 0.06);
+  box-shadow: 0 4px 14px rgba(0, 60, 179, 0.06);
   font-weight: 600;
   padding-inline: 18px;
 }
@@ -242,7 +242,7 @@
   border: 1px solid var(--line);
   border-radius: 999px;
   background: #fff;
-  box-shadow: 0 4px 14px rgba(76, 22, 184, 0.06);
+  box-shadow: 0 4px 14px rgba(0, 60, 179, 0.06);
 }
 
 .tables-workspace .toolbar > .muted {
@@ -510,7 +510,7 @@
   border-color: var(--line-strong);
   color: var(--brand-deep);
   border-radius: 999px;
-  box-shadow: 0 3px 10px rgba(76, 22, 184, 0.07);
+  box-shadow: 0 3px 10px rgba(0, 60, 179, 0.07);
 }
 
 .tables-workspace .table-card .button.danger {

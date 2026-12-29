@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Order Ticket Card, Order Detail & Thermal Receipt Modal Renderer
  */
 import { appUrl } from "../config/appPaths.js";
@@ -159,7 +159,7 @@ export function showReceiptModal(o, w, { settledJustNow = false } = {}) {
     settledJustNow ? "Bill Generated Successfully" : `Thermal Receipt · ${formatOrderId(o)}`,
     `<article class="receipt thermal-receipt receipt-tpl-${esc(tplSlug)}${fontFamSlug}${paperClass}${alignClass}${logoSizeClass}${fontClass}" id="thermal-receipt" ${accentStyle}>
       <header class="receipt-header">
-        ${s.showLogo ? `<img src="${esc(s.logoUrl || appUrl("assets/images/logo-192.png"))}" alt="Logo" class="receipt-logo">` : ""}
+        ${s.showLogo ? `<img src="${esc(s.logoUrl || appUrl("assets/images/app_logo.jpeg"))}" alt="Logo" class="receipt-logo">` : ""}
         <h2 class="receipt-restaurant-name">${esc(s.restaurantName)}</h2>
         ${billTitle ? `<p class="receipt-bill-title">${esc(billTitle)}</p>` : ""}
         ${s.receiptHeader ? `<p class="receipt-tagline">${esc(s.receiptHeader)}</p>` : ""}

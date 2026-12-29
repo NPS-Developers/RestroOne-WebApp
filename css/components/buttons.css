@@ -12,7 +12,7 @@
 }
 
 .icon-tile .icon {
-  filter: brightness(0) saturate(100%) invert(18%) sepia(92%) saturate(4200%) hue-rotate(261deg) brightness(95%) contrast(105%);
+  filter: brightness(0) saturate(100%) invert(26%) sepia(97%) saturate(2600%) hue-rotate(212deg) brightness(100%) contrast(106%);
 }
 
 .icon-tile.green .icon,
@@ -68,13 +68,13 @@
   background: #ffffff;
   border-color: var(--line-strong);
   color: var(--brand-deep);
-  box-shadow: 0 2px 6px rgba(76, 22, 184, 0.06);
+  box-shadow: 0 2px 6px rgba(0, 60, 179, 0.06);
 }
 
 .button.secondary:hover:not(:disabled) {
   background: var(--surface-soft);
   border-color: var(--brand-neon);
-  box-shadow: 0 4px 14px rgba(121, 40, 255, 0.12);
+  box-shadow: 0 4px 14px rgba(0, 102, 255, 0.12);
   filter: none;
 }
 
@@ -113,7 +113,7 @@
   border-radius: 10px;
   background: #ffffff;
   color: var(--muted);
-  box-shadow: 0 1px 4px rgba(76, 22, 184, 0.05);
+  box-shadow: 0 1px 4px rgba(0, 60, 179, 0.05);
   transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
 }
 
@@ -121,7 +121,7 @@
   background: var(--surface-soft);
   border-color: var(--line-strong);
   color: var(--brand-deep);
-  box-shadow: 0 4px 12px rgba(121, 40, 255, 0.1);
+  box-shadow: 0 4px 12px rgba(0, 102, 255, 0.1);
 }
 
 .inline-link {
@@ -181,7 +181,7 @@
   font-size: 12px;
   font-weight: 600;
   min-height: 36px;
-  box-shadow: 0 3px 10px rgba(76, 22, 184, 0.05);
+  box-shadow: 0 3px 10px rgba(0, 60, 179, 0.05);
   transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
 }
 
@@ -233,7 +233,7 @@
 .check-label:has(input:checked) {
   background: var(--surface-soft);
   border-color: var(--brand);
-  box-shadow: 0 0 0 1px rgba(121, 40, 255, 0.14);
+  box-shadow: 0 0 0 1px rgba(0, 102, 255, 0.14);
 }
 
 .check-label input[type="checkbox"],
@@ -311,7 +311,7 @@
   font-weight: 700;
   line-height: 17px;
   text-align: center;
-  box-shadow: 0 3px 10px rgba(121, 40, 255, 0.36);
+  box-shadow: 0 3px 10px rgba(0, 102, 255, 0.36);
 }
 
 .notification-count.urgent {

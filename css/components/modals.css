@@ -1,4 +1,4 @@
-/* ==========================================================================
+﻿/* ==========================================================================
    Modal Dialogs & Stepper Progress
    ========================================================================== */
 
@@ -26,7 +26,7 @@ dialog[open] {
 }
 
 dialog::backdrop {
-  background: rgba(23, 19, 43, 0.48);
+  background: rgba(15, 23, 42, 0.48);
   backdrop-filter: blur(6px);
 }
 
@@ -140,7 +140,7 @@ dialog[open]::backdrop {
   height: 18px;
   padding: 0 5px;
   border-radius: 999px;
-  background: rgba(121, 40, 255, 0.1);
+  background: rgba(0, 102, 255, 0.1);
   font-size: 10px;
   font-weight: 700;
 }
@@ -195,7 +195,7 @@ dialog[open]::backdrop {
 .notification-item.unread {
   background: var(--surface-soft);
   border-color: var(--line-strong);
-  box-shadow: 0 4px 14px rgba(121, 40, 255, 0.09);
+  box-shadow: 0 4px 14px rgba(0, 102, 255, 0.09);
 }
 
 .notification-item.severity-urgent.unread {
@@ -476,7 +476,7 @@ dialog[open]::backdrop {
 
 .menu-photo-option.is-selected {
   border-color: var(--brand);
-  box-shadow: 0 0 0 2px rgba(121, 40, 255, 0.22);
+  box-shadow: 0 0 0 2px rgba(0, 102, 255, 0.22);
 }
 
 .menu-photo-option img {

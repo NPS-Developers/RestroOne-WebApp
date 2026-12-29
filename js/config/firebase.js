@@ -18,6 +18,10 @@ import {
   updateProfile,
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 import {
+  getFunctions,
+  httpsCallable,
+} from "https://www.gstatic.com/firebasejs/10.8.0/firebase-functions.js";
+import {
   collection,
   collectionGroup,
   deleteDoc,
@@ -103,9 +107,6 @@ export const firestoreSDK = {
 };
 
 export async function callFunction(name, payload = {}) {
-  const { getFunctions, httpsCallable } = await import(
-    "https://www.gstatic.com/firebasejs/10.8.0/firebase-functions.js"
-  );
   const fn = httpsCallable(getFunctions(app), name);
   const result = await fn(payload);
   return result?.data;

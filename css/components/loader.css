@@ -1,4 +1,4 @@
-/* Branded startup loader used while the app and its first workspace snapshot load. */
+﻿/* Branded startup loader used while the app and its first workspace snapshot load. */
 .brand-loader {
   min-height: 100vh;
   display: grid;
@@ -26,7 +26,7 @@
 
 .auth-loader-overlay .brand-loader-mark span {
   inset: 0;
-  background-image: url("../../assets/images/logo-with-name.png");
+  background-image: url("../../assets/images/app_logo_side_name.jpeg");
   background-size: contain;
   background-position: center;
 }
@@ -51,12 +51,12 @@
 .brand-loader-mark span {
   position: absolute;
   inset: 16px;
-  background-image: url("../../assets/images/logo-256.png");
+  background-image: url("../../assets/images/app_logo.jpeg");
   background-repeat: no-repeat;
   background-size: 100% 100%;
   clip-path: var(--piece-clip);
   opacity: 0;
-  filter: drop-shadow(0 0 8px rgba(182, 108, 255, 0.55));
+  filter: drop-shadow(0 0 8px rgba(0, 196, 255, 0.55));
   transform: translate3d(var(--piece-x), var(--piece-y), 0) rotate(var(--piece-rotate)) scale(0.72);
   animation: brand-loader-assemble 4s cubic-bezier(0.2, 0.72, 0.25, 1) var(--piece-delay) infinite;
 }

@@ -7,7 +7,7 @@
  * - Leaves Firebase Auth/Firestore API traffic untouched (0 extra Firestore reads/writes).
  */
 
-const CACHE_VERSION = "restroone-pwa-v23";
+const CACHE_VERSION = "restroone-pwa-v30";
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 const IMAGE_CACHE = `${CACHE_VERSION}-media`;
@@ -39,10 +39,10 @@ const PRECACHE_URLS = [
   "./pages/operations/pos.html",
   "./pages/operations/kds.html",
   "./pages/operations/billing.html",
-  "./assets/images/logo-192.png",
-  "./assets/images/logo-256.png",
-  "./assets/images/logo-with-name.png",
-  "./assets/images/app-background.jpg",
+  "./assets/images/app_logo.jpeg",
+  "./assets/images/app_logo_side_name.jpeg",
+  "./assets/images/app_name.jpeg",
+  "./assets/images/app_background_image.jpeg",
   "./css/base/variables.css",
   "./css/base/global.css",
   "./css/components/loader.css",
@@ -296,8 +296,8 @@ self.addEventListener("push", (event) => {
   const title = notif.title || "MultiRestro — New KOT";
   const options = {
     body: notif.body || "A new kitchen order has arrived.",
-    icon: "./assets/images/logo-192.png",
-    badge: "./assets/images/logo-192.png",
+    icon: "./assets/images/app_logo.jpeg",
+    badge: "./assets/images/app_logo.jpeg",
     tag: notif.tag || "restroone-fcm-kot",
     renotify: true,
     data: { url: notif.url || data.url || "./pages/operations/kds.html" },

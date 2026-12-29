@@ -9,9 +9,9 @@
   display: grid;
   place-items: center;
   background:
-    radial-gradient(860px 420px at 88% -6%, rgba(121, 40, 255, 0.09), transparent 65%),
-    radial-gradient(720px 360px at 10% 90%, rgba(182, 108, 255, 0.08), transparent 60%),
-    var(--bg);
+    radial-gradient(860px 420px at 88% -6%, rgba(0, 102, 255, 0.09), transparent 65%),
+    radial-gradient(720px 360px at 10% 90%, rgba(0, 196, 255, 0.08), transparent 60%),
+    transparent;
   color: var(--text);
   padding: clamp(20px, 3.2vw, 42px) clamp(18px, 3.2vw, 42px);
 }
@@ -133,7 +133,7 @@
   background: #ffffff;
   padding: 30px;
   border-radius: 24px;
-  box-shadow: 0 18px 46px rgba(76, 22, 184, 0.1), 0 0 22px rgba(182, 108, 255, 0.08);
+  box-shadow: 0 18px 46px rgba(0, 60, 179, 0.1), 0 0 22px rgba(0, 196, 255, 0.08);
   border: 1px solid var(--line);
   border-top: 4px solid var(--auth-accent, var(--brand));
   color: var(--text);
@@ -178,7 +178,7 @@
 .login-card select:focus {
   outline: none;
   border-color: var(--auth-accent, var(--brand));
-  box-shadow: 0 0 0 3px var(--auth-tint, rgba(121, 40, 255, 0.16));
+  box-shadow: 0 0 0 3px var(--auth-tint, rgba(0, 102, 255, 0.16));
 }
 
 .login-card input:-webkit-autofill,
@@ -279,9 +279,9 @@
 
 body[data-page="onboarding"] {
   background:
-    radial-gradient(860px 420px at 88% -6%, rgba(121, 40, 255, 0.09), transparent 65%),
-    radial-gradient(720px 360px at 10% 90%, rgba(182, 108, 255, 0.08), transparent 60%),
-    var(--bg);
+    radial-gradient(860px 420px at 88% -6%, rgba(0, 102, 255, 0.09), transparent 65%),
+    radial-gradient(720px 360px at 10% 90%, rgba(0, 196, 255, 0.08), transparent 60%),
+    transparent;
 }
 
 .tax-preset-row {
@@ -370,10 +370,10 @@ body[data-page="onboarding"] {
 }
 
 /* Role selection landing page */
-.portal-select-page { color-scheme: light; min-height: 100vh; padding: clamp(20px, 3vw, 40px) clamp(18px, 3vw, 40px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; background: radial-gradient(880px 420px at 85% -8%, rgba(121, 40, 255, 0.1), transparent 65%), radial-gradient(720px 360px at 12% 95%, rgba(182, 108, 255, 0.08), transparent 60%), var(--bg); color: var(--text); }
+.portal-select-page { color-scheme: light; min-height: 100vh; padding: clamp(20px, 3vw, 40px) clamp(18px, 3vw, 40px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; background: radial-gradient(880px 420px at 85% -8%, rgba(0, 102, 255, 0.1), transparent 65%), radial-gradient(720px 360px at 12% 95%, rgba(0, 196, 255, 0.08), transparent 60%), transparent; color: var(--text); }
 .portal-select-topbar { width: min(1140px, 100%); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .portal-select-heading { width: 100%; min-width: 0; text-align: center; }
-.portal-select-heading > img { display: block; width: min(250px, 74%); height: auto; object-fit: contain; margin: 0 auto 12px; }
+.portal-select-heading > img { display: block; width: min(250px, 74%); height: auto; object-fit: contain; margin: 0 auto 12px; mix-blend-mode: multiply; }
 .portal-select-emblem { display: grid; place-items: center; width: 48px; height: 48px; margin: 0 auto 8px; border-radius: 50%; background: var(--surface-soft); border: 1px solid var(--line-strong); color: var(--brand-deep); font-size: 22px; }
 .portal-select-heading h1 { margin: 0; font-size: clamp(26px, 3vw, 36px); text-transform: uppercase; letter-spacing: .02em; color: var(--text); }
 .portal-select-heading h1 span { color: var(--brand); }
@@ -382,8 +382,8 @@ body[data-page="onboarding"] {
 .portal-options { width: min(1140px, 100%); min-width: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; align-items: stretch; }
 .portal-option { --portal-accent: var(--brand-deep); --portal-tint: var(--surface-soft); min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr auto; align-items: start; column-gap: 12px; row-gap: 14px; padding: 22px 22px 0; border-radius: 22px; background: #ffffff; border: 1px solid var(--line); border-top: 4px solid var(--portal-accent); box-shadow: var(--shadow-card); color: var(--text); text-decoration: none; transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease; }
 .portal-option:hover, .portal-option:focus-visible { transform: translateY(-3px); border-color: var(--portal-accent); box-shadow: var(--shadow-card-hover); outline-color: var(--portal-accent); }
-.portal-option.multi { --portal-accent: #7928ff; --portal-tint: #f8f7ff; }
-.portal-option.single { --portal-accent: #4c16b8; --portal-tint: #f3eeff; }
+.portal-option.multi { --portal-accent: #0066ff; --portal-tint: #f4f8ff; }
+.portal-option.single { --portal-accent: #003cb3; --portal-tint: #f3eeff; }
 .portal-option.staff { --portal-accent: #2563eb; --portal-tint: #eff6ff; }
 .portal-option-icon { grid-column: 1; grid-row: 1; display: grid; place-items: center; width: 58px; height: 58px; border-radius: 16px; background: var(--portal-tint); color: var(--portal-accent); }
 .portal-symbol { display: block; width: 31px; height: 31px; background: currentColor; -webkit-mask-position: center; mask-position: center; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-size: contain; mask-size: contain; }
@@ -439,8 +439,8 @@ body[data-page="onboarding"] {
 
 /* Portal-specific login and registration presentation */
 .mobile-brand-logo { display: none; }
-body[data-portal="multi"] { --auth-accent: #7928ff; --auth-accent-dark: #4c16b8; --auth-tint: #f8f7ff; }
-body[data-portal="single"] { --auth-accent: #7928ff; --auth-accent-dark: #4c16b8; --auth-tint: #f8f7ff; }
+body[data-portal="multi"] { --auth-accent: #0066ff; --auth-accent-dark: #003cb3; --auth-tint: #f4f8ff; }
+body[data-portal="single"] { --auth-accent: #0066ff; --auth-accent-dark: #003cb3; --auth-tint: #f4f8ff; }
 body[data-portal="staff"] { --auth-accent: #2563eb; --auth-accent-dark: #1d4ed8; --auth-tint: #eff6ff; }
 body[data-portal] .portal-page { background-color: var(--bg); overflow-x: clip; }
 body[data-portal] .portal-shell,
@@ -1142,7 +1142,7 @@ html:has(.landing-page) {
 .workflow-step-num.green { background: var(--green); }
 
 .landing-cta-banner {
-  background: linear-gradient(135deg, #17132b 0%, #3b1391 55%, #7928ff 100%);
+  background: linear-gradient(135deg, #0f172a 0%, #0047cc 55%, #0066ff 100%);
   color: #ffffff;
   border-radius: 24px;
   padding: 32px 34px;
@@ -1151,7 +1151,7 @@ html:has(.landing-page) {
   justify-content: space-between;
   gap: 24px;
   flex-wrap: wrap;
-  box-shadow: 0 18px 44px rgba(76, 22, 184, 0.26), 0 0 28px rgba(182, 108, 255, 0.16);
+  box-shadow: 0 18px 44px rgba(0, 60, 179, 0.26), 0 0 28px rgba(0, 196, 255, 0.16);
 }
 
 .landing-cta-banner h2 {
@@ -1193,7 +1193,7 @@ html:has(.landing-page) {
 .pricing-card.featured {
   border-color: var(--brand);
   border-top-width: 5px;
-  background: linear-gradient(180deg, #f8f7ff 0%, #ffffff 48%);
+  background: linear-gradient(180deg, #f4f8ff 0%, #ffffff 48%);
   box-shadow: var(--shadow-selected);
 }
 
@@ -1399,7 +1399,7 @@ html:has(.landing-page) {
 .landing-nav { flex: 0 1 auto; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
 .landing-nav a:not(.button) { padding: 9px 14px; color: var(--text); font-weight: 600; white-space: nowrap; }
 .landing-nav a:not(.button):hover { background: var(--surface-soft); color: var(--brand-deep); }
-.landing-nav a:not(.button).active { background: var(--brand-gradient); color: #fff; box-shadow: 0 4px 12px rgba(121, 40, 255, 0.24); }
+.landing-nav a:not(.button).active { background: var(--brand-gradient); color: #fff; box-shadow: 0 4px 12px rgba(0, 102, 255, 0.24); }
 .landing-nav .button { min-height: 40px; margin-left: 4px; padding: 8px 18px; border-radius: 11px; background: var(--brand-gradient); color: #fff; }
 
 .landing-mobile-controls {

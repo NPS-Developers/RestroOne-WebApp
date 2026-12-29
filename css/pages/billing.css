@@ -1,4 +1,4 @@
-/* ==========================================================================
+﻿/* ==========================================================================
    Cashier Billing Summary & Thermal Printable Receipt (80mm / 58mm)
    ========================================================================== */
 
@@ -17,9 +17,9 @@
   filter: brightness(1.06);
 }
 .billing-workspace .billing-toolbar { margin: 0 0 14px; }
-.billing-workspace .billing-toolbar .chip { border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--text); box-shadow: 0 4px 12px rgba(76, 22, 184, 0.06); font-weight: 600; }
+.billing-workspace .billing-toolbar .chip { border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--text); box-shadow: 0 4px 12px rgba(0, 60, 179, 0.06); font-weight: 600; }
 .billing-workspace .billing-toolbar .chip.active { border-color: var(--brand-deep); background: var(--brand-gradient); color: #fff; box-shadow: var(--shadow-button); }
-.billing-workspace .billing-toolbar .search-input { border: 1px solid var(--line); border-radius: 999px; background: #fff; box-shadow: 0 4px 12px rgba(76, 22, 184, 0.06); }
+.billing-workspace .billing-toolbar .search-input { border: 1px solid var(--line); border-radius: 999px; background: #fff; box-shadow: 0 4px 12px rgba(0, 60, 179, 0.06); }
 .billing-grid { gap: 16px; align-items: start; }
 .billing-order-card { min-height: 190px; border: 1px solid var(--line); border-top: 5px solid var(--copper); border-radius: 16px; background: var(--card); box-shadow: var(--shadow-card); transition: transform .18s ease, box-shadow .18s ease; }
 .billing-order-card.is-paid,
