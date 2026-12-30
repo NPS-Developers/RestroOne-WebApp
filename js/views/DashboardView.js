@@ -212,15 +212,19 @@ export class DashboardView {
   }
 
   static renderOrders({ workspace, session, filter = "Active", typeFilter = "All", query }) {
+    const now = new Date();
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
     const isActiveOrder = (o) => !o.paid && !["PAID", "COMPLETED", "CANCELLED", "REJECTED"].includes(o.sourceStatus);
-    const statusMatched = workspace.orders.filter(
+    const isTodayOrder = (o) => Math.max(Number(o.updatedAt || 0), Number(o.paidAt || 0), Number(o.createdAt || 0)) >= startOfToday;
+    const dailyOrders = workspace.orders.filter((o) => isActiveOrder(o) || isTodayOrder(o));
+    const statusMatched = dailyOrders.filter(
       (o) =>
         (filter === "All" || (filter === "Active" ? isActiveOrder(o) : o.status === filter)) &&
         matches(query, formatOrderId(o), o.id, tableName(o, workspace), o.customerName),
     );
     const list = statusMatched.filter((o) => OrderModel.matchesTypeFilter(o, typeFilter));
     return (
-      heading("Active Orders", "Track every order from acceptance to table service.") +
+      heading("Active Orders", "Track live orders and today's paid or cancelled updates.") +
       `<div class="toolbar">${chips(["Active", "All", "NEW", "PREPARING", "READY", "SERVED", "BILLING", "PAID", "CANCELLED"], "filter", filter)}<div class="toolbar-end">${searchBar("Search orders, tables or customers…", query)}</div></div>
        <div class="toolbar">${orderTypeChips(statusMatched, typeFilter)}<div class="toolbar-end"><small class="muted">${list.length} ${list.length === 1 ? "order" : "orders"}</small></div></div>
        <div class="grid grid-3">${list.map((o) => renderTicketCard(o, workspace, session)).join("")}</div>
