@@ -51,7 +51,7 @@
 .brand-loader-mark span {
   position: absolute;
   inset: 16px;
-  background-image: url("../../assets/images/app_logo.jpeg");
+  background-image: url("../../assets/images/app_logo.png");
   background-repeat: no-repeat;
   background-size: 100% 100%;
   clip-path: var(--piece-clip);

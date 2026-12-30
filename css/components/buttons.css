@@ -68,13 +68,13 @@
   background: #ffffff;
   border-color: var(--line-strong);
   color: var(--brand-deep);
-  box-shadow: 0 2px 6px rgba(0, 60, 179, 0.06);
+  box-shadow: none;
 }
 
 .button.secondary:hover:not(:disabled) {
   background: var(--surface-soft);
   border-color: var(--brand-neon);
-  box-shadow: 0 4px 14px rgba(0, 102, 255, 0.12);
+  box-shadow: none;
   filter: none;
 }
 
@@ -113,7 +113,7 @@
   border-radius: 10px;
   background: #ffffff;
   color: var(--muted);
-  box-shadow: 0 1px 4px rgba(0, 60, 179, 0.05);
+  box-shadow: none;
   transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
 }
 
@@ -121,7 +121,7 @@
   background: var(--surface-soft);
   border-color: var(--line-strong);
   color: var(--brand-deep);
-  box-shadow: 0 4px 12px rgba(0, 102, 255, 0.1);
+  box-shadow: none;
 }
 
 .inline-link {
@@ -181,7 +181,7 @@
   font-size: 12px;
   font-weight: 600;
   min-height: 36px;
-  box-shadow: 0 3px 10px rgba(0, 60, 179, 0.05);
+  box-shadow: none;
   transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
 }
 

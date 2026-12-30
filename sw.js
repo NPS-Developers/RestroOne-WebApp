@@ -7,7 +7,7 @@
  * - Leaves Firebase Auth/Firestore API traffic untouched (0 extra Firestore reads/writes).
  */
 
-const CACHE_VERSION = "restroone-pwa-v33";
+const CACHE_VERSION = "restroone-pwa-v37";
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 const IMAGE_CACHE = `${CACHE_VERSION}-media`;
@@ -39,7 +39,7 @@ const PRECACHE_URLS = [
   "./pages/operations/pos.html",
   "./pages/operations/kds.html",
   "./pages/operations/billing.html",
-  "./assets/images/app_logo.jpeg",
+  "./assets/images/app_logo.png",
   "./assets/images/app_logo_side_name.jpeg",
   "./assets/images/app_logo_side_name_without_bg.png",
   "./assets/images/app_name.jpeg",
@@ -174,7 +174,7 @@ async function networkFirstAppCode(request, cacheName = RUNTIME_CACHE) {
     if (!cacheStorageUnavailable && net && (net.ok || net.type === "opaque")) {
       try {
         const cache = await caches.open(cacheName);
-        cache.put(request, net.clone()).catch(() => {});
+        cache.put(request, net.clone()).catch(() => { });
       } catch (err) {
         handleCacheUnavailable("cache write", err);
       }
@@ -214,7 +214,7 @@ async function staleWhileRevalidateStaticAssets(request, cacheName) {
   const fetchPromise = fetch(request)
     .then((res) => {
       if (cache && res && (res.ok || res.type === "opaque")) {
-        cache.put(request, res.clone()).catch(() => {});
+        cache.put(request, res.clone()).catch(() => { });
       }
       return res;
     })
@@ -240,7 +240,7 @@ async function cacheFirstMediaAssets(request) {
   try {
     const net = await fetch(request);
     if (cache && net && (net.ok || net.type === "opaque")) {
-      cache.put(request, net.clone()).catch(() => {});
+      cache.put(request, net.clone()).catch(() => { });
     }
     return net;
   } catch {
@@ -297,8 +297,8 @@ self.addEventListener("push", (event) => {
   const title = notif.title || "MultiRestro — New KOT";
   const options = {
     body: notif.body || "A new kitchen order has arrived.",
-    icon: "./assets/images/app_logo.jpeg",
-    badge: "./assets/images/app_logo.jpeg",
+    icon: "./assets/images/app_logo.png",
+    badge: "./assets/images/app_logo.png",
     tag: notif.tag || "restroone-fcm-kot",
     renotify: true,
     data: { url: notif.url || data.url || "./pages/operations/kds.html" },

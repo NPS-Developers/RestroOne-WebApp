@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Web Push & Background KOT Notification Service (`NotificationService`)
  * Monitors new KOTs/orders added to Firestore and triggers native desktop notifications
  * via the Service Worker (for background/minimized tabs) along with sound alerts.
@@ -39,8 +39,8 @@ export class NotificationService {
     const targetUrl = url || appUrl("pages/operations/kds.html");
     const options = {
       body: body || "New KOT received",
-      icon: appUrl("assets/images/app_logo.jpeg"),
-      badge: appUrl("assets/images/app_logo.jpeg"),
+      icon: appUrl("assets/images/app_logo.png"),
+      badge: appUrl("assets/images/app_logo.png"),
       tag: tag || `restroone-kot-${Date.now()}`,
       renotify: true,
       requireInteraction: false,

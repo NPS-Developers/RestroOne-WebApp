@@ -1,4 +1,4 @@
-﻿/**
+/**
  * UI Primitives, Formatting Helpers & Reusable HTML Builders
  * Pure View / DOM manipulation layer — NO Firebase calls or repository imports.
  */
@@ -108,7 +108,7 @@ export const heading = (_title, _sub, action = "") =>
   action ? `<header class="page-heading page-actions">${action}</header>` : "";
 
 export const empty = (text, _i = "menu") =>
-  `<div class="empty"><div class="empty-brand-mark"><img src="${appUrl("assets/images/app_logo.jpeg")}" alt="MultiRestro" width="44" height="44" decoding="async"></div><p>${esc(text)}</p></div>`;
+  `<div class="empty"><div class="empty-brand-mark"><img src="${appUrl("assets/images/app_logo.png")}" alt="MultiRestro" width="44" height="44" decoding="async"></div><p>${esc(text)}</p></div>`;
 
 export const field = (label, name, value = "", type = "text", extra = "") =>
   `<label>${esc(label)}<input name="${name}" type="${type}" value="${esc(value)}" ${extra}></label>`;

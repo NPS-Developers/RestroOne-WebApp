@@ -1,5 +1,6 @@
-﻿{
+{
   "id": "./",
+  "version": "1.0",
   "name": "MultiRestro — Restaurant POS & Operations",
   "short_name": "MultiRestro",
   "description": "Fast Table POS, Kitchen Display System (KDS), Billing, Floor Tables, Inventory & Staff Workspace synced live with Firebase.",
@@ -13,27 +14,27 @@
   "categories": ["business", "productivity", "food"],
   "icons": [
     {
-      "src": "./assets/images/app_logo.jpeg",
+      "src": "./assets/images/app_logo.png",
       "sizes": "any",
-      "type": "image/jpeg",
+      "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./assets/images/app_logo.jpeg",
+      "src": "./assets/images/app_logo.png",
       "sizes": "any",
-      "type": "image/jpeg",
+      "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./assets/images/app_logo.jpeg",
+      "src": "./assets/images/app_logo.png",
       "sizes": "any",
-      "type": "image/jpeg",
+      "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./assets/images/app_logo.jpeg",
+      "src": "./assets/images/app_logo.png",
       "sizes": "any",
-      "type": "image/jpeg",
+      "type": "image/png",
       "purpose": "maskable"
     }
   ],
@@ -43,28 +44,28 @@
       "short_name": "POS",
       "description": "Take Dine-In, Take Away and Delivery orders",
       "url": "./pages/operations/pos.html",
-      "icons": [{ "src": "./assets/images/app_logo.jpeg", "sizes": "any" }]
+      "icons": [{ "src": "./assets/images/app_logo.png", "sizes": "any" }]
     },
     {
       "name": "Kitchen Display (KDS)",
       "short_name": "Kitchen",
       "description": "Manage live incoming KOT tickets",
       "url": "./pages/operations/kds.html",
-      "icons": [{ "src": "./assets/images/app_logo.jpeg", "sizes": "any" }]
+      "icons": [{ "src": "./assets/images/app_logo.png", "sizes": "any" }]
     },
     {
       "name": "Billing History",
       "short_name": "Billing",
       "description": "Settle bills and print thermal receipts",
       "url": "./pages/operations/billing.html",
-      "icons": [{ "src": "./assets/images/app_logo.jpeg", "sizes": "any" }]
+      "icons": [{ "src": "./assets/images/app_logo.png", "sizes": "any" }]
     },
     {
       "name": "Dashboard",
       "short_name": "Overview",
       "description": "Live sales, tables and workspace settings",
       "url": "./pages/admin/dashboard.html",
-      "icons": [{ "src": "./assets/images/app_logo.jpeg", "sizes": "any" }]
+      "icons": [{ "src": "./assets/images/app_logo.png", "sizes": "any" }]
     }
   ]
 }

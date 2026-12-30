@@ -5,6 +5,7 @@
 const APP_BASE_URL = new URL("../../", import.meta.url).href;
 
 export const MULTIRESTRO_DOMAIN = "https://multirestro.com";
+export const APP_VERSION = "v1.0";
 
 export const LEGAL_URLS = {
   terms: `${MULTIRESTRO_DOMAIN}/terms-and-conditions`,

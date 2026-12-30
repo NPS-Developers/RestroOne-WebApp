@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Dashboard & Manager Workspace View Rendering (`/pages/admin/dashboard.html`)
  * Pure UI templates & modal dialogs — NO Firestore/Cloud Function calls.
  */
@@ -592,7 +592,7 @@ export class DashboardView {
       `<div class="settings-studio">
         <article class="card settings-hero">
           <div class="settings-hero-left">
-            <img class="settings-hero-logo" src="${esc(s.logoUrl || appUrl("assets/images/app_logo.jpeg"))}" alt="Outlet logo">
+            <img class="settings-hero-logo" src="${esc(s.logoUrl || appUrl("assets/images/app_logo.png"))}" alt="Outlet logo">
             <div class="settings-hero-meta">
               <div class="row-start" style="gap:8px">
                 <h2>${esc(s.restaurantName || "Restaurant")}</h2>
@@ -819,18 +819,33 @@ export class DashboardView {
             (isTrial && statusUpper === "TRIAL") ||
             (p.key === "six_months" && (statusUpper === "ACTIVE_SIX_MONTHS" || statusUpper === "SIX_MONTHS")) ||
             (p.key === "yearly" && (statusUpper === "ACTIVE_YEARLY" || statusUpper === "YEARLY"));
+          const isTrialExpiredOrUsed = isTrial && (sub.isExpired || isPaidActive);
           const badgeLabel = isCurrent
             ? sub.isExpired
               ? "EXPIRED"
               : "ACTIVE PASS"
-            : p.discountTag || (isTrial ? "STARTER" : "OWNER PASS");
-          const badgeTone = isCurrent ? (sub.isExpired ? "rejected" : "green") : p.discountTag ? "green" : "orange";
+            : isTrialExpiredOrUsed
+              ? "EXPIRED"
+              : p.discountTag || (isTrial ? "STARTER" : "OWNER PASS");
+          const badgeTone = isCurrent
+            ? sub.isExpired
+              ? "rejected"
+              : "green"
+            : isTrialExpiredOrUsed
+              ? "rejected"
+              : p.discountTag
+                ? "green"
+                : "orange";
           const statusCopy = isCurrent
             ? sub.isExpired
               ? `Expired on ${validTill}`
               : `${daysRemaining} days left · Valid till ${validTill}`
             : isTrial
-              ? "30-day starter access"
+              ? isPaidActive
+                ? "Free trial expired · Active paid pass"
+                : sub.isExpired
+                  ? "Free trial expired"
+                  : "30-day starter access"
               : "Select to activate or extend pass";
           const ctaText = isPaidActive ? p.extendText : p.subscribeText;
           return `<article class="card plan-card ${isCurrent ? "selected" : ""}">
@@ -841,7 +856,7 @@ export class DashboardView {
              <ul>${p.features.map((f) => `<li>${f}</li>`).join("")}</ul>
              <div style="margin-top:auto;padding-top:14px">
                ${isTrial
-              ? `<button type="button" class="button small secondary full" disabled>${sub.isExpired ? "Trial Ended" : "Free Trial (30 Days)"}</button>`
+              ? `<button type="button" class="button small secondary full" disabled>${isTrialExpiredOrUsed ? "Trial Expired" : "Free Trial (30 Days)"}</button>`
               : isManager
                 ? `<button type="button" class="button small secondary full" disabled>Subscription managed by Restaurant Owner</button>`
                 : `<button type="button" class="button small full" data-action="select-plan" data-id="${p.key}">${esc(ctaText)}</button>`
@@ -928,7 +943,7 @@ export class DashboardView {
     const soundOn = typeof localStorage === "undefined" || localStorage.getItem("restroone_sound_alerts") !== "0";
     let fields = "";
     if (kind === "business") {
-      fields = `<div class="row-start" style="gap:14px;align-items:center"><img src="${esc(settings.logoUrl || appUrl("assets/images/app_logo.jpeg"))}" alt="Outlet Logo" style="width:58px;height:58px;border-radius:12px;object-fit:cover;border:1px solid var(--line);background:#fff"><label style="flex:1">Update Restaurant Logo (1:1 Crop)<input name="logoFile" type="file" accept="image/png,image/jpeg,image/webp"></label></div><div class="form-grid two">${field("Restaurant Name *", "restaurantName", settings.restaurantName, "text", 'required maxlength="100"')}${select("Business Type", "businessType", ["Restaurant", "Fine Dining", "Fast Food / QSR", "Café & Bakery", "Dhaba / Local Eatery", "Bar & Pub", "Cloud Kitchen", "Other"], settings.businessType || "Restaurant")}${field("Owner Name", "ownerName", settings.ownerName, "text", 'maxlength="100"')}${field("Contact Number", "phone", settings.phone, "tel", 'maxlength="15"')}${field("GSTIN", "gstin", settings.gstin, "text", 'maxlength="15"')}${field("FSSAI Number", "fssai", settings.fssai, "text", 'maxlength="20"')}</div><label>Address<textarea name="address" maxlength="400">${esc(settings.address)}</textarea></label>`;
+      fields = `<div class="row-start" style="gap:14px;align-items:center"><img src="${esc(settings.logoUrl || appUrl("assets/images/app_logo.png"))}" alt="Outlet Logo" style="width:58px;height:58px;border-radius:12px;object-fit:cover;border:1px solid var(--line);background:#fff"><label style="flex:1">Update Restaurant Logo (1:1 Crop)<input name="logoFile" type="file" accept="image/png,image/jpeg,image/webp"></label></div><div class="form-grid two">${field("Restaurant Name *", "restaurantName", settings.restaurantName, "text", 'required maxlength="100"')}${select("Business Type", "businessType", ["Restaurant", "Fine Dining", "Fast Food / QSR", "Café & Bakery", "Dhaba / Local Eatery", "Bar & Pub", "Cloud Kitchen", "Other"], settings.businessType || "Restaurant")}${field("Owner Name", "ownerName", settings.ownerName, "text", 'maxlength="100"')}${field("Contact Number", "phone", settings.phone, "tel", 'maxlength="15"')}${field("GSTIN", "gstin", settings.gstin, "text", 'maxlength="15"')}${field("FSSAI Number", "fssai", settings.fssai, "text", 'maxlength="20"')}</div><label>Address<textarea name="address" maxlength="400">${esc(settings.address)}</textarea></label>`;
     } else if (kind === "hours") {
       fields = `<div class="form-grid two">${field("Opening Time", "openingTime", settings.openingTime || "09:00", "time")}${field("Closing Time", "closingTime", settings.closingTime || "23:00", "time")}${field("Open Days", "openDays", settings.openDays || "7 / 7", "text", 'maxlength="40" placeholder="Mon – Sun or 7 / 7"')}${field("WhatsApp Order / Support No.", "whatsappNumber", settings.whatsappNumber || "", "tel", 'maxlength="15" placeholder="+91 9876543210"')}</div>`;
     } else if (kind === "licenses") {
@@ -1118,7 +1133,7 @@ export class DashboardView {
       const qrPreviewSrc = settings.upiQrUrl || generatedQr;
       fields = `<div class="form-grid two">${field("Restaurant UPI VPA ID", "upiId", settings.upiId, "text", 'maxlength="100" placeholder="restaurant@upi"')}${field("Merchant Payee Name", "upiPayeeName", settings.upiPayeeName || settings.restaurantName, "text", 'maxlength="80"')}</div>
         <div class="row-start" style="gap:14px;align-items:center">
-          <img id="upi-qr-live-preview" src="${esc(qrPreviewSrc || appUrl("assets/images/app_logo.jpeg"))}" alt="UPI QR Preview" style="width:76px;height:76px;border-radius:10px;object-fit:cover;border:1px solid var(--line);background:#fff;${qrPreviewSrc ? "" : "opacity:.35"}">
+          <img id="upi-qr-live-preview" src="${esc(qrPreviewSrc || appUrl("assets/images/app_logo.png"))}" alt="UPI QR Preview" style="width:76px;height:76px;border-radius:10px;object-fit:cover;border:1px solid var(--line);background:#fff;${qrPreviewSrc ? "" : "opacity:.35"}">
           <label style="flex:1">Upload Custom UPI QR Code Image (Compresses to JPEG)<input name="upiQrFile" type="file" accept="image/png,image/jpeg,image/webp"></label>
         </div>
         <div><span style="display:block;font-size:12px;color:var(--muted);margin-bottom:8px">Accepted Payment Modes</span><div class="grid grid-2" style="gap:8px">${["Cash", "UPI", "Card", "Wallet"].map((m) => check(m, "acceptedMethods", accepted.includes(m)).replace(`>${m}<`, ` value="${m}">${m}<`)).join("")}</div></div>
