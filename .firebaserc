@@ -1,0 +1,20 @@
+{
+  "projects": {
+    "default": "masterdashboard-836dd"
+  },
+  "targets": {
+    "masterdashboard-836dd": {
+      "hosting": {
+        "landing": [
+          "masterdashboard-836dd"
+        ],
+        "app": [
+          "multirestro-app"
+        ],
+        "order": [
+          "multirestro-order"
+        ]
+      }
+    }
+  }
+}

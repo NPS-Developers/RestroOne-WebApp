@@ -5,6 +5,8 @@
 const APP_BASE_URL = new URL("../../", import.meta.url).href;
 
 export const MULTIRESTRO_DOMAIN = "https://multirestro.com";
+export const APP_DOMAIN = "https://app.multirestro.com";
+export const ORDER_DOMAIN = "https://order.multirestro.com";
 export const APP_VERSION = "v1.0";
 
 export const LEGAL_URLS = {
@@ -26,5 +28,5 @@ export function customerOrderPortalUrl({ restaurantId, tableId, tableName, floor
   if (tableName) params.set("tableName", String(tableName));
   if (floorId) params.set("floorId", String(floorId));
   if (floorName) params.set("floorName", String(floorName));
-  return `${MULTIRESTRO_DOMAIN}/customer-order/?${params.toString()}`;
+  return `${ORDER_DOMAIN}/?${params.toString()}`;
 }
