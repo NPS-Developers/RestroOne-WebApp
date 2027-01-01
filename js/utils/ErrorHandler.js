@@ -33,6 +33,9 @@ export class ErrorHandler {
     if (code === "functions/not-found" && msg && !/^not[-_ ]?found$/i.test(msg)) {
       return msg;
     }
+    if (code === "functions/unauthenticated" && msg && !/^unauthenticated$/i.test(msg)) {
+      return msg;
+    }
     if (code && CODE_MESSAGES[code]) return CODE_MESSAGES[code];
     return msg || String(error).trim() || "Something went wrong. Please try again.";
   }

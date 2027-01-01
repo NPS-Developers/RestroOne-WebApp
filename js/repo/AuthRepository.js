@@ -13,6 +13,23 @@ function isFnMissing(err) {
   return err?.code === "functions/not-found" || String(err?.message || "").includes("not-found");
 }
 
+function mapCredentialError(err, defaultMessage) {
+  const code = String(err?.code || "");
+  const msg = String(err?.message || "").replace(/^Firebase:\s*/i, "").trim();
+  if (
+    code === "functions/unauthenticated" ||
+    code === "auth/invalid-credential" ||
+    code === "auth/wrong-password" ||
+    code === "auth/user-not-found"
+  ) {
+    if (msg && !/^(unauthenticated|internal|unknown)$/i.test(msg)) {
+      return new Error(msg);
+    }
+    return new Error(defaultMessage);
+  }
+  return err;
+}
+
 export class AuthRepository {
   static currentUser() {
     return auth.currentUser;
@@ -60,7 +77,7 @@ export class AuthRepository {
       data = await callFunction("authenticateUser", { mobile: e164Mobile, password });
     } catch (err) {
       Logger.error("AuthRepo", "authenticateUser failed", { code: err?.code, message: err?.message });
-      throw err;
+      throw mapCredentialError(err, "Invalid phone number or password. Please check and try again.");
     }
     if (!data?.token) {
       Logger.error("AuthRepo", "authenticateUser returned no token", { hasData: Boolean(data) });
@@ -120,14 +137,14 @@ export class AuthRepository {
           if (code === "functions/internal" || code === "functions/not-found") {
             throw new Error("No staff found with this ID or mobile number.");
           }
-          throw fallbackErr;
+          throw mapCredentialError(fallbackErr, "Invalid Staff ID, mobile number, or password.");
         }
       } else {
         const code = String(err?.code || "");
         if (code === "functions/internal" || code === "functions/not-found") {
           throw new Error("No staff found with this ID or mobile number.");
         }
-        throw err;
+        throw mapCredentialError(err, "Invalid Staff ID, mobile number, or password.");
       }
     }
 
