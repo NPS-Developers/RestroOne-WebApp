@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Public Customer QR Ordering Controller (`customer-order.html`)
  * Reads table QR URL parameters, loads live menu, manages cart, submits orders, and tracks live status.
  */
@@ -82,7 +82,7 @@ async function initCustomerOrderPage() {
   let context = {
     restaurantId,
     restaurantName: "MultiRestro",
-    logoUrl: appUrl("assets/images/app_logo.jpeg"),
+    logoUrl: appUrl("assets/images/app_logo.png"),
     floorName: paramFloorName,
     settings: {},
   };
