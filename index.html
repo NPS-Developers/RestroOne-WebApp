@@ -498,6 +498,11 @@
   </script>
   <script>
     (function () {
+      if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
+        document.querySelectorAll('a[href="https://app.multirestro.com"]').forEach((a) => {
+          a.href = 'pages/auth/portals.html';
+        });
+      }
       const header = document.querySelector('.landing-header-inner');
       const toggle = document.getElementById('landing-nav-toggle');
       const nav = document.getElementById('landing-nav');

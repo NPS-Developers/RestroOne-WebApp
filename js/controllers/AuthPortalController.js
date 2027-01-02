@@ -48,4 +48,16 @@ if (page === "portal-select") {
 
   const switchText = document.querySelector(".auth-switch");
   if (switchText && portal === "multi") switchText.firstChild.textContent = "Don't have an account? ";
+
+  document.addEventListener("click", (event) => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+      return;
+    }
+    const link = event.target.closest('.portal-nav a, .auth-switch a, a[href*="portals.html"]');
+    if (!link || !link.href) return;
+    event.preventDefault();
+    if (link.classList.contains("active")) return;
+    Logger.debug("Portal", "Replacing auth history", { to: link.href });
+    window.location.replace(link.href);
+  });
 }
