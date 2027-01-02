@@ -380,7 +380,7 @@ body[data-page="onboarding"] {
 .portal-select-heading h1 span { color: var(--brand); }
 .portal-select-heading p { margin: 4px 0 0; color: var(--muted); font-size: 14.5px; }
 .portal-select-emblem .portal-symbol { width: 22px; height: 22px; }
-.portal-options { width: min(1140px, 100%); min-width: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; align-items: stretch; }
+.portal-options { width: min(820px, 100%); min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: stretch; }
 .portal-option { --portal-accent: var(--brand-deep); --portal-tint: var(--surface-soft); min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr auto; align-items: start; column-gap: 12px; row-gap: 14px; padding: 22px 22px 0; border-radius: 22px; background: #ffffff; border: 1px solid var(--line); border-top: 4px solid var(--portal-accent); box-shadow: var(--shadow-card); color: var(--text); text-decoration: none; transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease; }
 .portal-option:hover, .portal-option:focus-visible { transform: translateY(-3px); border-color: var(--portal-accent); box-shadow: var(--shadow-card-hover); outline-color: var(--portal-accent); }
 .portal-option.multi { --portal-accent: #0066ff; --portal-tint: #f4f8ff; }
@@ -1189,13 +1189,41 @@ html:has(.landing-page) {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
 }
 
-.pricing-card.featured {
+.pricing-card.featured,
+.pricing-grid .pricing-card:hover {
   border-color: var(--brand);
   border-top-width: 5px;
   background: linear-gradient(180deg, #f4f8ff 0%, #ffffff 48%);
   box-shadow: var(--shadow-selected);
+}
+
+.pricing-grid .pricing-card:hover {
+  transform: translateY(-3px);
+}
+
+.pricing-grid:has(.pricing-card:hover) .pricing-card.featured:not(:hover) {
+  border-color: var(--line);
+  border-top-color: var(--brand);
+  border-top-width: 4px;
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+}
+
+.pricing-grid:has(.pricing-card:hover) .pricing-card.featured:not(:hover) .button {
+  background: #ffffff;
+  color: var(--text);
+  border: 1px solid var(--line);
+  box-shadow: none;
+}
+
+.pricing-grid .pricing-card:hover .button.secondary {
+  background: linear-gradient(135deg, var(--brand-dark), var(--brand));
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow: var(--shadow-button);
 }
 
 .pricing-card.green { border-top-color: var(--green); }
